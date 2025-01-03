@@ -7,4 +7,5 @@ export default {
   enterPassword: 'Nhập mật khẩu của bạn',
   loginSuccess: 'Đăng nhập thành công',
   loginError: 'Đăng nhập thất bại',
+  welcome: 'Chào mừng đến với trang chủ',
 }; 

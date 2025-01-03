@@ -1,5 +1,5 @@
-export default {
-  primary: '#007AFF',
+const AppColors = {
+  primary: '#056839',
   secondary: '#5856D6',
   success: '#4CD964',
   danger: '#FF3B30',
@@ -9,4 +9,7 @@ export default {
   dark: '#1C1C1E',
   white: '#FFFFFF',
   black: '#000000',
-}; 
+  subText: '#5D5D5D',
+};
+
+export default AppColors;

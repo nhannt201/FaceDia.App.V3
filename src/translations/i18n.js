@@ -19,4 +19,9 @@ i18n.use(initReactI18next).init({
   },
 });
 
+// Thêm hàm để chuyển đổi ngôn ngữ
+export const changeLanguage = (lng) => {
+  i18n.changeLanguage(lng);
+};
+
 export default i18n; 

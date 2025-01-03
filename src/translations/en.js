@@ -7,4 +7,5 @@ export default {
   enterPassword: 'Enter your password',
   loginSuccess: 'Login successful',
   loginError: 'Login failed',
+  welcome: 'Welcome to Home Screen',
 }; 

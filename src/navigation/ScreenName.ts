@@ -1,0 +1,12 @@
+export const SCREENS = {
+  // Auth screens
+  SPLASH: 'Splash',
+  LOGIN: 'Login',
+
+  // Main tabs
+  MAIN_TAB: 'MainTab',
+  HOME: 'Home',
+} as const;
+
+// Tạo type để TypeScript có thể check
+export type ScreenNames = (typeof SCREENS)[keyof typeof SCREENS];
