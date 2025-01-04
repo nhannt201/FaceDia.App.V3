@@ -77,3 +77,19 @@ To learn more about React Native, take a look at the following resources:
 - [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+
+
+pod --version
+1.16.2
+
+ruby -v 
+ruby 3.3.1 (2024-04-23 revision c56cd86388) [arm64-darwin23]
+
+node --version
+v18.19.0
+npm --version
+10.2.3
+pod --version
+1.16.2
+ruby --version
+ruby 3.3.1 (2024-04-23 revision c56cd86388) [arm64-darwin23]
