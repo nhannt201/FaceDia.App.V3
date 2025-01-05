@@ -1,4 +1,8 @@
 export default {
+  history: {
+    title: 'Lịch sử chuẩn đoán',
+    period: '30 ngày',
+  },
   login: 'Đăng nhập',
   register: 'Đăng ký',
   email: 'Email',
@@ -8,4 +12,6 @@ export default {
   loginSuccess: 'Đăng nhập thành công',
   loginError: 'Đăng nhập thất bại',
   welcome: 'Chào mừng đến với trang chủ',
+  createNewDiagnosis: 'Tạo chuẩn đoán mới',
+  acneAreas: 'khu vực mụn',
 }; 

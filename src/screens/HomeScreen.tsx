@@ -1,66 +1,31 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { changeLanguage } from '../translations/i18n';
-
-type Language = 'en' | 'vi';
+import { StyleSheet, SafeAreaView } from 'react-native';
+import { Header } from '../components/Header';
+import { NewDiagnosisButton } from '../components/NewDiagnosisButton';
+import { DiagnosisList } from '../components/DiagnosisList';
+import { DiagnosisRecord } from '../types';
 
 const HomeScreen: React.FC = () => {
-  const { t } = useTranslation();
-
-  const handleChangeLanguage = (language: Language): void => {
-    changeLanguage(language);
-  };
+  const mockData: DiagnosisRecord[] = [
+    { id: '2912', date: '29/12/2024', time: '10:14', acneAreas: 8, severity: 'high' },
+    { id: '2812-1', date: '28/12/2024', time: '10:14', acneAreas: 8, severity: 'high' },
+    { id: '2812', date: '28/12/2024', time: '10:14', acneAreas: 4, severity: 'medium' },
+  ];
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>{t('welcome')}</Text>
-
-      {/* Language switcher buttons */}
-      <View style={styles.languageContainer}>
-        <TouchableOpacity
-          style={styles.languageButton}
-          onPress={() => handleChangeLanguage('en')}
-        >
-          <Text style={styles.buttonText}>English</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.languageButton}
-          onPress={() => handleChangeLanguage('vi')}
-        >
-          <Text style={styles.buttonText}>Tiếng Việt</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+    <SafeAreaView style={styles.container}>
+      <Header />
+      <NewDiagnosisButton />
+      <DiagnosisList data={mockData} />
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     backgroundColor: '#fff',
-  },
-  text: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 20,
-  },
-  languageContainer: {
-    flexDirection: 'row',
-    marginTop: 20,
-  },
-  languageButton: {
-    backgroundColor: '#007AFF',
-    padding: 10,
-    borderRadius: 8,
-    marginHorizontal: 5,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
+    padding: 16,
   },
 });
 
