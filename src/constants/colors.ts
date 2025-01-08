@@ -10,9 +10,11 @@ const AppColors = {
   dark: '#1C1C1E',
   white: '#FFFFFF',
   black: '#000000',
-  subText: '#5D5D5D',
-  textColor: '#1A1A1A',
   stroke: '#E7E7E7',
+
+  //Text color
+  subText: '#5D5D5D',
+  strong: '#1A1A1A',
 };
 
 export default AppColors;

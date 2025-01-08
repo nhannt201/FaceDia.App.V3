@@ -11,9 +11,9 @@ export const HistoryHeader: React.FC = () => {
 
   return (
     <View style={styles.historyHeader}>
-      <Text style={[Typography.title2, { color: AppColors.textColor }]}>{t('history.title')}</Text>
+      <Text style={[Typography.title2, { color: AppColors.strong }]}>{t('history.title')}</Text>
       <TouchableOpacity style={styles.periodContainer}>
-        <Text style={[Typography.bodyLarge, { color: AppColors.textColor }]}>{t('history.period')}</Text>
+        <Text style={[Typography.bodyLargeMedium, { color: AppColors.strong }]}>{t('history.period')}</Text>
         <Image source={AppImages.arrow_down} style={styles.arrowDown} />
       </TouchableOpacity>
     </View>

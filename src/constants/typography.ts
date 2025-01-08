@@ -9,11 +9,13 @@ export const FONTS = {
 };
 
 export const Typography = {
-  bodySmallRegular: {
-    fontSize: responsive.fontSize(13),
-    fontFamily: FONTS.regular,
-    fontWeight: '400',
-    color: AppColors.subText,
+  
+  
+  title1Medium: {
+    fontSize: responsive.fontSize(20),
+    fontFamily: FONTS.medium,
+    fontWeight: '500',
+    color: AppColors.primary,
   } as TextStyle,
   title2: {
     fontSize: responsive.fontSize(17),
@@ -25,13 +27,24 @@ export const Typography = {
     fontSize: responsive.fontSize(13),
     fontFamily: FONTS.regular,
     fontWeight: '400',
-    color: AppColors.textColor,
+    color: AppColors.strong,
   } as TextStyle,
-  bodyLarge: {
+  bodyLargeMedium: {
     fontSize: responsive.fontSize(15),
     fontFamily: FONTS.medium,
     fontWeight: '500',
-    color: AppColors.textColor,
+    color: AppColors.strong,
   } as TextStyle,
-
+  bodyLargeRegular: {
+    fontSize: responsive.fontSize(15),
+    fontFamily: FONTS.regular,
+    fontWeight: '400',
+    color: AppColors.strong,
+  } as TextStyle,
+  bodySmallRegular: {
+    fontSize: responsive.fontSize(13),
+    fontFamily: FONTS.regular,
+    fontWeight: '400',
+    color: AppColors.subText,
+  } as TextStyle,
 };

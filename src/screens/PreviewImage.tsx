@@ -1,0 +1,161 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { responsive } from '../utils/responsive';
+import { useTranslation } from 'react-i18next';
+import { Typography } from '../constants/typography';
+import AppColors from '../constants/colors';
+import Header from '../components/Header';
+import GuideScreen from '../components/GuildeModal';
+import LoadingModal from '../components/LoadingModal';
+import { useDispatch } from 'react-redux';
+import { AppDispatch } from '../store/store';
+import { performDiagnosis } from '../store/slices/diagnosisSlice';
+import { ImageFile } from '../types/api.types';
+
+type PreviewImageProps = {
+    route: {
+        params: {
+            image: string; // đường dẫn ảnh từ camera
+        };
+    };
+    navigation: any;
+};
+
+const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
+    const { t } = useTranslation();
+    const { image } = route.params;
+    const [showGuide, setShowGuide] = React.useState(false);
+    const [isLoading, setIsLoading] = React.useState(false);
+    const dispatch = useDispatch<AppDispatch>();
+
+    const handleTryAgain = () => {
+        navigation.goBack(); // Quay lại màn chụp ảnh
+    };
+
+    const handleDiagnose = async () => {
+        setIsLoading(true);
+        try {
+            const imageFile: ImageFile = {
+                uri: image,
+                type: 'image/jpeg',
+                name: 'image.jpg'
+            };
+            const result = await dispatch(performDiagnosis(imageFile)).unwrap();
+            console.log('result', result);
+            // navigation.navigate('DiagnosisForm', { image, diagnosisResult: result });
+        } catch (error) {
+            console.error('Diagnosis failed:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    return (
+        <View style={styles.container}>
+            <View>
+                <Header
+                    onBack={() => navigation.goBack()}
+                    title={t('createNewDiagnosis')}
+                    rightIcon={
+                        <TouchableOpacity onPress={() => setShowGuide(true)}>
+                            <Text style={styles.guideText}>{t('guide')}</Text>
+                        </TouchableOpacity>
+                    }
+                />
+
+                <View style={styles.imageContainer}>
+                    <Image source={{ uri: image }} style={styles.previewImage} resizeMode="cover" />
+                </View>
+
+                <Text style={styles.checkYourPhotoText}>
+                    {t('checkYourPhoto')}
+                </Text>
+            </View>
+            <View style={styles.footer}>
+                <TouchableOpacity style={styles.tryAgainButton} onPress={handleTryAgain}>
+                    <Text style={styles.tryAgainText}>{t('tryAgain')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.diagnoseButton} onPress={handleDiagnose}>
+                    <Text style={styles.diagnoseText}>{t('diagnose')}</Text>
+                </TouchableOpacity>
+            </View>
+            <GuideScreen
+                visible={showGuide}
+                onClose={() => setShowGuide(false)}
+            />
+            <LoadingModal visible={isLoading} />
+        </View>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: AppColors.white,
+        justifyContent: 'space-between',
+    },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: 16,
+        paddingTop: 44,
+    },
+    backButton: {
+        padding: 8,
+    },
+    icArrowLeft: {
+        width: responsive.widthPixel(24),
+        height: responsive.heightPixel(24),
+    },
+    imageContainer: {
+        marginBottom: responsive.heightPixel(16),
+    },
+    previewImage: {
+        width: '100%',
+        height: responsive.heightPixel(500),
+        borderRadius: 8,
+    },
+    guideText: {
+        ...Typography.bodyLargeMedium,
+        textAlign: 'right',
+        color: AppColors.primary,
+    },
+    footer: {
+        flexDirection: 'row',
+        padding: 16,
+        paddingBottom: 32,
+        gap: 12,
+    },
+    tryAgainButton: {
+        backgroundColor: AppColors.white,
+        paddingVertical: responsive.heightPixel(12),
+        paddingHorizontal: responsive.widthPixel(16),
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: AppColors.stroke,
+        alignItems: 'center',
+    },
+    diagnoseButton: {
+        flex: 1,
+        backgroundColor: AppColors.primary,
+        paddingVertical: responsive.heightPixel(12),
+        borderRadius: 8,
+        alignItems: 'center',
+    },
+    tryAgainText: {
+        ...Typography.bodyLargeMedium,
+        color: AppColors.strong,
+    },
+    diagnoseText: {
+        ...Typography.bodyLargeMedium,
+        color: AppColors.white,
+    },
+    checkYourPhotoText: {
+        ...Typography.bodyLargeMedium,
+        color: AppColors.strong,
+        textAlign: 'center',
+    },
+});
+
+export default PreviewImage; 

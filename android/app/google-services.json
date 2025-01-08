@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "532725391101",
+    "project_id": "facedia-a60c0",
+    "storage_bucket": "facedia-a60c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:532725391101:android:0c058c9b02c70cc2886894",
+        "android_client_info": {
+          "package_name": "com.face_dia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDXzIP_TgLpZ_5pPsuQaXvpj-lGlpca15Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

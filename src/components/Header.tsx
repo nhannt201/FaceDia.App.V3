@@ -1,53 +1,58 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import AppImages from '../assets/images';
-import { responsive } from '../utils/responsive';
 import { Typography } from '../constants/typography';
+import AppColors from '../constants/colors';
+import { responsive } from '../utils/responsive';
 
-export const Header: React.FC = () => (
-    <View style={styles.header}>
-        <Image source={AppImages.logo} style={styles.avatar} />
-        <View style={styles.titleContainer}>
-            <Text style={Typography.title2}>FaceDia</Text>
-            <Text style={Typography.bodySmall}>Acne Diagnostic Scan</Text>
+interface HeaderProps {
+    onBack: () => void;
+    title: string;
+    rightIcon?: React.ReactNode;
+}
+
+const Header = ({ onBack, title, rightIcon }: HeaderProps) => {
+
+    return (
+        <View style={styles.header}>
+            <TouchableOpacity onPress={onBack} style={styles.backButton}>
+                <Image source={AppImages.ic_arrow_left} style={styles.icArrowLeft} />
+            </TouchableOpacity>
+            <Text style={[Typography.title2, { color: AppColors.strong }]}>{title}</Text>
+            <View style={styles.rightIcon}>
+                {rightIcon}
+            </View>
         </View>
-        <TouchableOpacity >
-            <Image source={AppImages.rate_app} style={styles.themeIcon} />
-        </TouchableOpacity>
-    </View>
-);
+    );
+};
 
 const styles = StyleSheet.create({
+    rightIcon: {
+        width: responsive.widthPixel(100),
+        justifyContent: 'flex-end',
+        flexDirection: 'row',
+    },
     header: {
         flexDirection: 'row',
-        paddingVertical: responsive.heightPixel(12),
         justifyContent: 'space-between',
         alignItems: 'center',
+        padding: 16,
+        paddingTop: 44,
+    },
+    backButton: {
+        padding: 8,
+        width: responsive.widthPixel(100),
+        justifyContent: 'flex-start',
+    },
+    icArrowLeft: {
+        width: responsive.widthPixel(24),
+        height: responsive.heightPixel(24),
+    },
+    guide: {
+        color: AppColors.primary,
+        width: responsive.widthPixel(100),
+        textAlign: 'right',
+    },
+});
 
-    },
-    avatar: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-    },
-    titleContainer: {
-        flex: 1,
-        marginLeft: responsive.widthPixel(12),
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: '#2D6A4F',
-    },
-    subtitle: {
-        fontSize: 16,
-        color: '#333',
-    },
-
-    themeIcon: {
-        width: responsive.widthPixel(40),
-        height: responsive.heightPixel(40),
-    },
-}); 
+export default Header;

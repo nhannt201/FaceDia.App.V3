@@ -1,0 +1,60 @@
+import React from 'react';
+import { View, Text, Modal, StyleSheet, ActivityIndicator } from 'react-native';
+import { Typography } from '../constants/typography';
+import AppColors from '../constants/colors';
+import { responsive } from '../utils/responsive';
+
+type LoadingModalProps = {
+    visible: boolean;
+    onClose?: () => void;
+};
+
+const LoadingModal = ({ visible, onClose }: LoadingModalProps) => {
+    return (
+        <Modal
+            transparent
+            visible={visible}
+            onRequestClose={onClose}
+            animationType="fade"
+        >
+            <View style={styles.container}>
+                <View style={styles.content}>
+                    <ActivityIndicator size="large" color={AppColors.primary} />
+                    <Text style={styles.loadingText}>Đang chuẩn đoán...</Text>
+                    <Text style={styles.description}>
+                        Hệ thống đang chuẩn đoán hình ảnh của bạn. Vui lòng chờ trong giây lát
+                    </Text>
+                </View>
+            </View>
+        </Modal>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    content: {
+        backgroundColor: AppColors.white,
+        borderRadius: 16,
+        padding: responsive.widthPixel(24),
+        alignItems: 'center',
+        width: '80%',
+    },
+    loadingText: {
+        ...Typography.title1Medium,
+        color: AppColors.strong,
+        marginTop: responsive.heightPixel(16),
+        marginBottom: responsive.heightPixel(8),
+    },
+    description: {
+        ...Typography.bodyLargeRegular,
+        color: AppColors.subText,
+        textAlign: 'center',
+    },
+});
+
+export default LoadingModal; 

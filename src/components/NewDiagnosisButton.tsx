@@ -4,11 +4,17 @@ import AppImages from '../assets/images';
 import { responsive } from '../utils/responsive';
 import { useTranslation } from 'react-i18next';
 
-export const NewDiagnosisButton: React.FC = () => {
-  const { t } = useTranslation();
+import { SCREENS } from '../navigation/ScreenName';
+import { StackNavigationProp } from '@react-navigation/stack';
 
+interface NewDiagnosisButtonProps {
+  navigation: StackNavigationProp<any>;
+}
+
+export const NewDiagnosisButton: React.FC<NewDiagnosisButtonProps> = ({ navigation }) => {
+  const { t } = useTranslation();
   const createNewDiagnosis = () => {
-    console.log('createNewDiagnosis');
+    navigation.navigate(SCREENS.CREATE_DIAGNOSIS);
   }
 
   return (

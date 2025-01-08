@@ -32,7 +32,7 @@ export const DiagnosisItem: React.FC<Props> = ({ item }) => {
         </View>
         <View style={styles.itemInfoContainer}>
           <View style={styles.itemInfo}>
-            <Text style={Typography.bodyLarge}>{item.id}</Text>
+            <Text style={Typography.bodyLargeMedium}>{item.id}</Text>
             <View style={styles.acneAreasContainer}>
               <View style={[styles.acneAreasIcon, { backgroundColor: acneAreasIconColor(item.acneAreas) }]} />
               <Text style={Typography.bodySmall}>{item.acneAreas} {t('acneAreas')}</Text>

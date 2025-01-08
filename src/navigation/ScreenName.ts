@@ -6,6 +6,9 @@ export const SCREENS = {
   // Main tabs
   MAIN_TAB: 'MainTab',
   HOME: 'Home',
+
+  CREATE_DIAGNOSIS: 'CreateDiagnosis',
+  PREVIEW_IMAGE: 'PreviewImage',
 } as const;
 
 // Tạo type để TypeScript có thể check

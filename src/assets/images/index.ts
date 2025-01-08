@@ -21,6 +21,8 @@ const AppImages = {
   img_trash_bin: require('./img_trash_bin.png'),
   arrow_down: require('./arrow_down.png'),
   ic_arrow_right: require('./ic_arrow_right.png'),
+  ic_arrow_left: require('./arrow_left.png'),
+  ic_close: require('./ic_close.png'),
 };
 
 export default AppImages;
