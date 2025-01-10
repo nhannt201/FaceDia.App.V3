@@ -14,7 +14,7 @@ export const HistoryHeader: React.FC = () => {
       <Text style={[Typography.title2, { color: AppColors.strong }]}>{t('history.title')}</Text>
       <TouchableOpacity style={styles.periodContainer}>
         <Text style={[Typography.bodyLargeMedium, { color: AppColors.strong }]}>{t('history.period')}</Text>
-        <Image source={AppImages.arrow_down} style={styles.arrowDown} />
+        <Image resizeMode="contain" source={AppImages.arrow_down} style={styles.arrowDown} />
       </TouchableOpacity>
     </View>
   );
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     paddingVertical: responsive.heightPixel(4),
   },
   arrowDown: {
-    width: responsive.widthPixel(8),
-    height: responsive.heightPixel(4),
+    width: responsive.widthPixel(10),
+    height: responsive.widthPixel(10),
   },
 }); 

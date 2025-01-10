@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
 import { responsive } from '../utils/responsive';
 import { useTranslation } from 'react-i18next';
 import { Typography } from '../constants/typography';
@@ -11,6 +11,9 @@ import { useDispatch } from 'react-redux';
 import { AppDispatch } from '../store/store';
 import { performDiagnosis } from '../store/slices/diagnosisSlice';
 import { ImageFile } from '../types/api.types';
+import { SCREENS } from '../navigation/ScreenName';
+import Button from '../components/Button';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type PreviewImageProps = {
     route: {
@@ -42,22 +45,30 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
             };
             const result = await dispatch(performDiagnosis(imageFile)).unwrap();
             console.log('result', result);
-            // navigation.navigate('DiagnosisForm', { image, diagnosisResult: result });
-        } catch (error) {
+
+
+
+            navigation.navigate(SCREENS.RESULT_DIAGNOSIS, { image, diagnosisResult: result });
+        } catch (error: any) {
             console.error('Diagnosis failed:', error);
+            Alert.alert(
+                t('error'),
+                error.message || t('diagnosisFailed'),
+                [{ text: t('ok'), onPress: () => { } }]
+            );
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container}>
             <View>
                 <Header
                     onBack={() => navigation.goBack()}
-                    title={t('createNewDiagnosis')}
+                    title={t('createNew')}
                     rightIcon={
-                        <TouchableOpacity onPress={() => setShowGuide(true)}>
+                        <TouchableOpacity hitSlop={responsive.widthPixel(10)} onPress={() => setShowGuide(true)}>
                             <Text style={styles.guideText}>{t('guide')}</Text>
                         </TouchableOpacity>
                     }
@@ -72,19 +83,24 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                 </Text>
             </View>
             <View style={styles.footer}>
-                <TouchableOpacity style={styles.tryAgainButton} onPress={handleTryAgain}>
-                    <Text style={styles.tryAgainText}>{t('tryAgain')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.diagnoseButton} onPress={handleDiagnose}>
-                    <Text style={styles.diagnoseText}>{t('diagnose')}</Text>
-                </TouchableOpacity>
+                <Button
+                    variant="secondary"
+                    title={t('tryAgain')}
+                    onPress={handleTryAgain}
+                />
+                <Button
+                    variant="primary"
+                    title={t('diagnose')}
+                    onPress={handleDiagnose}
+                    flex
+                />
             </View>
             <GuideScreen
                 visible={showGuide}
                 onClose={() => setShowGuide(false)}
             />
             <LoadingModal visible={isLoading} />
-        </View>
+        </SafeAreaView>
     );
 };
 
@@ -114,7 +130,6 @@ const styles = StyleSheet.create({
     previewImage: {
         width: '100%',
         height: responsive.heightPixel(500),
-        borderRadius: 8,
     },
     guideText: {
         ...Typography.bodyLargeMedium,
@@ -126,30 +141,6 @@ const styles = StyleSheet.create({
         padding: 16,
         paddingBottom: 32,
         gap: 12,
-    },
-    tryAgainButton: {
-        backgroundColor: AppColors.white,
-        paddingVertical: responsive.heightPixel(12),
-        paddingHorizontal: responsive.widthPixel(16),
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: AppColors.stroke,
-        alignItems: 'center',
-    },
-    diagnoseButton: {
-        flex: 1,
-        backgroundColor: AppColors.primary,
-        paddingVertical: responsive.heightPixel(12),
-        borderRadius: 8,
-        alignItems: 'center',
-    },
-    tryAgainText: {
-        ...Typography.bodyLargeMedium,
-        color: AppColors.strong,
-    },
-    diagnoseText: {
-        ...Typography.bodyLargeMedium,
-        color: AppColors.white,
     },
     checkYourPhotoText: {
         ...Typography.bodyLargeMedium,

@@ -6,6 +6,7 @@ import CreateDiagnosisScreen from '../screens/CreateDiagnosis';
 
 import { SCREENS } from './ScreenName.ts';
 import PreviewImage from '../screens/PreviewImage.tsx';
+import ResultDiagnosis from '../screens/ResultDiagnosis.tsx';
 
 
 type RootStackParamList = {
@@ -13,6 +14,7 @@ type RootStackParamList = {
     MainTab: undefined;
     CreateDiagnosis: undefined;
     PreviewImage: { image: string };
+    ResultDiagnosis: { image: string, diagnosisResult: any };
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -29,6 +31,7 @@ const AppNavigator: React.FC = () => {
             <Stack.Screen name={SCREENS.MAIN_TAB} component={TabNavigator} />
             <Stack.Screen name={SCREENS.PREVIEW_IMAGE} component={PreviewImage} />
             <Stack.Screen name={SCREENS.CREATE_DIAGNOSIS} component={CreateDiagnosisScreen} />
+            <Stack.Screen name={SCREENS.RESULT_DIAGNOSIS} component={ResultDiagnosis} />
         </Stack.Navigator>
     );
 };

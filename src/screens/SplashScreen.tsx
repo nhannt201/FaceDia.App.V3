@@ -15,7 +15,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
     useEffect(() => {
         const timer = setTimeout(() => {
             navigation.replace(SCREENS.MAIN_TAB);
-        }, 2000);
+        }, 500);
 
         return () => clearTimeout(timer);
     }, [navigation]);
@@ -43,8 +43,8 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
     },
     logo: {
-        width: responsive.widthPixel(106),
-        height: responsive.heightPixel(148),
+        width: responsive.widthPixel(188),
+        height: responsive.heightPixel(188),
     },
     logoContainer: {
         justifyContent: 'center',

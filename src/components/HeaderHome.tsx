@@ -12,7 +12,7 @@ export const HeaderHome: React.FC = () => (
             <Text style={Typography.bodySmall}>Acne Diagnostic Scan</Text>
         </View>
         <TouchableOpacity >
-            <Image source={AppImages.rate_app} style={styles.themeIcon} />
+            <Image source={AppImages.rate_app} resizeMode="contain" style={styles.themeIcon} />
         </TouchableOpacity>
     </View>
 );
@@ -20,10 +20,10 @@ export const HeaderHome: React.FC = () => (
 const styles = StyleSheet.create({
     header: {
         flexDirection: 'row',
-        paddingVertical: responsive.heightPixel(12),
         justifyContent: 'space-between',
         alignItems: 'center',
-
+        paddingHorizontal: responsive.widthPixel(16),
+        height: responsive.heightPixel(64),
     },
     avatar: {
         width: 40,

@@ -9,17 +9,22 @@ interface HeaderProps {
     onBack: () => void;
     title: string;
     rightIcon?: React.ReactNode;
+    widthIcon?: number;
 }
 
-const Header = ({ onBack, title, rightIcon }: HeaderProps) => {
+const Header = ({ onBack, title, rightIcon, widthIcon = responsive.widthPixel(100) }: HeaderProps) => {
 
     return (
         <View style={styles.header}>
-            <TouchableOpacity onPress={onBack} style={styles.backButton}>
+            <TouchableOpacity
+                hitSlop={responsive.widthPixel(10)}
+                onPress={onBack}
+                style={[styles.backButton, { width: widthIcon }]}
+            >
                 <Image source={AppImages.ic_arrow_left} style={styles.icArrowLeft} />
             </TouchableOpacity>
-            <Text style={[Typography.title2, { color: AppColors.strong }]}>{title}</Text>
-            <View style={styles.rightIcon}>
+            <Text style={styles.title}>{title}</Text>
+            <View style={[styles.rightIcon, { width: widthIcon }]}>
                 {rightIcon}
             </View>
         </View>
@@ -28,21 +33,25 @@ const Header = ({ onBack, title, rightIcon }: HeaderProps) => {
 
 const styles = StyleSheet.create({
     rightIcon: {
-        width: responsive.widthPixel(100),
+
         justifyContent: 'flex-end',
         flexDirection: 'row',
+    },
+    backButton: {
+        justifyContent: 'flex-start',
     },
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 16,
-        paddingTop: 44,
+        paddingHorizontal: responsive.widthPixel(16),
+        height: responsive.heightPixel(64),
     },
-    backButton: {
-        padding: 8,
-        width: responsive.widthPixel(100),
-        justifyContent: 'flex-start',
+    title: {
+        ...Typography.title2,
+        color: AppColors.strong,
+        flex: 1,
+        textAlign: 'center',
     },
     icArrowLeft: {
         width: responsive.widthPixel(24),

@@ -5,14 +5,12 @@ class ImageAnalysisAPI {
     public async analyzeImage(imageFile: ImageFile): Promise<ApiResponse<ImageAnalysisResponse>> {
         try {
             const formData = new FormData();
-            
             // Tạo form data theo định dạng của React Native
             formData.append('imageFile', {
                 uri: imageFile.uri,
                 type: imageFile.type,
                 name: imageFile.name,
             });
-            console.log('formData', formData);
             const response = await baseRequest.post<ApiResponse<ImageAnalysisResponse>>(
                 '/devtest',
                 formData,
@@ -29,7 +27,13 @@ class ImageAnalysisAPI {
                     },
                 }
             );
-            console.log('response', response.data);
+
+            // Kiểm tra response
+            if (!response.data) {
+                throw new Error('Không nhận được dữ liệu từ server');
+            }
+
+            console.log('response image analysis', response.data);
             return response.data;
         } catch (error) {
             if (error instanceof Error) {

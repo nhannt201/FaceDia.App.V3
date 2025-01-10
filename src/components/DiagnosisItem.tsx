@@ -6,6 +6,7 @@ import { Typography } from '../constants/typography';
 import { responsive } from '../utils/responsive';
 import AppColors from '../constants/colors';
 import AppImages from '../assets/images';
+import { AcneAreasIcon } from './AcneAreasIcon';
 
 type Props = {
   item: DiagnosisRecord;
@@ -14,16 +15,6 @@ type Props = {
 export const DiagnosisItem: React.FC<Props> = ({ item }) => {
   const { t } = useTranslation();
 
-  const acneAreasIconColor = (numberAreas: number) => {
-    switch (numberAreas) {
-      case 1:
-        return AppColors.secondary;
-      case 2:
-        return AppColors.info;
-      default:
-        return AppColors.primary;
-    }
-  }
   return (
     <TouchableOpacity style={styles.diagnosisItem}>
       <View style={styles.itemLeft}>
@@ -34,7 +25,7 @@ export const DiagnosisItem: React.FC<Props> = ({ item }) => {
           <View style={styles.itemInfo}>
             <Text style={Typography.bodyLargeMedium}>{item.id}</Text>
             <View style={styles.acneAreasContainer}>
-              <View style={[styles.acneAreasIcon, { backgroundColor: acneAreasIconColor(item.acneAreas) }]} />
+              <AcneAreasIcon numberAreas={item.acneAreas} />
               <Text style={Typography.bodySmall}>{item.acneAreas} {t('acneAreas')}</Text>
             </View>
           </View>
@@ -88,13 +79,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: responsive.widthPixel(4),
-  },
-  acneAreasIcon: {
-    width: responsive.widthPixel(4),
-    height: responsive.widthPixel(12),
-    backgroundColor: '#eee',
-    borderRadius: 8,
-
   },
   itemRight: {
     alignItems: 'center',

@@ -10,10 +10,24 @@ export interface ApiError {
     errors?: Record<string, string[]>;
 }
 
+export interface AcneData {
+    type: string;
+    label: string;
+    percent: number;
+}
+
+export interface DetailBox {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    data: AcneData[];
+}
+
 export interface ImageAnalysisResponse {
-    // Định nghĩa response type theo API của bạn
-    url?: string;
-    analysis_result?: any;
+    refId: string;
+    average: AcneData[];
+    details: DetailBox[];
 }
 
 // Type cho image picker

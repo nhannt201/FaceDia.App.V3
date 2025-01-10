@@ -9,6 +9,7 @@ export const SCREENS = {
 
   CREATE_DIAGNOSIS: 'CreateDiagnosis',
   PREVIEW_IMAGE: 'PreviewImage',
+  RESULT_DIAGNOSIS: 'ResultDiagnosis',
 } as const;
 
 // Tạo type để TypeScript có thể check

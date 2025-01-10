@@ -23,6 +23,10 @@ const AppImages = {
   ic_arrow_right: require('./ic_arrow_right.png'),
   ic_arrow_left: require('./arrow_left.png'),
   ic_close: require('./ic_close.png'),
+  empty_data: require('./empty_data.png'),
+  about_app: require('./about_app.png'),
+  ic_share_app: require('./ic_share_app.png'),
+  ic_info_circle: require('./ic_info_circle.png'),
 };
 
 export default AppImages;

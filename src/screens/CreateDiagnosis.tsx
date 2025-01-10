@@ -11,6 +11,7 @@ import { SCREENS } from '../navigation/ScreenName';
 import Header from '../components/Header';
 import GuideScreen from '../components/GuildeModal';
 import { launchImageLibrary } from 'react-native-image-picker';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 
 const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
@@ -74,12 +75,12 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     };
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.container}>
             <Header
                 onBack={() => navigation.goBack()}
-                title={t('createNewDiagnosis')}
+                title={t('createNew')}
                 rightIcon={
-                    <TouchableOpacity onPress={() => setShowGuide(true)}>
+                    <TouchableOpacity hitSlop={responsive.widthPixel(10)} onPress={() => setShowGuide(true)}>
                         <Text style={styles.guideText}>{t('guide')}</Text>
                     </TouchableOpacity>
                 }
@@ -109,8 +110,8 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
                                     <Ellipse
                                         cx="50%"
                                         cy="50%"
-                                        rx="120"
-                                        ry="160"
+                                        rx="160"
+                                        ry="220"
                                         fill="black"
                                     />
                                 </Mask>
@@ -126,8 +127,8 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
                             <Ellipse
                                 cx="50%"
                                 cy="50%"
-                                rx="120"
-                                ry="160"
+                                rx="160"
+                                ry="220"
                                 stroke="white"
                                 strokeWidth="3"
                                 fill="transparent"
@@ -156,7 +157,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
                 visible={showGuide}
                 onClose={() => setShowGuide(false)}
             />
-        </View>
+        </SafeAreaView>
     );
 };
 

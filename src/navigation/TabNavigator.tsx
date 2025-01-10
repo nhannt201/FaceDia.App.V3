@@ -61,6 +61,10 @@ const TabNavigator = () => (
                 fontSize: responsive.fontSize(11),
                 fontFamily: FONTS.regular,
             },
+            tabBarItemStyle: {
+                borderRadius: 0,
+                paddingVertical: 5,
+            },
             // tabBarShowLabel: false,
         }}
     >
@@ -88,11 +92,11 @@ const TabNavigator = () => (
 const styles = StyleSheet.create({
     tabBar: {
         paddingBottom: 5,
-        height: 60,
+        height: responsive.heightPixel(64),
     },
     tabIcon: {
-        width: 24,
-        height: 24,
+        width: responsive.widthPixel(24),
+        height: responsive.widthPixel(24),
     },
 });
 

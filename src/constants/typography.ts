@@ -9,8 +9,6 @@ export const FONTS = {
 };
 
 export const Typography = {
-  
-  
   title1Medium: {
     fontSize: responsive.fontSize(20),
     fontFamily: FONTS.medium,
@@ -25,6 +23,18 @@ export const Typography = {
   } as TextStyle,
   bodySmall: {
     fontSize: responsive.fontSize(13),
+    fontFamily: FONTS.regular,
+    fontWeight: '400',
+    color: AppColors.strong,
+  } as TextStyle,
+  bodyLargeSemiBold: {
+    fontSize: responsive.fontSize(15),
+    fontFamily: FONTS.bold,
+    fontWeight: '600',
+    color: AppColors.strong,
+  } as TextStyle,
+  bodyLargeRead: {
+    fontSize: responsive.fontSize(14),
     fontFamily: FONTS.regular,
     fontWeight: '400',
     color: AppColors.strong,
@@ -45,6 +55,18 @@ export const Typography = {
     fontSize: responsive.fontSize(13),
     fontFamily: FONTS.regular,
     fontWeight: '400',
+    color: AppColors.subText,
+  } as TextStyle,
+  bodySmallMedium: {
+    fontSize: responsive.fontSize(13),
+    fontFamily: FONTS.medium,
+    fontWeight: '500',
+    color: AppColors.subText,
+  } as TextStyle,
+  bodySmallBold: {
+    fontSize: responsive.fontSize(13),
+    fontFamily: FONTS.bold,
+    fontWeight: '600',
     color: AppColors.subText,
   } as TextStyle,
 };

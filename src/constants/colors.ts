@@ -15,6 +15,8 @@ const AppColors = {
   //Text color
   subText: '#5D5D5D',
   strong: '#1A1A1A',
+  hintText: '#888888',
+  hintBg: '#F6F6F6',
 };
 
 export default AppColors;
