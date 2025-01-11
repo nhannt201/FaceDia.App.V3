@@ -16,6 +16,7 @@ import RateModal from '../components/RateModal';
 import Toast from 'react-native-toast-message';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
+import { diagnosisStorage } from '../utils/diagnosisStorage';
 
 
 interface ResultDiagnosisProps {
@@ -44,16 +45,13 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
 
 
-    const handleDelete = (id: string) => {
+    const handleDelete = async (id: string) => {
         show({
-            onConfirm: () => {
+            onConfirm: async () => {
                 // Xử lý logic xóa ở đây
                 console.log('Deleting item:', id);
-
-                navigation.reset({
-                    index: 0,
-                    routes: [{ name: SCREENS.MAIN_TAB }],
-                });
+                await diagnosisStorage.delete(id);
+                backToMain();
             },
             message: t('doYouWantDelete'),
         });
@@ -71,6 +69,16 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             type: 'success',
             text1: t('thankYouForRating'),
             position: 'bottom',
+        });
+
+        backToMain();
+
+    };
+
+    const backToMain = () => {
+        navigation.reset({
+            index: 0,
+            routes: [{ name: SCREENS.MAIN_TAB }],
         });
     };
 
@@ -96,7 +104,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     return (
         <SafeAreaView style={styles.container}>
             <Header
-                onBack={() => navigation.goBack()}
+                onBack={backToMain}
                 title={t('resultDiagnosis')}
                 widthIcon={responsive.widthPixel(50)}
                 rightIcon={

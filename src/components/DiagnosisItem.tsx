@@ -7,35 +7,66 @@ import { responsive } from '../utils/responsive';
 import AppColors from '../constants/colors';
 import AppImages from '../assets/images';
 import { AcneAreasIcon } from './AcneAreasIcon';
+import { formatTimestamp } from '../utils/dateFormat';
 
 type Props = {
   item: DiagnosisRecord;
+  isSelectionMode?: boolean;
+  isSelected?: boolean;
+  onLongPress?: () => void;
+  onSelect?: () => void;
 };
 
-export const DiagnosisItem: React.FC<Props> = ({ item }) => {
+export const DiagnosisItem: React.FC<Props> = ({
+  item,
+  isSelectionMode,
+  isSelected,
+  onLongPress,
+  onSelect
+}) => {
   const { t } = useTranslation();
 
+  const handlePress = () => {
+    if (isSelectionMode) {
+      onSelect?.();
+    }
+    // Handle normal press if needed
+  };
+
   return (
-    <TouchableOpacity style={styles.diagnosisItem}>
+    <TouchableOpacity
+      style={styles.diagnosisItem}
+      onPress={handlePress}
+      onLongPress={onLongPress}
+    >
       <View style={styles.itemLeft}>
         <View style={styles.thumbnailContainer}>
-          <View style={styles.thumbnail} />
+          <Image source={{ uri: item.imageUri }} style={styles.thumbnail} resizeMode="contain" />
         </View>
         <View style={styles.itemInfoContainer}>
           <View style={styles.itemInfo}>
-            <Text style={Typography.bodyLargeMedium}>{item.id}</Text>
+            <Text style={Typography.bodyLargeMedium}>{item.id ?? ''}</Text>
             <View style={styles.acneAreasContainer}>
-              <AcneAreasIcon numberAreas={item.acneAreas} />
-              <Text style={Typography.bodySmall}>{item.acneAreas} {t('acneAreas')}</Text>
+              <AcneAreasIcon numberAreas={item.result.average.length} />
+              <Text style={Typography.bodySmall}>{item.result.average.length} {t('acneAreas')}</Text>
             </View>
           </View>
 
           <View style={styles.itemRight}>
-            <Text style={[Typography.bodySmall, { color: AppColors.subText }]}>{item.date} {item.time}</Text>
-            <Image source={AppImages.ic_arrow_right} style={styles.chevronIcon} />
+            <Text style={[Typography.bodySmall, { color: AppColors.subText }]}>
+              {formatTimestamp(item.timestamp)}
+            </Text>
+            <Image source={AppImages.ic_arrow_right} style={styles.chevronIcon} resizeMode="contain" />
           </View>
         </View>
+
       </View>
+      {isSelectionMode && (
+        <Image
+          source={isSelected ? AppImages.radio_button_active : AppImages.radio_button_inactive}
+          style={styles.checkIcon}
+        />
+      )}
     </TouchableOpacity>
   );
 };
@@ -49,6 +80,7 @@ const styles = StyleSheet.create({
   itemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
   },
   thumbnailContainer: {
     marginRight: 12,
@@ -96,5 +128,23 @@ const styles = StyleSheet.create({
     borderBottomColor: AppColors.stroke,
     flexDirection: 'row',
     paddingVertical: responsive.heightPixel(12),
+  },
+  checkboxContainer: {
+    marginRight: responsive.widthPixel(12),
+  },
+  checkbox: {
+    width: responsive.widthPixel(24),
+    height: responsive.widthPixel(24),
+    borderRadius: responsive.widthPixel(12),
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  checkIcon: {
+    width: responsive.widthPixel(20),
+    height: responsive.widthPixel(20),
+    marginLeft: responsive.widthPixel(6),
+    marginTop: responsive.heightPixel(12),
   },
 }); 

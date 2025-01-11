@@ -1,35 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-// Types
-export type DiagnosisResult = {
-    refId: string;
-    average: Array<{
-        type: string;
-        label: string;
-        percent: number;
-    }>;
-    details: Array<{
-        x1: number;
-        y1: number;
-        x2: number;
-        y2: number;
-        data: Array<{
-            type: string;
-            label: string;
-            percent: number;
-        }>;
-    }>;
-};
-
-export type DiagnosisRecord = {
-    timestamp: string;
-    imageUri: string;
-    result: DiagnosisResult;
-}
-
-export type DiagnosisStorage = {
-    [refId: string]: DiagnosisRecord;
-}
+import { DiagnosisRecord, DiagnosisStorage } from '../types';
 
 // Constants
 const STORAGE_KEY = 'diagnosisResults';
@@ -43,7 +13,7 @@ export const diagnosisStorage = {
         try {
             const existingData = await AsyncStorage.getItem(STORAGE_KEY);
             const storage: DiagnosisStorage = existingData ? JSON.parse(existingData) : {};
-            
+            record.id = Object.keys(storage).length + 1;
             storage[refId] = record;
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
             return true;
@@ -111,6 +81,35 @@ export const diagnosisStorage = {
             return true;
         } catch (error) {
             console.error('Error clearing diagnoses:', error);
+            throw error;
+        }
+    },
+
+    /**
+     * Xóa nhiều kết quả chẩn đoán theo danh sách refId
+     */
+    deleteMany: async (refIds: string[]): Promise<{ success: boolean; deletedCount: number }> => {
+        try {
+            const existingData = await AsyncStorage.getItem(STORAGE_KEY);
+            if (!existingData) return { success: true, deletedCount: 0 };
+
+            const storage: DiagnosisStorage = JSON.parse(existingData);
+            let deletedCount = 0;
+            console.log('refIds', refIds);
+            console.log('storage', storage);
+            refIds.forEach(refId => {
+                if (storage[refId]) {
+                    delete storage[refId];
+                    deletedCount++;
+                }
+            });
+
+            console.log('deletedCount', deletedCount);
+
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
+            return { success: true, deletedCount };
+        } catch (error) {
+            console.error('Error deleting multiple diagnoses:', error);
             throw error;
         }
     }
