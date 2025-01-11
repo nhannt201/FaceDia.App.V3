@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Modal, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Modal, StyleSheet } from 'react-native';
+import LottieView from 'lottie-react-native';
 import { Typography } from '../constants/typography';
 import AppColors from '../constants/colors';
 import { responsive } from '../utils/responsive';
@@ -19,7 +20,12 @@ const LoadingModal = ({ visible, onClose }: LoadingModalProps) => {
         >
             <View style={styles.container}>
                 <View style={styles.content}>
-                    <ActivityIndicator size="large" color={AppColors.primary} />
+                    <LottieView
+                        source={require('../assets/animations/loading.json')}
+                        autoPlay
+                        loop
+                        style={styles.lottie}
+                    />
                     <Text style={styles.loadingText}>Đang chuẩn đoán...</Text>
                     <Text style={styles.description}>
                         Hệ thống đang chuẩn đoán hình ảnh của bạn. Vui lòng chờ trong giây lát
@@ -54,6 +60,10 @@ const styles = StyleSheet.create({
         ...Typography.bodyLargeRegular,
         color: AppColors.subText,
         textAlign: 'center',
+    },
+    lottie: {
+        width: responsive.widthPixel(120),
+        height: responsive.widthPixel(120),
     },
 });
 

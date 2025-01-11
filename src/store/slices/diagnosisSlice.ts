@@ -19,7 +19,6 @@ export const performDiagnosis = createAsyncThunk(
     async (imageFile: ImageFile, { rejectWithValue }) => {
         try {
             const response = await imageAnalysisAPI.analyzeImage(imageFile);
-            console.log('Diagnosis response:', response);
             return response;
         } catch (error: any) {
             return rejectWithValue(
@@ -46,7 +45,7 @@ const diagnosisSlice = createSlice({
             })
             .addCase(performDiagnosis.fulfilled, (state, action) => {
                 state.loading = false;
-                state.result = action.payload.data;
+                state.result = action.payload;
                 state.error = null;
             })
             .addCase(performDiagnosis.rejected, (state, action) => {

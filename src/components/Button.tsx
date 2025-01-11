@@ -11,6 +11,9 @@ interface ButtonProps {
     style?: ViewStyle;
     textStyle?: TextStyle;
     flex?: boolean;
+    disabled?: boolean;
+    buttonStyle?: ViewStyle;
+    buttonTextStyle?: TextStyle;
 }
 
 const Button = ({
@@ -20,6 +23,9 @@ const Button = ({
     style,
     textStyle,
     flex,
+    disabled = false,
+    buttonStyle,
+    buttonTextStyle,
 }: ButtonProps) => {
     return (
         <TouchableOpacity
@@ -27,15 +33,20 @@ const Button = ({
                 styles.button,
                 variant === 'primary' ? styles.primaryButton : styles.secondaryButton,
                 flex && { flex: 1 },
+                disabled && styles.disabledButton,
                 style,
+                buttonStyle,
             ]}
             onPress={onPress}
+            disabled={disabled}
         >
             <Text
                 style={[
                     styles.text,
                     variant === 'primary' ? styles.primaryText : styles.secondaryText,
+                    disabled && styles.disabledText,
                     textStyle,
+                    buttonTextStyle,
                 ]}
             >
                 {title}
@@ -68,6 +79,13 @@ const styles = StyleSheet.create({
     },
     secondaryText: {
         color: AppColors.strong,
+    },
+    disabledButton: {
+        opacity: 0.5,
+        backgroundColor: AppColors.hintText,
+    },
+    disabledText: {
+        color: AppColors.white,
     },
 });
 

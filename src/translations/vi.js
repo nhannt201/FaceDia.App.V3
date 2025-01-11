@@ -17,7 +17,7 @@ export default {
   permissionToUseCamera: 'Cho phép sử dụng camera',
   weNeedYourPermissionToUseYourCamera: 'Chúng tôi cần quyền sử dụng camera của bạn',
   ok: 'Ok',
-  cancel: 'Cancel',
+  cancel: 'Hủy bỏ',
   guide: 'Hướng dẫn',
   adjustYourFaceIntoTheFrame: 'Điều chỉnh khuôn mặt của bạn vào trong khung hình',
   tryAgain: 'Thử lại',
@@ -52,4 +52,8 @@ export default {
   diagnosisFailed: 'Chuẩn đoán thất bại',
   error: 'Lỗi',
   fileSizeExceeded: 'Kích thước file không được vượt quá 20MB',
+  thankYouForRating: 'Cảm ơn bạn đã đánh giá',
+  doYouWantDelete: "Bạn có chắc chắn muốn xoá chuẩn đoán này không?",
+  confirm: "Xác nhận",
+  deleteDia: "Xoá chuẩn đoán"
 }; 

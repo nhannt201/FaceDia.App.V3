@@ -14,6 +14,7 @@ import { ImageFile } from '../types/api.types';
 import { SCREENS } from '../navigation/ScreenName';
 import Button from '../components/Button';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { diagnosisStorage } from '../utils/diagnosisStorage';
 
 type PreviewImageProps = {
     route: {
@@ -44,9 +45,13 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                 name: 'image.jpg'
             };
             const result = await dispatch(performDiagnosis(imageFile)).unwrap();
-            console.log('result', result);
 
-
+            // Lưu kết quả
+            await diagnosisStorage.save(result.refId, {
+                timestamp: new Date().toISOString(),
+                imageUri: image,
+                result,
+            });
 
             navigation.navigate(SCREENS.RESULT_DIAGNOSIS, { image, diagnosisResult: result });
         } catch (error: any) {

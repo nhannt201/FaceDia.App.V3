@@ -12,6 +12,11 @@ import { AcneAreasIcon } from '../components/AcneAreasIcon';
 import CustomSwitch from '../components/CustomSwitch';
 import { AcneData, ImageAnalysisResponse } from '../types/api.types';
 import { SCREENS } from '../navigation/ScreenName';
+import RateModal from '../components/RateModal';
+import Toast from 'react-native-toast-message';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
+import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
+
 
 interface ResultDiagnosisProps {
     route: {
@@ -34,16 +39,39 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const [firstAcne, setFirstAcne] = React.useState<AcneData | null>(null);
     const [secondAcne, setSecondAcne] = React.useState<AcneData | null>(null);
 
-    const handleDelete = () => {
-        navigation.reset({
-            index: 0,
-            routes: [{ name: SCREENS.MAIN_TAB }],
+    const [showRateModal, setShowRateModal] = React.useState(false);
+
+    const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
+
+
+    const handleDelete = (id: string) => {
+        show({
+            onConfirm: () => {
+                // Xử lý logic xóa ở đây
+                console.log('Deleting item:', id);
+
+                navigation.reset({
+                    index: 0,
+                    routes: [{ name: SCREENS.MAIN_TAB }],
+                });
+            },
+            message: t('doYouWantDelete'),
         });
+
     };
 
     const handleRate = () => {
-        console.log('rate');
+        setShowRateModal(true);
+    };
 
+    const handleRateSubmit = (isCorrect: boolean) => {
+        console.log('Rate submitted:', isCorrect);
+        setShowRateModal(false);
+        Toast.show({
+            type: 'success',
+            text1: t('thankYouForRating'),
+            position: 'bottom',
+        });
     };
 
     const handleShare = () => {
@@ -174,7 +202,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                         <Button
                             variant="secondary"
                             title={t('delete')}
-                            onPress={handleDelete}
+                            onPress={() => handleDelete(diagnosisResult.refId)}
                         />
                         <Button
                             variant="primary"
@@ -185,6 +213,17 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                     </View>
                 </View>
             </ScrollView>
+            <RateModal
+                visible={showRateModal}
+                onClose={() => setShowRateModal(false)}
+                onSubmit={handleRateSubmit}
+            />
+            <DeleteConfirmModal
+                visible={visible}
+                onClose={hide}
+                onConfirm={handleConfirm}
+                message={message}
+            />
         </SafeAreaView>
     );
 };
