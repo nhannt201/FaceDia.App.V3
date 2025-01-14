@@ -15,11 +15,13 @@ export default {
   createNewDiagnosis: 'Tạo chuẩn đoán mới',
   acneAreas: 'khu vực mụn',
   permissionToUseCamera: 'Cho phép sử dụng camera',
-  weNeedYourPermissionToUseYourCamera: 'Chúng tôi cần quyền sử dụng camera của bạn',
+  weNeedYourPermissionToUseYourCamera:
+    'Chúng tôi cần quyền sử dụng camera của bạn',
   ok: 'Ok',
   cancel: 'Hủy bỏ',
   guide: 'Hướng dẫn',
-  adjustYourFaceIntoTheFrame: 'Điều chỉnh khuôn mặt của bạn vào trong khung hình',
+  adjustYourFaceIntoTheFrame:
+    'Điều chỉnh khuôn mặt của bạn vào trong khung hình',
   tryAgain: 'Thử lại',
   diagnose: 'Chuẩn đoán',
   preparation: 'Chuẩn bị',
@@ -27,7 +29,8 @@ export default {
   face: 'Khuôn mặt',
   lighting: 'Ánh sáng',
   cleanEnvironment: 'Đảm bảo môi trường xung quanh đủ sách để ảnh không mờ',
-  useQualityDevice: 'Sử dụng điện thoại hoặc máy ảnh chất lượng để có ảnh rõ nét',
+  useQualityDevice:
+    'Sử dụng điện thoại hoặc máy ảnh chất lượng để có ảnh rõ nét',
   verticalPosition: 'Giữ thiết bị ở góc thẳng',
   faceInFrame: 'Chụp từ khoảng cách vừa đủ để mặt nằm trong khung hình',
   ensureFaceInFrame: 'Đảm bảo khuôn mặt nằm giữa khung hình',
@@ -46,14 +49,18 @@ export default {
   imageShowMatch: 'Hình ảnh cho thấy làn da khớp với ',
   maybeYouHave: ' các khuôn mẫu dạng có mụn. Khả năng cao bạn đang bị ',
   noAcne: 'Hình ảnh không cho thấy mụn',
-  warning: 'Lưu ý: Kết quả này chỉ là tham khảo, không thay thế cho chuyên gia y tế. Hãy đến phòng khám da liễu để đảm bảo chuẩn đoán chính xác',
+  warning:
+    'Lưu ý: Kết quả này chỉ là tham khảo, không thay thế cho chuyên gia y tế. Hãy đến phòng khám da liễu để đảm bảo chuẩn đoán chính xác',
   possibleYouHave: 'Rất có khả năng bạn đang bị ',
   and: ' và ',
   diagnosisFailed: 'Chuẩn đoán thất bại',
   error: 'Lỗi',
   fileSizeExceeded: 'Kích thước file không được vượt quá 20MB',
   thankYouForRating: 'Cảm ơn bạn đã đánh giá',
-  doYouWantDelete: "Bạn có chắc chắn muốn xoá chuẩn đoán này không?",
-  confirm: "Xác nhận",
-  deleteDia: "Xoá chuẩn đoán"
-}; 
+  doYouWantDelete: 'Bạn có chắc chắn muốn xoá chuẩn đoán này không?',
+  confirm: 'Xác nhận',
+  deleteDia: 'Xoá chuẩn đoán',
+  noInternet: 'Không có internet',
+  pleaseCheckYourInternetConnection:
+    'Vui lòng kiểm tra kết nối internet của bạn',
+};
