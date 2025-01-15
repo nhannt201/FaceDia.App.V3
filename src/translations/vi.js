@@ -74,4 +74,5 @@ export default {
   aboutAppPrivacy_2: 'Thông tin của bạn được bảo mật và chỉ dùng cho mục đích cải thiện dữ liệu chuẩn đoán.',
   reason: 'Nguyên nhân',
   resolve: 'Cách khắc phục',
+  acneInfo: 'Thông tin các loại mụn',
 };

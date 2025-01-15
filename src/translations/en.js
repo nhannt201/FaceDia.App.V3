@@ -69,4 +69,7 @@ export default {
   aboutAppIntroduce: 'FaceDia is an app that helps diagnose, analyze, and identify acne on the face and suggest solutions for users',
   aboutAppPrivacy: 'We prioritize user privacy. Your images will be encrypted and sent to the server for analysis, and data will be retained to improve product quality.',
   aboutAppPrivacy_2: 'Your information is secure and used only for improving diagnosis data.',
+  reason: 'Reason',
+  resolve: 'Solution',
+  acneInfo: 'Acne information',
 };

@@ -52,13 +52,24 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const modalRef = useRef<InfoModalRef>(null);
     const [modalVisible, setModalVisible] = React.useState(false);
 
+    const [details, setDetails] = React.useState<any[]>([]);
+
+    const normalizedBoxHeight = 600; // Set the normalized box height
+    const normalizedBoxWidth = 800; // Set the normalized box width
+    const viewWidth = responsive.widthPixel(375); // Assuming this is the width of the image
+    const viewHeight = responsive.widthPixel(375); // Assuming this is the height of the image
+
     useEffect(() => {
         getAcneData();
-    }, []);
+
+        setDetails(diagnosisResult.details);
+    }, [diagnosisResult.details]);
 
     const getAcneData = async () => {
         const acneData = remoteConfig().getValue(`acne_data`).asString();
-        setAcneDataConfig(JSON.parse(acneData));
+        const parsedData = JSON.parse(acneData);
+        setAcneDataConfig(parsedData);
+
 
     };
 
@@ -143,31 +154,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         }
     };
 
-    const renderAcnePoints = () => {
-        // if (!showDiagnosisArea || !diagnosisResult.average) return null;
-
-        return diagnosisResult.details.map((point: any, index: any) => {
-            // Giả sử point có dạng {x: number, y: number, confidence: number}
-            const size = point.confidence * 30; // Kích thước điểm dựa vào độ tin cậy
-
-            return (
-                <View
-                    key={index}
-                    style={{
-                        position: 'absolute',
-                        left: point.x * responsive.widthPixel(375), // Nhân với kích thước ảnh
-                        top: point.y * responsive.widthPixel(375),
-                        width: size,
-                        height: size,
-                        borderRadius: size / 2,
-                        backgroundColor: 'rgba(255, 255, 255, 0.5)',
-                        borderWidth: 1,
-                        borderColor: 'rgba(255, 255, 255, 0.8)',
-                    }}
-                />
-            );
-        });
-    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -183,9 +169,22 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             />
             <ScrollView style={styles.container}>
                 <View style={styles.imageContainer}>
-
                     <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
-                    {renderAcnePoints()}
+                    {showDiagnosisArea && details.map((detail, index) => {
+                        const top = viewHeight * detail.y1 / normalizedBoxHeight;
+                        const bottom = viewHeight * detail.y2 / normalizedBoxHeight;
+                        const left = viewWidth * detail.x1 / normalizedBoxWidth;
+                        const right = viewWidth * detail.x2 / normalizedBoxWidth;
+
+                        return (
+                            <View key={index} style={[styles.areaContainer, {
+                                left: left,
+                                top: top,
+                                width: right - left,
+                                height: bottom - top,
+                            }]} />
+                        )
+                    })}
                     <TouchableOpacity onPress={() => setIsImageZoomVisible(true)} style={styles.zoomButtonContainer}>
                         <Image source={AppImages.ic_zoom_image} resizeMode="contain" style={styles.zoomButton} />
                     </TouchableOpacity>
@@ -265,7 +264,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
                     {average.length > 0 && (
                         <View style={styles.typeContainer}>
-                            <Text style={styles.typeTitle}>Thông tin các loại mụn</Text>
+                            <Text style={styles.typeTitle}>{t('acneInfo')}</Text>
                             {average.map((item: any, index: any) => (
                                 item.percent * 100 > 0.01 ? <View key={index} style={styles.typeRow}>
                                     <View style={styles.typeTextContainer}>
@@ -483,6 +482,14 @@ const styles = StyleSheet.create({
     zoomButton: {
         width: responsive.widthPixel(40),
         height: responsive.widthPixel(40),
+    },
+    areaContainer: {
+        position: 'absolute',
+        borderColor: AppColors.primary,
+        borderWidth: 2,
+        borderStyle: 'solid',
+        backgroundColor: AppColors.primary,
+        opacity: 0.3,
     },
 });
 
