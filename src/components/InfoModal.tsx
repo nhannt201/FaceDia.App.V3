@@ -57,8 +57,8 @@ const InfoModal = ({ visible, onClose }: InfoModalProps, ref: React.ForwardedRef
                         {data?.data.resolve[t('language')]?.map((item: string, index: number) => {
                             const arr = item.split(':');
                             return (
-                                <Text >
-                                    <Text key={index} style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
+                                <Text key={index}>
+                                    <Text style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
                                     <Text style={styles.item}>{`${arr[1]}`}</Text>
                                 </Text>
                             )

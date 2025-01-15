@@ -1,0 +1,131 @@
+import React from 'react';
+import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AppImages from '../assets/images';
+import AppColors from '../constants/colors';
+import { Typography } from '../constants/typography';
+import { AcneData } from '../types/api.types';
+import { responsive } from '../utils/responsive';
+interface DetailAreaModalProps {
+    visible: boolean;
+    onClose: () => void;
+    acneData: AcneData[] | null; // Accept acne data
+}
+
+const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acneData }) => {
+
+
+    return (
+
+        <Modal
+            visible={visible}
+            transparent
+            animationType="fade"
+            onRequestClose={onClose}
+        >
+            <View style={styles.container}>
+                <View style={styles.content}>
+                    <View style={styles.header} >
+                        <View style={styles.headerLeft} />
+
+                        <TouchableOpacity onPress={onClose}>
+                            <Image source={AppImages.ic_close} style={styles.closeButton} />
+                        </TouchableOpacity>
+                    </View>
+                    <ScrollView style={styles.guideContainer}>
+                        {acneData ? (
+                            acneData.map((item, index) => (
+                                item.percent * 100 > 0.01 ? <View key={index} style={styles.typeRow}>
+                                    <Text style={styles.conclusionText}>{item.label}</Text>
+                                    <Text style={styles.percentText}>{(item.percent * 100).toFixed(2)}%</Text>
+                                </View>
+                                    : null
+                            ))
+                        ) : (
+                            <Text>Thông tin không có sẵn.</Text>
+                        )}
+                    </ScrollView>
+                </View>
+            </View>
+        </Modal>
+
+
+    );
+};
+
+const styles = StyleSheet.create({
+    infoIcon: {
+        width: responsive.widthPixel(16),
+        height: responsive.widthPixel(16),
+    },
+    typeRow: {
+        flexDirection: 'row',
+        paddingVertical: responsive.heightPixel(14),
+        borderBottomWidth: 0.5,
+        width: responsive.widthPixel(375 - 42),
+        borderBottomColor: AppColors.stroke,
+    },
+    percentText: {
+        ...Typography.bodySmallBold,
+        color: AppColors.strong,
+    },
+    container: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    },
+    conclusionText: {
+        ...Typography.bodySmallRegular,
+        color: AppColors.strong,
+        flex: 1,
+    },
+
+    content: {
+        backgroundColor: 'white',
+        marginTop: 'auto',
+        borderTopLeftRadius: 20,
+        borderTopRightRadius: 20,
+        maxHeight: '70%',
+    },
+    guideContainer: {
+        paddingHorizontal: responsive.widthPixel(20),
+
+    },
+    title: {
+        ...Typography.bodyLargeSemiBold,
+        color: AppColors.strong,
+        marginVertical: responsive.heightPixel(8),
+    },
+    item: {
+        ...Typography.bodyLargeRead,
+        color: AppColors.strong,
+    },
+    itemLabel: {
+        ...Typography.bodyLargeMedium,
+        color: AppColors.strong,
+    },
+
+    closeButton: {
+        width: responsive.widthPixel(24),
+        height: responsive.heightPixel(24),
+        padding: responsive.widthPixel(10),
+    },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: responsive.heightPixel(16),
+    },
+    headerTitle: {
+        ...Typography.title2,
+        color: AppColors.strong,
+        flex: 1,
+        textAlign: 'center',
+    },
+    headerLeft: {
+        width: responsive.widthPixel(24),
+        height: responsive.heightPixel(24),
+
+    },
+});
+
+export default DetailAreaModal;
+

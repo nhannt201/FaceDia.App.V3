@@ -20,6 +20,7 @@ import { diagnosisStorage } from '../utils/diagnosisStorage';
 import ImageView from 'react-native-image-viewing';
 import InfoModal, { InfoModalRef } from '../components/InfoModal';
 import remoteConfig from '@react-native-firebase/remote-config';
+import DetailAreaModal from '../components/DetailAreaModal';
 
 interface ResultDiagnosisProps {
     route: {
@@ -51,13 +52,16 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     const modalRef = useRef<InfoModalRef>(null);
     const [modalVisible, setModalVisible] = React.useState(false);
-
+    
     const [details, setDetails] = React.useState<any[]>([]);
-
+    
     const normalizedBoxHeight = 600; // Set the normalized box height
     const normalizedBoxWidth = 800; // Set the normalized box width
     const viewWidth = responsive.widthPixel(375); // Assuming this is the width of the image
     const viewHeight = responsive.widthPixel(375); // Assuming this is the height of the image
+    
+    const [detailModalVisible, setDetailModalVisible] = React.useState(false);
+    const [selectedAcneData, setSelectedAcneData] = React.useState<any | null>(null);
 
     useEffect(() => {
         getAcneData();
@@ -65,13 +69,13 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         setDetails(diagnosisResult.details);
     }, [diagnosisResult.details]);
 
-    const getAcneData = async () => {
-        const acneData = remoteConfig().getValue(`acne_data`).asString();
-        const parsedData = JSON.parse(acneData);
-        setAcneDataConfig(parsedData);
+        const getAcneData = async () => {
+            const acneData = remoteConfig().getValue(`acne_data`).asString();
+            const parsedData = JSON.parse(acneData);
+            setAcneDataConfig(parsedData);
 
 
-    };
+        };
 
     const handleDelete = async (id: string) => {
         show({
@@ -177,7 +181,10 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                         const right = viewWidth * detail.x2 / normalizedBoxWidth;
 
                         return (
-                            <View key={index} style={[styles.areaContainer, {
+                            <TouchableOpacity onPress={() => {
+                                setSelectedAcneData(detail.data);
+                                setDetailModalVisible(true);
+                            }} key={index} style={[styles.areaContainer, {
                                 left: left,
                                 top: top,
                                 width: right - left,
@@ -326,6 +333,11 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             <Toast
                 position='bottom'
                 bottomOffset={20}
+            />
+            <DetailAreaModal
+                visible={detailModalVisible}
+                onClose={() => setDetailModalVisible(false)}
+                acneData={selectedAcneData}
             />
         </SafeAreaView>
     );
