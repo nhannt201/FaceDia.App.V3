@@ -30,9 +30,6 @@ class BaseRequest {
   private setupInterceptors(): void {
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        // Kiểm tra kích thước tệp trước khi gửi
-        console.log(config.data.size, 'config.data.size');
-
         if (config.data && config.data.size > MAX_FILE_SIZE) {
           return Promise.reject({
             status: 413,
@@ -67,7 +64,7 @@ class BaseRequest {
           });
         }
         console.log(error, error.response?.data);
-        
+
         const errorResponse: ApiError = {
           status: error.response?.status || 500,
           message:

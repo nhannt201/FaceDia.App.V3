@@ -75,4 +75,10 @@ export default {
   reason: 'Nguyên nhân',
   resolve: 'Cách khắc phục',
   acneInfo: 'Thông tin các loại mụn',
+  location_permission_title: 'Quyền truy cập vị trí',
+  location_permission_message: 'Ứng dụng cần quyền truy cập vị trí của bạn để tìm spa gần đây.',
+  later: 'Để sau',
+  your_location: 'Vị trí của bạn',
+  find_spa_nearby: 'Tìm Spa Gần Đây',
+  no_diagnosis: 'Chưa có chẩn đoán',
 };

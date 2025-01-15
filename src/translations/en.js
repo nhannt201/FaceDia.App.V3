@@ -72,4 +72,10 @@ export default {
   reason: 'Reason',
   resolve: 'Solution',
   acneInfo: 'Acne information',
+  location_permission_title: 'Location permission',
+  location_permission_message: 'The app needs your location to find nearby spas.',
+  later: 'Later',
+  your_location: 'Your location',
+  find_spa_nearby: 'Find spa nearby',
+  no_diagnosis: 'No diagnosis',
 };

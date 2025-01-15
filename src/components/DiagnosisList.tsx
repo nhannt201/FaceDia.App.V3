@@ -18,18 +18,21 @@ type Props = {
     navigation: StackNavigationProp<any>;
 };
 
-const EmptyListComponent = () => (
-    <View style={styles.emptyContainer}>
-        <Image
-            source={AppImages.empty_data}
-            style={styles.emptyImage}
-            resizeMode="contain"
-        />
-        <Text style={styles.emptyText}>
-            Chưa có chẩn đoán
-        </Text>
-    </View>
-);
+const EmptyListComponent = () => {
+    const { t } = useTranslation();
+    return (
+        <View style={styles.emptyContainer}>
+            <Image
+                source={AppImages.empty_data}
+                style={styles.emptyImage}
+                resizeMode="contain"
+            />
+            <Text style={styles.emptyText}>
+                {t('no_diagnosis')}
+            </Text>
+        </View>
+    );
+};
 
 export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
     const { t } = useTranslation();
@@ -130,7 +133,7 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
                         }}
                     >
                         <Image source={AppImages.ic_trash_bin} style={styles.trashIcon} resizeMode="contain" />
-                        <Text style={styles.deleteText}>Xóa</Text>
+                        <Text style={styles.deleteText}>{t('delete')}</Text>
                     </TouchableOpacity>
                 </View>
             )}
