@@ -14,7 +14,7 @@ interface HomeScreenProps {
 }
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
-  
+
 
   return (
     <SafeAreaView style={styles.container}>
@@ -23,7 +23,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         <NewDiagnosisButton
           navigation={navigation}
         />
-        <DiagnosisList  navigation={navigation} />
+        <DiagnosisList navigation={navigation} />
       </View>
     </SafeAreaView>
   );

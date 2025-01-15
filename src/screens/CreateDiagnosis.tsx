@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { Camera, useCameraDevices } from 'react-native-vision-camera';
 import AppImages from '../assets/images';
 import { responsive } from '../utils/responsive';
@@ -12,7 +12,7 @@ import Header from '../components/Header';
 import GuideScreen from '../components/GuildeModal';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import NetInfo from '@react-native-community/netinfo';
+
 
 
 const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
@@ -42,18 +42,22 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     };
 
     const checkInternetAndNavigate = async (imageUri: string) => {
-        const netInfo = await NetInfo.fetch();
-        if (netInfo.isConnected) {
-            navigation.navigate(SCREENS.PREVIEW_IMAGE, {
-                image: imageUri
-            });
-        } else {
-            Alert.alert(
-                t('noInternet'),
-                t('pleaseCheckYourInternetConnection'),
-                [{ text: t('ok') }]
-            );
-        }
+        navigation.navigate(SCREENS.PREVIEW_IMAGE, {
+            image: imageUri
+        });
+        return;
+        // const netInfo = await NetInfo.fetch();
+        // if (netInfo.isConnected) {
+        //     navigation.navigate(SCREENS.PREVIEW_IMAGE, {
+        //         image: imageUri
+        //     });
+        // } else {
+        //     Alert.alert(
+        //         t('noInternet'),
+        //         t('pleaseCheckYourInternetConnection'),
+        //         [{ text: t('ok') }]
+        //     );
+        // }
     };
 
     const takePicture = async () => {

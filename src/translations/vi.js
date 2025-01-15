@@ -1,4 +1,5 @@
 export default {
+  language: 'vi',
   history: {
     title: 'Lịch sử chuẩn đoán',
     period: '30 ngày',
@@ -63,4 +64,14 @@ export default {
   noInternet: 'Không có internet',
   pleaseCheckYourInternetConnection:
     'Vui lòng kiểm tra kết nối internet của bạn',
+  aboutApp: 'Về ứng dụng',
+  introduce: 'Giới thiệu',
+  privacy: 'Bảo mật - Quyền riêng tư',
+  appInfo: 'Thông tin ứng dụng',
+  version: 'Phiên bản',
+  aboutAppIntroduce: 'FaceDia là ứng dụng giúp chuẩn đoán, phân thích và nhận dạng các loại mụn có trên da mặt và đề xuất các giải pháp cho người dùng',
+  aboutAppPrivacy: 'Chúng tôi đặt quyền riêng tư của người dùng lên hàng đầu. Ảnh của bạn sẽ được mã hoá và gửi ảnh đến máy chủ để phân tích, các dữ liệu được giữ lại để cải thiện chất lượng sản phẩm.',
+  aboutAppPrivacy_2: 'Thông tin của bạn được bảo mật và chỉ dùng cho mục đích cải thiện dữ liệu chuẩn đoán.',
+  reason: 'Nguyên nhân',
+  resolve: 'Cách khắc phục',
 };

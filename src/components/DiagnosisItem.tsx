@@ -15,6 +15,7 @@ type Props = {
   isSelected?: boolean;
   onLongPress?: () => void;
   onSelect?: () => void;
+  onPress?: () => void;
 };
 
 export const DiagnosisItem: React.FC<Props> = ({
@@ -22,15 +23,17 @@ export const DiagnosisItem: React.FC<Props> = ({
   isSelectionMode,
   isSelected,
   onLongPress,
-  onSelect
+  onSelect,
+  onPress
 }) => {
   const { t } = useTranslation();
 
   const handlePress = () => {
     if (isSelectionMode) {
       onSelect?.();
+    } else {
+      onPress?.();
     }
-    // Handle normal press if needed
   };
 
   return (

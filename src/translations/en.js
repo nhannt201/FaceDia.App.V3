@@ -1,4 +1,5 @@
 export default {
+  language: 'en',
   history: {
     title: 'History',
     period: '30 days',
@@ -40,4 +41,32 @@ export default {
   rate: 'Rate',
   cameraPermissionDenied: 'You need to grant camera permission',
   requestPermission: 'Grant permission',
+  showDiagnosisArea: 'Show diagnosis area',
+  result: 'Result',
+  conclusion: 'Conclusion',
+  imageShowMatch: 'Image shows a match with ',
+  maybeYouHave: ' of the template type. The likelihood is that you have ',
+  noAcne: 'Image does not show acne',
+  warning:
+    'Note: This result is for reference only, it does not replace the need for a dermatologist. Please visit a dermatologist to ensure accurate diagnosis',
+  possibleYouHave: 'It is very likely that you have ',
+  and: ' and ',
+  diagnosisFailed: 'Diagnosis failed',
+  error: 'Error',
+  fileSizeExceeded: 'File size must not exceed 20MB',
+  thankYouForRating: 'Thank you for rating',
+  doYouWantDelete: 'Are you sure you want to delete this diagnosis?',
+  confirm: 'Confirm',
+  deleteDia: 'Delete diagnosis',
+  noInternet: 'No internet',
+  pleaseCheckYourInternetConnection:
+    'Please check your internet connection',
+  aboutApp: 'About app',
+  introduce: 'Introduce',
+  privacy: 'Privacy - Terms of use',
+  appInfo: 'App information',
+  version: 'Version',
+  aboutAppIntroduce: 'FaceDia is an app that helps diagnose, analyze, and identify acne on the face and suggest solutions for users',
+  aboutAppPrivacy: 'We prioritize user privacy. Your images will be encrypted and sent to the server for analysis, and data will be retained to improve product quality.',
+  aboutAppPrivacy_2: 'Your information is secure and used only for improving diagnosis data.',
 };

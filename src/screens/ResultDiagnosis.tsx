@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import Button from '../components/Button';
 import { useTranslation } from 'react-i18next';
@@ -10,14 +10,17 @@ import { Typography } from '../constants/typography';
 import AppColors from '../constants/colors';
 import { AcneAreasIcon } from '../components/AcneAreasIcon';
 import CustomSwitch from '../components/CustomSwitch';
-import { AcneData, ImageAnalysisResponse } from '../types/api.types';
+import { AcneData, ImageAnalysisResponse, AcneItemConfig } from '../types/api.types';
 import { SCREENS } from '../navigation/ScreenName';
 import RateModal from '../components/RateModal';
 import Toast from 'react-native-toast-message';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
+import ImageViewer from 'react-native-image-zoom-viewer';
+import InfoModal, { InfoModalRef } from '../components/InfoModal';
 
+import remoteConfig from '@react-native-firebase/remote-config';
 
 interface ResultDiagnosisProps {
     route: {
@@ -44,6 +47,21 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
 
+    const [isImageZoomVisible, setIsImageZoomVisible] = React.useState(false);
+    const [acneDataConfig, setAcneDataConfig] = React.useState<AcneItemConfig[] | null>(null);
+
+    const modalRef = useRef<InfoModalRef>(null);
+    const [modalVisible, setModalVisible] = React.useState(false);
+
+    useEffect(() => {
+        getAcneData();
+    }, []);
+
+    const getAcneData = async () => {
+        const acneData = remoteConfig().getValue(`acne_data`).asString();
+        setAcneDataConfig(JSON.parse(acneData));
+
+    };
 
     const handleDelete = async (id: string) => {
         show({
@@ -59,20 +77,21 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     };
 
     const handleRate = () => {
+
         setShowRateModal(true);
     };
 
     const handleRateSubmit = (isCorrect: boolean) => {
         console.log('Rate submitted:', isCorrect);
         setShowRateModal(false);
+
+
+        backToMain();
         Toast.show({
             type: 'success',
             text1: t('thankYouForRating'),
             position: 'bottom',
         });
-
-        backToMain();
-
     };
 
     const backToMain = () => {
@@ -101,6 +120,30 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         findAcne();
     }, [average]);
 
+
+
+    const checkAcneExist = (acne: string) => {
+        return acneDataConfig?.find((item: any) => item.acneName === acne);
+    }
+
+    const handleOpenModal = async (acne: string) => {
+        try {
+
+            const newData: AcneItemConfig | undefined = acneDataConfig?.find((item: any) => item.acneName === acne);
+            modalRef.current?.updateModalData(newData ?? {
+                acneName: '',
+                data: {
+                    name: '',
+                    reason: [],
+                    resolve: []
+                }
+            });
+            setModalVisible(true);
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    };
+
     return (
         <SafeAreaView style={styles.container}>
             <Header
@@ -115,8 +158,31 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             />
             <ScrollView style={styles.container}>
                 <View style={styles.imageContainer}>
-                    <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
+                    <TouchableOpacity onPress={() => setIsImageZoomVisible(true)}>
+                        <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
+                    </TouchableOpacity>
                 </View>
+
+                {isImageZoomVisible && (
+                    <ImageViewer
+                        imageUrls={[{
+                            // Simplest usage.
+                            url: 'https://avatars2.githubusercontent.com/u/7970947?v=3&s=460',
+
+                            // width: number
+                            // height: number
+                            // Optional, if you know the image size, you can set the optimization performance
+
+                            // You can pass props to <Image />.
+                            props: {
+                                // headers: ...
+                            }
+                        }]}
+
+                        onClick={() => setIsImageZoomVisible(false)}
+                    />
+                )}
+
                 <View style={styles.contentContainer}>
 
 
@@ -197,7 +263,13 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                 item.percent * 100 > 0.01 ? <View key={index} style={styles.typeRow}>
                                     <View style={styles.typeTextContainer}>
                                         <Text style={styles.conclusionText}>{item.label}</Text>
-                                        <Image source={AppImages.ic_info_circle} style={styles.infoIcon} resizeMode="contain" />
+                                        {checkAcneExist(item.type) && <TouchableOpacity onPress={() => {
+                                            handleOpenModal(item.type);
+                                        }}
+                                            hitSlop={responsive.widthPixel(10)}
+                                        >
+                                            <Image source={AppImages.ic_info_circle} style={styles.infoIcon} resizeMode="contain" />
+                                        </TouchableOpacity>}
                                     </View>
                                     <Text style={styles.percentText}>{(item.percent * 100).toFixed(2)}%</Text>
                                 </View>
@@ -221,6 +293,11 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                     </View>
                 </View>
             </ScrollView>
+            <InfoModal
+                ref={modalRef}
+                visible={modalVisible}
+                onClose={() => setModalVisible(false)}
+            />
             <RateModal
                 visible={showRateModal}
                 onClose={() => setShowRateModal(false)}
@@ -231,6 +308,12 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 onClose={hide}
                 onConfirm={handleConfirm}
                 message={message}
+            />
+
+
+            <Toast
+                position='bottom'
+                bottomOffset={20}
             />
         </SafeAreaView>
     );

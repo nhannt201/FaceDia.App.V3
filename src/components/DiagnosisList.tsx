@@ -12,6 +12,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import DeleteConfirmModal from './DeleteConfirmModal';
 import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
 import { useTranslation } from 'react-i18next';
+import { SCREENS } from '../navigation/ScreenName';
 
 type Props = {
     navigation: StackNavigationProp<any>;
@@ -94,6 +95,10 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
         setSelectedItems([]);
     };
 
+    const navigateToResult = (item: DiagnosisRecord) => {
+        navigation.navigate(SCREENS.RESULT_DIAGNOSIS, { image: item.imageUri, diagnosisResult: item.result });
+    };
+
     return (
         <View style={styles.historyContainer}>
             <HistoryHeader
@@ -110,6 +115,7 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
                         isSelected={selectedItems.includes(item.result.refId)}
                         onLongPress={() => handleLongPress(item.result.refId)}
                         onSelect={() => handleSelect(item.result.refId)}
+                        onPress={() => navigateToResult(item)}
                     />
                 )}
                 keyExtractor={item => item.result.refId}
