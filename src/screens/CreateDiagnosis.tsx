@@ -14,6 +14,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 
+
 const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     const { t } = useTranslation();
     const camera = React.useRef<Camera>(null);
@@ -40,13 +41,30 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
         checkPermission();
     };
 
+    const checkInternetAndNavigate = async (imageUri: string) => {
+        navigation.navigate(SCREENS.PREVIEW_IMAGE, {
+            image: imageUri
+        });
+        return;
+        // const netInfo = await NetInfo.fetch();
+        // if (netInfo.isConnected) {
+        //     navigation.navigate(SCREENS.PREVIEW_IMAGE, {
+        //         image: imageUri
+        //     });
+        // } else {
+        //     Alert.alert(
+        //         t('noInternet'),
+        //         t('pleaseCheckYourInternetConnection'),
+        //         [{ text: t('ok') }]
+        //     );
+        // }
+    };
+
     const takePicture = async () => {
         if (camera.current) {
             try {
                 const photo = await camera.current.takePhoto();
-                navigation.navigate(SCREENS.PREVIEW_IMAGE, {
-                    image: `file://${photo.path}`
-                });
+                await checkInternetAndNavigate(`file://${photo.path}`);
             } catch (e) {
                 console.error('Failed to take photo:', e);
             }
@@ -61,9 +79,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
             });
 
             if (result.assets && result.assets[0]?.uri) {
-                navigation.navigate(SCREENS.PREVIEW_IMAGE, {
-                    image: result.assets[0].uri
-                });
+                await checkInternetAndNavigate(result.assets[0].uri);
             }
         } catch (error) {
             console.error('Error selecting image:', error);

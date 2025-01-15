@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Linking } from 'react-native';
 import AppImages from '../assets/images';
 import { responsive } from '../utils/responsive';
 import { Typography } from '../constants/typography';
+import AppConfig from '../constants/appConfig';
 
 export const HeaderHome: React.FC = () => (
     <View style={styles.header}>
@@ -11,7 +12,7 @@ export const HeaderHome: React.FC = () => (
             <Text style={Typography.title2}>FaceDia</Text>
             <Text style={Typography.bodySmall}>Acne Diagnostic Scan</Text>
         </View>
-        <TouchableOpacity >
+        <TouchableOpacity onPress={() => Linking.openURL(AppConfig.playStoreUrl)}>
             <Image source={AppImages.rate_app} resizeMode="contain" style={styles.themeIcon} />
         </TouchableOpacity>
     </View>

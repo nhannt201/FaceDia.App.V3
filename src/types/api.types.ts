@@ -1,3 +1,13 @@
+export interface AcneItemConfig {
+  acneName: string;
+  data: AcneConfig;
+}
+export interface AcneConfig {
+  name: any;
+  reason: any[];
+  resolve: any[];
+}
+
 export interface ApiError {
   status: number;
   message: string;

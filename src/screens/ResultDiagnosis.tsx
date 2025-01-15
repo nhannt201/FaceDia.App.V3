@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, } from 'react-native';
 import Button from '../components/Button';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,14 +10,16 @@ import { Typography } from '../constants/typography';
 import AppColors from '../constants/colors';
 import { AcneAreasIcon } from '../components/AcneAreasIcon';
 import CustomSwitch from '../components/CustomSwitch';
-import { AcneData, ImageAnalysisResponse } from '../types/api.types';
+import { AcneData, ImageAnalysisResponse, AcneItemConfig } from '../types/api.types';
 import { SCREENS } from '../navigation/ScreenName';
 import RateModal from '../components/RateModal';
 import Toast from 'react-native-toast-message';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
-
+import ImageView from 'react-native-image-viewing';
+import InfoModal, { InfoModalRef } from '../components/InfoModal';
+import remoteConfig from '@react-native-firebase/remote-config';
 
 interface ResultDiagnosisProps {
     route: {
@@ -44,6 +46,21 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
 
+    const [isImageZoomVisible, setIsImageZoomVisible] = React.useState(false);
+    const [acneDataConfig, setAcneDataConfig] = React.useState<AcneItemConfig[] | null>(null);
+
+    const modalRef = useRef<InfoModalRef>(null);
+    const [modalVisible, setModalVisible] = React.useState(false);
+
+    useEffect(() => {
+        getAcneData();
+    }, []);
+
+    const getAcneData = async () => {
+        const acneData = remoteConfig().getValue(`acne_data`).asString();
+        setAcneDataConfig(JSON.parse(acneData));
+
+    };
 
     const handleDelete = async (id: string) => {
         show({
@@ -59,20 +76,21 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     };
 
     const handleRate = () => {
+
         setShowRateModal(true);
     };
 
     const handleRateSubmit = (isCorrect: boolean) => {
         console.log('Rate submitted:', isCorrect);
         setShowRateModal(false);
+
+
+        backToMain();
         Toast.show({
             type: 'success',
             text1: t('thankYouForRating'),
             position: 'bottom',
         });
-
-        backToMain();
-
     };
 
     const backToMain = () => {
@@ -101,6 +119,56 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         findAcne();
     }, [average]);
 
+
+
+    const checkAcneExist = (acne: string) => {
+        return acneDataConfig?.find((item: any) => item.acneName === acne);
+    }
+
+    const handleOpenModal = async (acne: string) => {
+        try {
+
+            const newData: AcneItemConfig | undefined = acneDataConfig?.find((item: any) => item.acneName === acne);
+            modalRef.current?.updateModalData(newData ?? {
+                acneName: '',
+                data: {
+                    name: '',
+                    reason: [],
+                    resolve: []
+                }
+            });
+            setModalVisible(true);
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    };
+
+    const renderAcnePoints = () => {
+        // if (!showDiagnosisArea || !diagnosisResult.average) return null;
+
+        return diagnosisResult.details.map((point: any, index: any) => {
+            // Giả sử point có dạng {x: number, y: number, confidence: number}
+            const size = point.confidence * 30; // Kích thước điểm dựa vào độ tin cậy
+
+            return (
+                <View
+                    key={index}
+                    style={{
+                        position: 'absolute',
+                        left: point.x * responsive.widthPixel(375), // Nhân với kích thước ảnh
+                        top: point.y * responsive.widthPixel(375),
+                        width: size,
+                        height: size,
+                        borderRadius: size / 2,
+                        backgroundColor: 'rgba(255, 255, 255, 0.5)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255, 255, 255, 0.8)',
+                    }}
+                />
+            );
+        });
+    };
+
     return (
         <SafeAreaView style={styles.container}>
             <Header
@@ -115,7 +183,12 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             />
             <ScrollView style={styles.container}>
                 <View style={styles.imageContainer}>
+
                     <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
+                    {renderAcnePoints()}
+                    <TouchableOpacity onPress={() => setIsImageZoomVisible(true)} style={styles.zoomButtonContainer}>
+                        <Image source={AppImages.ic_zoom_image} resizeMode="contain" style={styles.zoomButton} />
+                    </TouchableOpacity>
                 </View>
                 <View style={styles.contentContainer}>
 
@@ -197,7 +270,13 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                 item.percent * 100 > 0.01 ? <View key={index} style={styles.typeRow}>
                                     <View style={styles.typeTextContainer}>
                                         <Text style={styles.conclusionText}>{item.label}</Text>
-                                        <Image source={AppImages.ic_info_circle} style={styles.infoIcon} resizeMode="contain" />
+                                        {checkAcneExist(item.type) && <TouchableOpacity onPress={() => {
+                                            handleOpenModal(item.type);
+                                        }}
+
+                                        >
+                                            <Image source={AppImages.ic_info_circle} style={styles.infoIcon} resizeMode="contain" />
+                                        </TouchableOpacity>}
                                     </View>
                                     <Text style={styles.percentText}>{(item.percent * 100).toFixed(2)}%</Text>
                                 </View>
@@ -221,6 +300,11 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                     </View>
                 </View>
             </ScrollView>
+            <InfoModal
+                ref={modalRef}
+                visible={modalVisible}
+                onClose={() => setModalVisible(false)}
+            />
             <RateModal
                 visible={showRateModal}
                 onClose={() => setShowRateModal(false)}
@@ -231,6 +315,18 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 onClose={hide}
                 onConfirm={handleConfirm}
                 message={message}
+            />
+            <ImageView
+                images={[{
+                    uri: image
+                }]}
+                imageIndex={0}
+                visible={isImageZoomVisible}
+                onRequestClose={() => setIsImageZoomVisible(false)}
+            />
+            <Toast
+                position='bottom'
+                bottomOffset={20}
             />
         </SafeAreaView>
     );
@@ -368,6 +464,25 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: responsive.widthPixel(8),
 
+    },
+    closeButton: {
+        width: responsive.widthPixel(24),
+        height: responsive.widthPixel(24),
+        tintColor: AppColors.white,
+        position: 'absolute',
+        right: responsive.widthPixel(16),
+        top: responsive.heightPixel(16),
+        zIndex: 1000,
+
+    },
+    zoomButtonContainer: {
+        position: 'absolute',
+        right: responsive.widthPixel(16),
+        bottom: responsive.heightPixel(16),
+    },
+    zoomButton: {
+        width: responsive.widthPixel(40),
+        height: responsive.widthPixel(40),
     },
 });
 

@@ -15,6 +15,7 @@ import { SCREENS } from '../navigation/ScreenName';
 import Button from '../components/Button';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
+import NetInfo from '@react-native-community/netinfo';
 
 type PreviewImageProps = {
     route: {
@@ -30,13 +31,35 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const { image } = route.params;
     const [showGuide, setShowGuide] = React.useState(false);
     const [isLoading, setIsLoading] = React.useState(false);
+    const [messageError, setMessageError] = React.useState('');
     const dispatch = useDispatch<AppDispatch>();
 
     const handleTryAgain = () => {
         navigation.goBack(); // Quay lại màn chụp ảnh
     };
 
+    const checkInternetAndNavigate = async () => {
+        const netInfo = await NetInfo.fetch();
+        if (netInfo.isConnected) {
+
+            return true;
+        } else {
+            setMessageError(t('pleaseCheckYourInternetConnection'));
+            // Alert.alert(
+            //     t('noInternet'),
+            //     t('pleaseCheckYourInternetConnection'),
+            //     [{ text: t('ok') }]
+            // );
+            return false;
+        }
+    };
+
     const handleDiagnose = async () => {
+        const isConnected = await checkInternetAndNavigate();
+
+        if (!isConnected) {
+            return;
+        }
         setIsLoading(true);
         try {
             const imageFile: ImageFile = {
@@ -84,7 +107,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                 </View>
 
                 <Text style={styles.checkYourPhotoText}>
-                    {t('checkYourPhoto')}
+                    {messageError}
                 </Text>
             </View>
             <View style={styles.footer}>
