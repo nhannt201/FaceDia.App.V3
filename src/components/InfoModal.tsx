@@ -44,13 +44,25 @@ const InfoModal = ({ visible, onClose }: InfoModalProps, ref: React.ForwardedRef
                     </View>
                     <ScrollView style={styles.guideContainer}>
                         <Text style={styles.title}>{t('reason')}</Text>
-                        {data?.data.reason[t('language')]?.map((item: string, index: number) => (
-                            <Text key={index} style={styles.item}>{`${index + 1}. ${item}`}</Text>
-                        ))}
+                        {data?.data.reason[t('language')]?.map((item: string, index: number) => {
+                            const arr = item.split(':');
+                            return (
+                                <Text >
+                                    <Text key={index} style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
+                                    <Text style={styles.item}>{`${arr[1]}`}</Text>
+                                </Text>
+                            )
+                        })}
                         <Text style={styles.title}>{t('resolve')}</Text>
-                        {data?.data.resolve[t('language')]?.map((item: string, index: number) => (
-                            <Text key={index} style={styles.item}>{`${index + 1}. ${item}`}</Text>
-                        ))}
+                        {data?.data.resolve[t('language')]?.map((item: string, index: number) => {
+                            const arr = item.split(':');
+                            return (
+                                <Text >
+                                    <Text key={index} style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
+                                    <Text style={styles.item}>{`${arr[1]}`}</Text>
+                                </Text>
+                            )
+                        })}
                         <View style={{ height: responsive.heightPixel(20) }} />
                     </ScrollView>
                 </View>
@@ -82,6 +94,10 @@ const styles = StyleSheet.create({
     },
     item: {
         ...Typography.bodyLargeRead,
+        color: AppColors.strong,
+    },
+    itemLabel: {
+        ...Typography.bodyLargeMedium,
         color: AppColors.strong,
     },
 
