@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, } from 'react-native';
 import Button from '../components/Button';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,9 +17,8 @@ import Toast from 'react-native-toast-message';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
-import ImageViewer from 'react-native-image-zoom-viewer';
+import ImageView from 'react-native-image-viewing';
 import InfoModal, { InfoModalRef } from '../components/InfoModal';
-
 import remoteConfig from '@react-native-firebase/remote-config';
 
 interface ResultDiagnosisProps {
@@ -144,6 +143,32 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         }
     };
 
+    const renderAcnePoints = () => {
+        // if (!showDiagnosisArea || !diagnosisResult.average) return null;
+
+        return diagnosisResult.details.map((point: any, index: any) => {
+            // Giả sử point có dạng {x: number, y: number, confidence: number}
+            const size = point.confidence * 30; // Kích thước điểm dựa vào độ tin cậy
+
+            return (
+                <View
+                    key={index}
+                    style={{
+                        position: 'absolute',
+                        left: point.x * responsive.widthPixel(375), // Nhân với kích thước ảnh
+                        top: point.y * responsive.widthPixel(375),
+                        width: size,
+                        height: size,
+                        borderRadius: size / 2,
+                        backgroundColor: 'rgba(255, 255, 255, 0.5)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255, 255, 255, 0.8)',
+                    }}
+                />
+            );
+        });
+    };
+
     return (
         <SafeAreaView style={styles.container}>
             <Header
@@ -158,31 +183,13 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             />
             <ScrollView style={styles.container}>
                 <View style={styles.imageContainer}>
-                    <TouchableOpacity onPress={() => setIsImageZoomVisible(true)}>
-                        <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
+
+                    <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
+                    {renderAcnePoints()}
+                    <TouchableOpacity onPress={() => setIsImageZoomVisible(true)} style={styles.zoomButtonContainer}>
+                        <Image source={AppImages.ic_zoom_image} resizeMode="contain" style={styles.zoomButton} />
                     </TouchableOpacity>
                 </View>
-
-                {isImageZoomVisible && (
-                    <ImageViewer
-                        imageUrls={[{
-                            // Simplest usage.
-                            url: 'https://avatars2.githubusercontent.com/u/7970947?v=3&s=460',
-
-                            // width: number
-                            // height: number
-                            // Optional, if you know the image size, you can set the optimization performance
-
-                            // You can pass props to <Image />.
-                            props: {
-                                // headers: ...
-                            }
-                        }]}
-
-                        onClick={() => setIsImageZoomVisible(false)}
-                    />
-                )}
-
                 <View style={styles.contentContainer}>
 
 
@@ -266,7 +273,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                         {checkAcneExist(item.type) && <TouchableOpacity onPress={() => {
                                             handleOpenModal(item.type);
                                         }}
-                                            hitSlop={responsive.widthPixel(10)}
+
                                         >
                                             <Image source={AppImages.ic_info_circle} style={styles.infoIcon} resizeMode="contain" />
                                         </TouchableOpacity>}
@@ -309,8 +316,14 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 onConfirm={handleConfirm}
                 message={message}
             />
-
-
+            <ImageView
+                images={[{
+                    uri: image
+                }]}
+                imageIndex={0}
+                visible={isImageZoomVisible}
+                onRequestClose={() => setIsImageZoomVisible(false)}
+            />
             <Toast
                 position='bottom'
                 bottomOffset={20}
@@ -451,6 +464,25 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: responsive.widthPixel(8),
 
+    },
+    closeButton: {
+        width: responsive.widthPixel(24),
+        height: responsive.widthPixel(24),
+        tintColor: AppColors.white,
+        position: 'absolute',
+        right: responsive.widthPixel(16),
+        top: responsive.heightPixel(16),
+        zIndex: 1000,
+
+    },
+    zoomButtonContainer: {
+        position: 'absolute',
+        right: responsive.widthPixel(16),
+        bottom: responsive.heightPixel(16),
+    },
+    zoomButton: {
+        width: responsive.widthPixel(40),
+        height: responsive.widthPixel(40),
     },
 });
 

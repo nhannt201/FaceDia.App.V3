@@ -27,6 +27,7 @@ const AppImages = {
   about_app: require('./about_app.png'),
   ic_share_app: require('./ic_share_app.png'),
   ic_info_circle: require('./ic_info_circle.png'),
+  ic_zoom_image: require('./zoom_image.png'),
 };
 
 export default AppImages;
