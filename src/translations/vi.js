@@ -88,4 +88,6 @@ export default {
   imageNotSharp: 'Ảnh không đủ rõ, vui lòng chụp lại',
   days: 'ngày',
   isThisResultCorrect: 'Kết quả này có đúng với bạn không?',
+  location_permission_denied: 'Bạn cần cấp quyền truy cập vị trí',
+  request_permission: 'Cấp quyền',
 };

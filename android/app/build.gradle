@@ -98,8 +98,7 @@ android {
                 storeFile file('my-upload-key.keystore')
                 storePassword '123!@#'
                 keyAlias 'my-key-alias'
-                keyPassword '123!@#'
-            
+                keyPassword '123!@#'   
         }
     }
     buildTypes {
