@@ -2070,6 +2070,11 @@
   dependencies:
     firebase "10.13.2"
 
+"@react-native-firebase/firestore@^21.7.0":
+  version "21.7.0"
+  resolved "https://registry.yarnpkg.com/@react-native-firebase/firestore/-/firestore-21.7.0.tgz#39f7ea8fdf6f5a416fe3f256f57790fdb51dea05"
+  integrity sha512-TnzfgLZ0zp2H39IqBMIfydrNmHC34IXKf5k9sLfFPBAOygEFsY8Q5tfk+ljJmpdDVKilFp6QfxWfpxwdMHK8Xw==
+
 "@react-native-firebase/remote-config@^21.6.2":
   version "21.6.2"
   resolved "https://registry.yarnpkg.com/@react-native-firebase/remote-config/-/remote-config-21.6.2.tgz#70d4ce07e22ef676dd89d43fd8610434b31dffb5"

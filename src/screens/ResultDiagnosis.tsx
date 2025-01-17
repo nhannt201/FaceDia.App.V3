@@ -22,6 +22,8 @@ import InfoModal, { InfoModalRef } from '../components/InfoModal';
 import remoteConfig from '@react-native-firebase/remote-config';
 import DetailAreaModal from '../components/DetailAreaModal';
 import AppConfig from '../constants/appConfig';
+import firestore from '@react-native-firebase/firestore';
+
 
 interface ResultDiagnosisProps {
     route: {
@@ -94,17 +96,24 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         setShowRateModal(true);
     };
 
-    const handleRateSubmit = (isCorrect: boolean) => {
-        console.log('Rate submitted:', isCorrect);
+    const handleRateSubmit = async (isCorrect: boolean) => {
         setShowRateModal(false);
-
-
-        backToMain();
+        const refId = diagnosisResult.refId;
         Toast.show({
             type: 'success',
             text1: t('thankYouForRating'),
             position: 'bottom',
         });
+        await firestore().collection('ratings').add({
+            refId: refId,
+            correct: isCorrect,
+        });
+
+        setTimeout(() => {
+            backToMain();
+        }, 1200);
+
+
     };
 
     const backToMain = useCallback(() => {
@@ -160,7 +169,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     useEffect(() => {
         const backAction = () => {
             backToMain();
-            return true; 
+            return true;
         };
 
         const subscription = BackHandler.addEventListener('hardwareBackPress', backAction);

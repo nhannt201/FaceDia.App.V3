@@ -84,4 +84,5 @@ export default {
   imageNotBright: 'Image not bright, please adjust lighting',
   imageNotSharp: 'Image not sharp, please take again',
   days: 'days',
+  isThisResultCorrect: 'Is this result correct?',
 };

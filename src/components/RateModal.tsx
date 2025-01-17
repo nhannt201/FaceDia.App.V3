@@ -36,7 +36,7 @@ const RateModal = ({ visible, onClose, onSubmit }: RateModalProps) => {
                         <Text style={styles.closeText}>✕</Text>
                     </TouchableOpacity>
 
-                    <Text style={styles.title}>{t('Kết quả này có đúng với bạn không?')}</Text>
+                    <Text style={styles.title}>{t('isThisResultCorrect')}</Text>
 
                     <View style={styles.optionsContainer}>
                         <TouchableOpacity

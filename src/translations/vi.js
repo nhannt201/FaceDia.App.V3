@@ -87,4 +87,5 @@ export default {
   imageNotBright: 'Ảnh không đủ sáng, vui lòng điều chỉnh ánh sáng',
   imageNotSharp: 'Ảnh không đủ rõ, vui lòng chụp lại',
   days: 'ngày',
+  isThisResultCorrect: 'Kết quả này có đúng với bạn không?',
 };
