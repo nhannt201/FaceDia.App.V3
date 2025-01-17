@@ -7,7 +7,6 @@ import { NewDiagnosisButton } from '../components/NewDiagnosisButton';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppColors from '../constants/colors';
-import { responsive } from '../utils/responsive';
 
 interface HomeScreenProps {
   navigation: StackNavigationProp<any>;
@@ -37,7 +36,7 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     backgroundColor: AppColors.white,
-    paddingHorizontal: responsive.widthPixel(16),
+
   },
 });
 

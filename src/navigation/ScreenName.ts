@@ -12,5 +12,5 @@ export const SCREENS = {
   RESULT_DIAGNOSIS: 'ResultDiagnosis',
 } as const;
 
-// Tạo type để TypeScript có thể check
+
 export type ScreenNames = (typeof SCREENS)[keyof typeof SCREENS];

@@ -48,7 +48,6 @@ class BaseRequest {
         return response;
       },
       (error: AxiosError<ApiError>) => {
-        // Xử lý lỗi kích thước file
         if (error.code === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED') {
           return Promise.reject({
             status: 413,
@@ -56,7 +55,6 @@ class BaseRequest {
           });
         }
 
-        // Xử lý các lỗi phổ biến trong mobile
         if (!error.response) {
           return Promise.reject({
             status: 503,

@@ -1,18 +1,17 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
-import { Camera, useCameraDevices } from 'react-native-vision-camera';
-import AppImages from '../assets/images';
-import { responsive } from '../utils/responsive';
 import { useTranslation } from 'react-i18next';
-import { Typography } from '../constants/typography';
-import AppColors from '../constants/colors';
-import Svg, { Defs, Rect, Ellipse, Mask } from 'react-native-svg';
-import { SCREENS } from '../navigation/ScreenName';
-import Header from '../components/Header';
-import GuideScreen from '../components/GuildeModal';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
+import Svg, { Defs, Ellipse, Mask, Rect } from 'react-native-svg';
+import { Camera, useCameraDevices } from 'react-native-vision-camera';
+import AppImages from '../assets/images';
+import GuideScreen from '../components/GuildeModal';
+import Header from '../components/Header';
+import AppColors from '../constants/colors';
+import { Typography } from '../constants/typography';
+import { SCREENS } from '../navigation/ScreenName';
+import { responsive } from '../utils/responsive';
 
 
 const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
@@ -41,30 +40,17 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
         checkPermission();
     };
 
-    const checkInternetAndNavigate = async (imageUri: string) => {
+    const validateToContinue = async (imageUri: string) => {
         navigation.navigate(SCREENS.PREVIEW_IMAGE, {
             image: imageUri
         });
-        return;
-        // const netInfo = await NetInfo.fetch();
-        // if (netInfo.isConnected) {
-        //     navigation.navigate(SCREENS.PREVIEW_IMAGE, {
-        //         image: imageUri
-        //     });
-        // } else {
-        //     Alert.alert(
-        //         t('noInternet'),
-        //         t('pleaseCheckYourInternetConnection'),
-        //         [{ text: t('ok') }]
-        //     );
-        // }
     };
 
     const takePicture = async () => {
         if (camera.current) {
             try {
                 const photo = await camera.current.takePhoto();
-                await checkInternetAndNavigate(`file://${photo.path}`);
+                await validateToContinue(`file://${photo.path}`);
             } catch (e) {
                 console.error('Failed to take photo:', e);
             }
@@ -79,7 +65,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
             });
 
             if (result.assets && result.assets[0]?.uri) {
-                await checkInternetAndNavigate(result.assets[0].uri);
+                await validateToContinue(result.assets[0].uri);
             }
         } catch (error) {
             console.error('Error selecting image:', error);

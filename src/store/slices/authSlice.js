@@ -23,7 +23,6 @@ const authSlice = createSlice({
     isAuthenticated: false
   },
   reducers: {
-    // Có thể giữ lại clearError nếu cần
     clearError: (state) => {
       state.error = null;
     }

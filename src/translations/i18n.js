@@ -12,14 +12,13 @@ i18n.use(initReactI18next).init({
       translation: vi,
     },
   },
-  lng: 'vi', // ngôn ngữ mặc định
+  lng: 'vi', // default language
   fallbackLng: 'vi',
   interpolation: {
     escapeValue: false,
   },
 });
 
-// Thêm hàm để chuyển đổi ngôn ngữ
 export const changeLanguage = (lng) => {
   i18n.changeLanguage(lng);
 };

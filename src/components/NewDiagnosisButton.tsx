@@ -43,6 +43,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     flexDirection: 'row',
     justifyContent: 'center',
+    marginHorizontal: responsive.widthPixel(16),
   },
   newDiagnosisText: {
     color: '#fff',

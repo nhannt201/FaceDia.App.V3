@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Linking, BackHandler } from 'react-native';
 import Button from '../components/Button';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import ImageView from 'react-native-image-viewing';
 import InfoModal, { InfoModalRef } from '../components/InfoModal';
 import remoteConfig from '@react-native-firebase/remote-config';
 import DetailAreaModal from '../components/DetailAreaModal';
+import AppConfig from '../constants/appConfig';
 
 interface ResultDiagnosisProps {
     route: {
@@ -52,14 +53,14 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     const modalRef = useRef<InfoModalRef>(null);
     const [modalVisible, setModalVisible] = React.useState(false);
-    
+
     const [details, setDetails] = React.useState<any[]>([]);
-    
+
     const normalizedBoxHeight = 600; // Set the normalized box height
     const normalizedBoxWidth = 800; // Set the normalized box width
     const viewWidth = responsive.widthPixel(375); // Assuming this is the width of the image
     const viewHeight = responsive.widthPixel(375); // Assuming this is the height of the image
-    
+
     const [detailModalVisible, setDetailModalVisible] = React.useState(false);
     const [selectedAcneData, setSelectedAcneData] = React.useState<any | null>(null);
 
@@ -69,19 +70,17 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         setDetails(diagnosisResult.details);
     }, [diagnosisResult.details]);
 
-        const getAcneData = async () => {
-            const acneData = remoteConfig().getValue(`acne_data`).asString();
-            const parsedData = JSON.parse(acneData);
-            setAcneDataConfig(parsedData);
+    const getAcneData = async () => {
+        const acneData = remoteConfig().getValue(`acne_data`).asString();
+        const parsedData = JSON.parse(acneData);
+        setAcneDataConfig(parsedData);
 
 
-        };
+    };
 
     const handleDelete = async (id: string) => {
         show({
             onConfirm: async () => {
-                // Xử lý logic xóa ở đây
-                console.log('Deleting item:', id);
                 await diagnosisStorage.delete(id);
                 backToMain();
             },
@@ -108,15 +107,15 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         });
     };
 
-    const backToMain = () => {
+    const backToMain = useCallback(() => {
         navigation.reset({
             index: 0,
             routes: [{ name: SCREENS.MAIN_TAB }],
         });
-    };
+    }, [navigation]);
 
     const handleShare = () => {
-        console.log('share');
+        Linking.openURL(AppConfig.playStoreUrl);
     };
 
     useEffect(() => {
@@ -158,6 +157,18 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         }
     };
 
+    useEffect(() => {
+        const backAction = () => {
+            backToMain();
+            return true; 
+        };
+
+        const subscription = BackHandler.addEventListener('hardwareBackPress', backAction);
+
+        return () => {
+            subscription.remove(); // Dọn dẹp listener khi component unmount
+        };
+    }, [backToMain]);
 
     return (
         <SafeAreaView style={styles.container}>

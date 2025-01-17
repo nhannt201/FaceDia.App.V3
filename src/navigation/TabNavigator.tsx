@@ -11,7 +11,6 @@ import { FONTS } from '../constants/typography';
 
 const Tab = createBottomTabNavigator();
 
-// Tạo component TabIcon riêng
 const TabIcon = ({ focused, activeIcon, inactiveIcon }: {
     focused: boolean,
     activeIcon: any,
@@ -25,7 +24,6 @@ const TabIcon = ({ focused, activeIcon, inactiveIcon }: {
     />
 );
 
-// Cấu hình chung cho tab screens
 const TAB_SCREENS = [
     {
         name: 'Home',
@@ -65,7 +63,6 @@ const TabNavigator = () => (
                 borderRadius: 0,
                 paddingVertical: 5,
             },
-            // tabBarShowLabel: false,
         }}
     >
         {TAB_SCREENS.map(screen => (

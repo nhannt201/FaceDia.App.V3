@@ -6,7 +6,6 @@ import { responsive } from '../utils/responsive';
 import { Typography } from '../constants/typography';
 import { SCREENS } from '../navigation/ScreenName';
 
-// Định nghĩa interface cho props
 interface SplashScreenProps {
     navigation: StackNavigationProp<any>;
 }

@@ -78,4 +78,10 @@ export default {
   your_location: 'Your location',
   find_spa_nearby: 'Find spa nearby',
   no_diagnosis: 'No diagnosis',
+  noFaceDetected: 'No face detected',
+  multipleFacesDetected: 'Multiple faces detected',
+  faceTooSmall: 'Face too small, please adjust your face into the frame',
+  imageNotBright: 'Image not bright, please adjust lighting',
+  imageNotSharp: 'Image not sharp, please take again',
+  days: 'days',
 };

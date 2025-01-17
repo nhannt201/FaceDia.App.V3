@@ -81,4 +81,10 @@ export default {
   your_location: 'Vị trí của bạn',
   find_spa_nearby: 'Tìm Spa Gần Đây',
   no_diagnosis: 'Chưa có chẩn đoán',
+  noFaceDetected: 'Không tìm thấy khuôn mặt trong ảnh',
+  multipleFacesDetected: 'Có nhiều khuôn mặt trong ảnh',
+  faceTooSmall: 'Khuôn mặt quá nhỏ, vui lòng điều chỉnh khuôn mặt của bạn vào trong khung hình',
+  imageNotBright: 'Ảnh không đủ sáng, vui lòng điều chỉnh ánh sáng',
+  imageNotSharp: 'Ảnh không đủ rõ, vui lòng chụp lại',
+  days: 'ngày',
 };

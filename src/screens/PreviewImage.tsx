@@ -16,23 +16,46 @@ import Button from '../components/Button';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import NetInfo from '@react-native-community/netinfo';
+import FaceDetection, { FaceDetectionOptions } from '@react-native-ml-kit/face-detection';
+
+const CUSTOM_OPTIONS: FaceDetectionOptions = {
+    landmarkMode: 'none',
+    minFaceSize: 0.8,
+};
+
 
 type PreviewImageProps = {
     route: {
         params: {
-            image: string; // đường dẫn ảnh từ camera
+            image: string;
         };
     };
     navigation: any;
 };
 
 const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
+    const dispatch = useDispatch<AppDispatch>();
     const { t } = useTranslation();
     const { image } = route.params;
     const [showGuide, setShowGuide] = React.useState(false);
     const [isLoading, setIsLoading] = React.useState(false);
     const [messageError, setMessageError] = React.useState('');
-    const dispatch = useDispatch<AppDispatch>();
+
+
+    React.useEffect(() => {
+        const detectFace = async () => {
+            const faces = await FaceDetection.detect(image, CUSTOM_OPTIONS);
+            // console.log('faces', faces);
+            if (faces.length > 1) {
+                setMessageError(t('multipleFacesDetected'));
+            }
+            if (faces.length === 0) {
+                setMessageError(t('noFaceDetected'));
+            }
+
+        };
+        detectFace();
+    }, [image, t]);
 
     const handleTryAgain = () => {
         navigation.goBack(); // Quay lại màn chụp ảnh
@@ -45,11 +68,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
             return true;
         } else {
             setMessageError(t('pleaseCheckYourInternetConnection'));
-            // Alert.alert(
-            //     t('noInternet'),
-            //     t('pleaseCheckYourInternetConnection'),
-            //     [{ text: t('ok') }]
-            // );
+
             return false;
         }
     };
@@ -58,8 +77,23 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
         const isConnected = await checkInternetAndNavigate();
 
         if (!isConnected) {
+            setMessageError(t('pleaseCheckYourInternetConnection'));
+            setIsLoading(true); // Bắt đầu loading
+            setTimeout(() => {
+                setIsLoading(false); // Tắt loading sau 1 giây
+            }, 1000);
             return;
         }
+        if (messageError !== '') {
+            setIsLoading(true); // Bắt đầu loading
+            setTimeout(() => {
+                setIsLoading(false); // Tắt loading sau 1 giây
+            }, 1000);
+            setMessageError(messageError);
+            return;
+        }
+
+        setMessageError('');
         setIsLoading(true);
         try {
             const imageFile: ImageFile = {
@@ -68,13 +102,22 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                 name: 'image.jpg'
             };
             const result = await dispatch(performDiagnosis(imageFile)).unwrap();
-
-            // Lưu kết quả
-            await diagnosisStorage.save(result.refId, {
-                timestamp: new Date().toISOString(),
-                imageUri: image,
-                result,
-            });
+            if (result.refId) {
+                if (result?.imageQuality?.isBright === true) {
+                    setMessageError(t('imageNotBright'));
+                    return;
+                }
+                if (result?.imageQuality?.isSharp === true) {
+                    setMessageError(t('imageNotSharp'));
+                    return;
+                }
+                // Lưu kết quả
+                await diagnosisStorage.save(result.refId, {
+                    timestamp: new Date().toISOString(),
+                    imageUri: image,
+                    result,
+                });
+            }
 
             navigation.navigate(SCREENS.RESULT_DIAGNOSIS, { image, diagnosisResult: result });
         } catch (error: any) {
@@ -101,7 +144,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                         </TouchableOpacity>
                     }
                 />
-
                 <View style={styles.imageContainer}>
                     <Image source={{ uri: image }} style={styles.previewImage} resizeMode="cover" />
                 </View>
@@ -117,6 +159,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                     onPress={handleTryAgain}
                 />
                 <Button
+                    disabled={messageError !== ''}
                     variant="primary"
                     title={t('diagnose')}
                     onPress={handleDiagnose}
@@ -171,10 +214,10 @@ const styles = StyleSheet.create({
         gap: 12,
     },
     checkYourPhotoText: {
-        ...Typography.bodyLargeMedium,
+        ...Typography.bodyLargeRegular,
         color: AppColors.strong,
         textAlign: 'center',
     },
 });
 
-export default PreviewImage; 
+export default PreviewImage;

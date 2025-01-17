@@ -23,7 +23,6 @@ const FindSpaScreen = () => {
       );
       return granted === PermissionsAndroid.RESULTS.GRANTED;
     } else {
-      // Đối với iOS, quyền sẽ được yêu cầu tự động khi gọi Geolocation
       return true;
     }
   }, [t]);
@@ -33,7 +32,6 @@ const FindSpaScreen = () => {
       const hasPermission = await requestLocationPermission();
       if (hasPermission) {
         Geolocation.getCurrentPosition(info => {
-          console.log(info);
           setCurrentLocation({ latitude: info.coords.latitude, longitude: info.coords.longitude });
         });
       }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet, FlatList, Text, Image, TouchableOpacity } from 'react-native';
 import { DiagnosisItem } from './DiagnosisItem';
 import { DiagnosisRecord } from '../types';
@@ -41,7 +41,25 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
     const [isSelectionMode, setIsSelectionMode] = useState(false);
     const [diagnosisHistory, setDiagnosisHistory] = useState<DiagnosisRecord[]>([]);
     const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
+    const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>({ start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), end: new Date() });
 
+
+    const loadDiagnosisHistory = useCallback(async () => {
+        try {
+            const results = await diagnosisStorage.getAll();
+            const historyArray = Object.values(results)
+                .filter(item => {
+                    const itemDate = new Date(item.timestamp);
+                    return itemDate >= dateRange.start && itemDate <= dateRange.end;
+                })
+                .sort((a, b) =>
+                    new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+                );
+            setDiagnosisHistory(historyArray);
+        } catch (error) {
+            console.error('Error loading diagnosis history:', error);
+        }
+    }, [dateRange]);
 
     useEffect(() => {
         const unsubscribe = navigation.addListener('focus', () => {
@@ -49,19 +67,18 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
         });
 
         return unsubscribe;
-    }, [navigation]);
+    }, [navigation, loadDiagnosisHistory]);
 
-    const loadDiagnosisHistory = async () => {
-        try {
-            const results = await diagnosisStorage.getAll();
-            const historyArray = Object.values(results).sort((a, b) =>
-                new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-            );
-            setDiagnosisHistory(historyArray);
-        } catch (error) {
-            console.error('Error loading diagnosis history:', error);
-        }
-    }
+
+
+    useEffect(() => {
+        loadDiagnosisHistory();
+    }, [dateRange, loadDiagnosisHistory]);
+
+    const handleDateRangeSelect = (startDate: Date, endDate: Date) => {
+        setDateRange({ start: startDate, end: endDate });
+        loadDiagnosisHistory();
+    };
 
     const handleLongPress = (refId: string) => {
         setIsSelectionMode(true);
@@ -89,8 +106,6 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
             },
             message: t('doYouWantDelete'),
         });
-
-
     };
 
     const handleCancel = () => {
@@ -108,6 +123,8 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
                 isSelectionMode={isSelectionMode}
                 selectedCount={selectedItems.length}
                 onCancel={handleCancel}
+                onDateRangeSelect={handleDateRangeSelect}
+                dateRange={dateRange}
             />
             <FlatList
                 data={diagnosisHistory}
@@ -151,6 +168,7 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
 const styles = StyleSheet.create({
     historyContainer: {
         flex: 1,
+        marginHorizontal: responsive.widthPixel(16),
     },
     emptyContainer: {
         flex: 1,
@@ -176,6 +194,7 @@ const styles = StyleSheet.create({
         padding: responsive.heightPixel(16),
         borderTopWidth: 1,
         borderTopColor: AppColors.stroke,
+        marginHorizontal: -responsive.widthPixel(16),
     },
     deleteButton: {
         flexDirection: 'row',

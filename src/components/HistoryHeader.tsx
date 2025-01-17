@@ -1,24 +1,44 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AppImages from '../assets/images';
 import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
 import { responsive } from '../utils/responsive';
+import DateRangePickerModal from './DateRangePickerModal';
 
 
 type Props = {
   isSelectionMode: boolean;
   selectedCount: number;
   onCancel: () => void;
+  onDateRangeSelect: (startDate: Date, endDate: Date) => void;
+  dateRange: { start: Date; end: Date };
 };
 
 export const HistoryHeader: React.FC<Props> = ({
   isSelectionMode,
   selectedCount,
-  onCancel
+  onCancel,
+  onDateRangeSelect,
+  dateRange
 }) => {
   const { t } = useTranslation();
+  const [modalVisible, setModalVisible] = useState(false);
+
+  const handleDateRangeSelect = (startDate: Date, endDate: Date) => {
+    onDateRangeSelect(startDate, endDate);
+    console.log('Selected Date Range:', startDate, endDate);
+  };
+
+  const getDateRangeText = () => {
+    const startDate = dateRange.start;
+    const endDate = dateRange.end;
+    const timeDiff = Math.abs(endDate.getTime() - startDate.getTime());
+    const dayDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+
+    return `${dayDiff} ${t('days')}`;
+  };
 
   return (
     <View style={styles.historyHeader}>
@@ -31,15 +51,23 @@ export const HistoryHeader: React.FC<Props> = ({
       {isSelectionMode ? (
         <TouchableOpacity onPress={onCancel}>
           <Text style={[Typography.bodyLargeMedium, { color: AppColors.primary }]}>
-            Hủy
+            {t('cancel')}
           </Text>
         </TouchableOpacity>
-      ) :
-
-        <TouchableOpacity style={styles.periodContainer}>
-          <Text style={[Typography.bodyLargeMedium, { color: AppColors.strong }]}>{t('history.period')}</Text>
-          <Image resizeMode="contain" source={AppImages.arrow_down} style={styles.arrowDown} />
-        </TouchableOpacity>}
+      ) : (
+        <>
+          <TouchableOpacity style={styles.periodContainer} onPress={() => setModalVisible(true)}>
+            <Text style={[Typography.bodyLargeMedium, { color: AppColors.strong }]}> {getDateRangeText()}</Text>
+            <Image resizeMode="contain" source={AppImages.arrow_down} style={styles.arrowDown} />
+          </TouchableOpacity>
+          <DateRangePickerModal
+            visible={modalVisible}
+            onClose={() => setModalVisible(false)}
+            onSelect={handleDateRangeSelect}
+            dateRange={dateRange}
+          />
+        </>
+      )}
     </View>
   );
 };

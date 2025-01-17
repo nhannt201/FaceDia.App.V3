@@ -7,7 +7,6 @@ class ImageAnalysisAPI {
   ): Promise<ImageAnalysisResponse> {
     try {
       const formData = new FormData();
-      // Tạo form data theo định dạng của React Native
       formData.append('imageFile', {
         uri: imageFile.uri,
         type: imageFile.type,
@@ -20,7 +19,7 @@ class ImageAnalysisAPI {
           headers: {
             'Content-Type': 'multipart/form-data',
           },
-          // Thêm config để theo dõi upload progress (tùy chọn)
+
           onUploadProgress: progressEvent => {
             const percentCompleted = Math.round(
               (progressEvent.loaded * 100) /
@@ -31,12 +30,11 @@ class ImageAnalysisAPI {
         },
       );
 
-      // Kiểm tra response
+
       if (!response.data) {
-        throw new Error('Không nhận được dữ liệu từ server');
+        throw new Error('can not get data from server');
       }
 
-      console.log('response image analysis', response.data);
       const data = response.data;
       return data;
     } catch (error) {

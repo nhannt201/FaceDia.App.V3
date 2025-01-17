@@ -8,7 +8,7 @@ import { responsive } from '../utils/responsive';
 interface DetailAreaModalProps {
     visible: boolean;
     onClose: () => void;
-    acneData: AcneData[] | null; // Accept acne data
+    acneData: AcneData[] | null;
 }
 
 const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acneData }) => {

@@ -7,7 +7,7 @@ const STORAGE_KEY = 'diagnosisResults';
 // Utility functions
 export const diagnosisStorage = {
     /**
-     * Lưu kết quả chẩn đoán mới
+     * save new diagnosis result
      */
     save: async (refId: string, record: DiagnosisRecord) => {
         try {
@@ -24,7 +24,7 @@ export const diagnosisStorage = {
     },
 
     /**
-     * Xóa kết quả chẩn đoán theo refId
+     * delete diagnosis result by refId
      */
     delete: async (refId: string) => {
         try {
@@ -44,7 +44,7 @@ export const diagnosisStorage = {
     },
 
     /**
-     * Lấy kết quả chẩn đoán theo refId
+     * get diagnosis result by refId
      */
     get: async (refId: string): Promise<DiagnosisRecord | null> => {
         try {
@@ -60,7 +60,7 @@ export const diagnosisStorage = {
     },
 
     /**
-     * Lấy tất cả kết quả chẩn đoán
+     * get all diagnosis results
      */
     getAll: async (): Promise<DiagnosisStorage> => {
         try {
@@ -73,7 +73,7 @@ export const diagnosisStorage = {
     },
 
     /**
-     * Xóa tất cả kết quả chẩn đoán
+     * clear all diagnosis results
      */
     clearAll: async () => {
         try {
@@ -86,7 +86,7 @@ export const diagnosisStorage = {
     },
 
     /**
-     * Xóa nhiều kết quả chẩn đoán theo danh sách refId
+     * delete multiple diagnosis results by list of refId
      */
     deleteMany: async (refIds: string[]): Promise<{ success: boolean; deletedCount: number }> => {
         try {
@@ -95,8 +95,6 @@ export const diagnosisStorage = {
 
             const storage: DiagnosisStorage = JSON.parse(existingData);
             let deletedCount = 0;
-            console.log('refIds', refIds);
-            console.log('storage', storage);
             refIds.forEach(refId => {
                 if (storage[refId]) {
                     delete storage[refId];
@@ -104,7 +102,6 @@ export const diagnosisStorage = {
                 }
             });
 
-            console.log('deletedCount', deletedCount);
 
             await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
             return { success: true, deletedCount };

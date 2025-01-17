@@ -34,7 +34,6 @@ export interface ImageAnalysisResponse {
   refId: string;
 }
 
-// Type cho image picker
 export interface ImageFile {
   uri: string;
   type: string;
