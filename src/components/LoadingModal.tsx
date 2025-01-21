@@ -1,9 +1,10 @@
-import React from 'react';
+    import React from 'react';
 import { View, Text, Modal, StyleSheet } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { Typography } from '../constants/typography';
 import AppColors from '../constants/colors';
 import { responsive } from '../utils/responsive';
+import { useTranslation } from 'react-i18next';
 
 type LoadingModalProps = {
     visible: boolean;
@@ -11,6 +12,7 @@ type LoadingModalProps = {
 };
 
 const LoadingModal = ({ visible, onClose }: LoadingModalProps) => {
+    const { t } = useTranslation();
     return (
         <Modal
             transparent
@@ -26,9 +28,9 @@ const LoadingModal = ({ visible, onClose }: LoadingModalProps) => {
                         loop
                         style={styles.lottie}
                     />
-                    <Text style={styles.loadingText}>Đang chuẩn đoán...</Text>
+                    <Text style={styles.loadingText}>{t('diagnosing')}...</Text>
                     <Text style={styles.description}>
-                        Hệ thống đang chuẩn đoán hình ảnh của bạn. Vui lòng chờ trong giây lát
+                        {t('systemIsDiagnosing')}
                     </Text>
                 </View>
             </View>

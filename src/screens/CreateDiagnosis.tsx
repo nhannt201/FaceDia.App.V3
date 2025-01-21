@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View, BackHandler } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, Mask, Rect } from 'react-native-svg';
@@ -25,7 +25,13 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
 
     React.useEffect(() => {
         checkPermission();
-    }, []);
+        const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+            navigation.goBack();
+            return true;
+        });
+
+        return () => backHandler.remove();
+    }, [navigation]);
 
     const checkPermission = async () => {
         setTimeout(async () => {

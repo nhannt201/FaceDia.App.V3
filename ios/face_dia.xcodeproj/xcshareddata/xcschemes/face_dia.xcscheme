@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "face_dia.app"
-               BlueprintName = "face_dia"
-               ReferencedContainer = "container:face_dia.xcodeproj">
+               BuildableName = "FaceDia.app"
+               BlueprintName = "FaceDia"
+               ReferencedContainer = "container:FaceDia.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "face_diaTests.xctest"
-               BlueprintName = "face_diaTests"
-               ReferencedContainer = "container:face_dia.xcodeproj">
+               BuildableName = "FaceDiaTests.xctest"
+               BlueprintName = "FaceDiaTests"
+               ReferencedContainer = "container:FaceDia.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "face_dia.app"
-            BlueprintName = "face_dia"
-            ReferencedContainer = "container:face_dia.xcodeproj">
+            BuildableName = "FaceDia.app"
+            BlueprintName = "FaceDia"
+            ReferencedContainer = "container:FaceDia.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "face_dia.app"
-            BlueprintName = "face_dia"
-            ReferencedContainer = "container:face_dia.xcodeproj">
+            BuildableName = "FaceDia.app"
+            BlueprintName = "FaceDia"
+            ReferencedContainer = "container:FaceDia.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

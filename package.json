@@ -1,5 +1,5 @@
 {
-  "name": "face_dia",
+  "name": "facedia",
   "version": "0.0.1",
   "private": true,
   "scripts": {
@@ -43,6 +43,7 @@
     "react-native-share": "^12.0.3",
     "react-native-svg": "^15.10.1",
     "react-native-toast-message": "^2.2.1",
+    "react-native-view-shot": "^4.0.3",
     "react-native-vision-camera": "^4.6.3",
     "react-redux": "^9.2.0",
     "redux": "^5.0.1",

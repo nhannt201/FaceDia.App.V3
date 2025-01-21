@@ -1,4 +1,4 @@
-package com.face_dia
+package vn.sun.studio.face.diagnose
 
 import android.app.Application
 import com.facebook.react.PackageList

@@ -7,7 +7,7 @@ import {ApiError} from '../types/api.types';
 
 const BASE_URL = 'https://api-v3.trungnhan.name.vn';
 const API_KEY = 'devtest';
-const MAX_FILE_SIZE = 1 * 1024 * 1024; // 20MB in bytes
+const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB in bytes
 
 class BaseRequest {
   private instance: AxiosInstance;
@@ -33,7 +33,7 @@ class BaseRequest {
         if (config.data && config.data.size > MAX_FILE_SIZE) {
           return Promise.reject({
             status: 413,
-            message: 'File size cannot exceed 1MB',
+            message: 'File size cannot exceed 20MB',
           });
         }
         return config;
@@ -48,25 +48,36 @@ class BaseRequest {
         return response;
       },
       (error: AxiosError<ApiError>) => {
+        console.log('error', error, error.status, error.code);
         if (error.code === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED') {
           return Promise.reject({
             status: 413,
-            message: 'File size cannot exceed 20MB',
+            message: 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED',
           });
         }
-
-        if (!error.response) {
+        if (error.code === 'ECONNABORTED') {
           return Promise.reject({
-            status: 503,
-            message: 'Network error. Please check your connection.',
+            status: 408,
+            message: 'ECONNABORTED',
           });
         }
-        console.log(error, error.response?.data);
+        if (error.code === 'ECONNABORTED') {
+          return Promise.reject({
+            status: 504,
+            message: 'ECONNABORTED',
+          });
+        }
+        if (error.code === 'ERR_BAD_RESPONSE') {
+          return Promise.reject({
+            status: 500,
+            message:  'ERR_BAD_RESPONSE',
+          });
+        }
 
         const errorResponse: ApiError = {
           status: error.response?.status || 500,
           message:
-            error.response?.data?.message || 'An unexpected error occurred',
+            error.response?.data?.message || 'AN_UNEXPECTED_ERROR_OCCURRED',
           errors: error.response?.data?.errors,
         };
         return Promise.reject(errorResponse);

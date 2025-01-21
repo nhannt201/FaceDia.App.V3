@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { View, Linking, PermissionsAndroid, Platform, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Button from '../components/Button';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
@@ -9,7 +9,8 @@ import colors from '../constants/colors';
 import { Typography } from '../constants/typography';
 
 const FindSpaScreen = () => {
-  const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number }>({ latitude: 37.78825, longitude: -122.4324 });
+  const mapRef = useRef<MapView | null>(null);
+  const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number }>({ latitude: 21.0266468, longitude: 105.7703291 });
   const { t } = useTranslation();
   const [permissionDenied, setPermissionDenied] = useState(false);
   const requestLocationPermission = useCallback(async () => {
@@ -35,8 +36,13 @@ const FindSpaScreen = () => {
       const hasPermission = await requestLocationPermission();
       if (hasPermission) {
         Geolocation.getCurrentPosition(info => {
-          console.log('info', info);
-          setCurrentLocation({ latitude: info.coords.latitude, longitude: info.coords.longitude });
+          const newLocation = { latitude: info.coords.latitude, longitude: info.coords.longitude };
+          setCurrentLocation(newLocation);
+          mapRef?.current?.animateToRegion({
+            ...newLocation,
+            latitudeDelta: 0.0922,
+            longitudeDelta: 0.0421,
+          }, 1000);
         });
       } else {
         setPermissionDenied(true);
@@ -62,6 +68,7 @@ const FindSpaScreen = () => {
         </View>
       ) : (
         <MapView
+          ref={mapRef}
           style={{ flex: 1 }}
           provider={PROVIDER_GOOGLE}
           initialRegion={{
@@ -79,9 +86,6 @@ const FindSpaScreen = () => {
       <View style={{ position: 'absolute', bottom: responsive.heightPixel(12), left: responsive.widthPixel(12), right: responsive.widthPixel(12) }}>
         <Button title={t('find_spa_nearby')} onPress={openMap} />
       </View>
-
-
-
     </View>
   );
 };

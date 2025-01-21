@@ -28,6 +28,14 @@ const AppImages = {
   ic_share_app: require('./ic_share_app.png'),
   ic_info_circle: require('./ic_info_circle.png'),
   ic_zoom_image: require('./zoom_image.png'),
+  mundauden: require('./mun/mundauden.png'),
+  mundautrang: require('./mun/mundautrang.png'),
+  mundinhrau_daudinh: require('./mun/mundinhrau_daudinh.png'),
+  munnotnang_munboc: require('./mun/munnotnang_munboc.png'),
+  muncam_munbanhon: require('./mun/muncam_munbanhon.png'),
+  munmu: require('./mun/munmu.png'),
+  munthit: require('./mun/munthit.png'),
+  muntrungca: require('./mun/muntrungca.png'),
 };
 
 export default AppImages;

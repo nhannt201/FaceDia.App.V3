@@ -6,6 +6,7 @@ import { responsive } from '../utils/responsive';
 import { Typography } from '../constants/typography';
 import AppColors from '../constants/colors';
 import Button from './Button';
+import { useTranslation } from 'react-i18next';
 
 type DateRangePickerModalProps = {
     visible: boolean;
@@ -15,6 +16,7 @@ type DateRangePickerModalProps = {
 };
 
 const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({ visible, onClose, onSelect, dateRange }) => {
+    const { t } = useTranslation();
     const [startDate, setStartDate] = useState(dateRange.start);
     const [endDate, setEndDate] = useState(dateRange.end);
     const [showStartPicker, setShowStartPicker] = useState(false);
@@ -23,7 +25,7 @@ const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({ visible, on
 
     const handleConfirm = () => {
         if (startDate > endDate) {
-            setShowError('Ngày bắt đầu không được lớn hơn ngày kết thúc.');
+            setShowError(t('startDateGreaterThanEndDate'));
             return;
         }
         onSelect(startDate, endDate);
@@ -40,7 +42,7 @@ const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({ visible, on
                 <View style={{ width: "90%", backgroundColor: 'white', padding: 20, borderRadius: 10 }}>
                     <View style={styles.header} >
                         <View style={styles.headerLeft} />
-                        <Text style={styles.headerTitle}>Chọn khoảng ngày</Text>
+                        <Text style={styles.headerTitle}>{t('selectDateRange')}</Text>
                         <TouchableOpacity onPress={onClose}>
                             <Image source={AppImages.ic_close} style={styles.closeButton} />
                         </TouchableOpacity>
@@ -49,13 +51,13 @@ const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({ visible, on
 
                         <View>
 
-                            <Text style={styles.title}>Ngày bắt đầu</Text>
+                            <Text style={styles.title}>{t('startDate')}</Text>
                             <TouchableOpacity style={styles.datePicker} onPress={() => setShowStartPicker(true)}>
                                 <Text>{startDate.toLocaleDateString()}</Text>
                             </TouchableOpacity>
                         </View>
                         <View>
-                            <Text style={styles.title}>Ngày kết thúc</Text>
+                            <Text style={styles.title}>{t('endDate')}</Text>
                             <TouchableOpacity style={styles.datePicker} onPress={() => setShowEndPicker(true)}>
                                 <Text>{endDate.toLocaleDateString()}</Text>
                             </TouchableOpacity>
@@ -68,6 +70,7 @@ const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({ visible, on
                             value={startDate}
                             mode="date"
                             display="default"
+                            maximumDate={endDate}
                             onChange={(event, date) => {
                                 setShowStartPicker(false);
                                 if (date) {
@@ -83,6 +86,7 @@ const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({ visible, on
                             value={endDate}
                             mode="date"
                             display="default"
+                            maximumDate={new Date()}
                             onChange={(event, date) => {
                                 setShowEndPicker(false);
                                 if (date) {
@@ -101,11 +105,11 @@ const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({ visible, on
                         <Button
                             variant="secondary"
                             style={styles.button}
-                            title="Đóng" onPress={onClose} />
+                            title={t('close')} onPress={onClose} />
                         <Button
                             variant="primary"
                             style={styles.button}
-                            title="Xác nhận" onPress={handleConfirm} />
+                            title={t('confirm')} onPress={handleConfirm} />
                     </View>
 
                 </View>

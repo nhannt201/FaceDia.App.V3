@@ -28,7 +28,6 @@ export const HistoryHeader: React.FC<Props> = ({
 
   const handleDateRangeSelect = (startDate: Date, endDate: Date) => {
     onDateRangeSelect(startDate, endDate);
-    console.log('Selected Date Range:', startDate, endDate);
   };
 
   const getDateRangeText = () => {
@@ -78,6 +77,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
+    height: responsive.heightPixel(40),
   },
   historyTitle: {
     fontSize: 18,

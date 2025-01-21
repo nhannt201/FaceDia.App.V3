@@ -1,6 +1,6 @@
 import React, { forwardRef, useImperativeHandle, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { AcneItemConfig } from '../types/api.types';
 import { responsive } from '../utils/responsive';
@@ -16,6 +16,21 @@ interface InfoModalProps {
 const InfoModal = ({ visible, onClose }: InfoModalProps, ref: React.ForwardedRef<InfoModalRef>) => {
     const { t } = useTranslation();
     const [data, setData] = useState<AcneItemConfig | null>(null);
+
+
+    React.useEffect(() => {
+        const backAction = () => {
+            onClose();
+            return true;
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            'hardwareBackPress',
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, [onClose]);
 
     const updateModalData = (newData: AcneItemConfig) => {
         setData(newData);
@@ -41,28 +56,33 @@ const InfoModal = ({ visible, onClose }: InfoModalProps, ref: React.ForwardedRef
                             <Image source={AppImages.ic_close} style={styles.closeButton} />
                         </TouchableOpacity>
                     </View>
-                    <ScrollView style={styles.guideContainer}>
-                        <Text style={styles.title}>{t('reason')}</Text>
-                        {data?.data.reason[t('language')]?.map((item: string, index: number) => {
-                            const arr = item.split(':');
-                            return (
-                                <Text key={index}>
-                                    <Text key={index} style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
-                                    <Text style={styles.item}>{`${arr[1]}`}</Text>
-                                </Text>
-                            )
-                        })}
-                        <Text style={styles.title}>{t('resolve')}</Text>
-                        {data?.data.resolve[t('language')]?.map((item: string, index: number) => {
-                            const arr = item.split(':');
-                            return (
-                                <Text key={index}>
-                                    <Text style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
-                                    <Text style={styles.item}>{`${arr[1]}`}</Text>
-                                </Text>
-                            )
-                        })}
-                        <View style={{ height: responsive.heightPixel(20) }} />
+                    <ScrollView >
+                        <Image source={AppImages[data?.acneName as keyof typeof AppImages]} style={styles.image} />
+                        <View style={styles.guideContainer}>
+
+
+                            <Text style={styles.title}>{t('reason')}</Text>
+                            {data?.data.reason[t('language')]?.map((item: string, index: number) => {
+                                const arr = item.split(':');
+                                return (
+                                    <Text key={index}>
+                                        <Text key={index} style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
+                                        <Text style={styles.item}>{`${arr[1]}`}</Text>
+                                    </Text>
+                                )
+                            })}
+                            <Text style={styles.title}>{t('resolve')}</Text>
+                            {data?.data.resolve[t('language')]?.map((item: string, index: number) => {
+                                const arr = item.split(':');
+                                return (
+                                    <Text key={index}>
+                                        <Text style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
+                                        <Text style={styles.item}>{`${arr[1]}`}</Text>
+                                    </Text>
+                                )
+                            })}
+                            <View style={{ height: responsive.heightPixel(20) }} />
+                        </View>
                     </ScrollView>
                 </View>
             </View>
@@ -94,11 +114,12 @@ const styles = StyleSheet.create({
     item: {
         ...Typography.bodyLargeRead,
         color: AppColors.strong,
+        lineHeight: responsive.heightPixel(20),
     },
     itemLabel: {
         ...Typography.bodyLargeMedium,
         color: AppColors.strong,
-        // lineHeight: responsive.heightPixel(24),
+        lineHeight: responsive.heightPixel(24),
     },
 
     closeButton: {
@@ -122,6 +143,10 @@ const styles = StyleSheet.create({
         width: responsive.widthPixel(24),
         height: responsive.heightPixel(24),
 
+    },
+    image: {
+        width: responsive.widthPixel(375),
+        height: responsive.heightPixel(280),
     },
 
 
