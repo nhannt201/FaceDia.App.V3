@@ -16,6 +16,7 @@ interface CustomSwitchProps {
   };
   thumbColor?: string;
   style?: ViewStyle;
+  disabled?: boolean;
 }
 
 const CustomSwitch: React.FC<CustomSwitchProps> = ({
@@ -26,7 +27,8 @@ const CustomSwitch: React.FC<CustomSwitchProps> = ({
     true: AppColors.primary
   },
   thumbColor = AppColors.white,
-  style
+  style,
+  disabled
 }) => {
   const translateX = React.useRef(new Animated.Value(value ? 20 : 0)).current;
 
@@ -45,6 +47,7 @@ const CustomSwitch: React.FC<CustomSwitchProps> = ({
     <TouchableOpacity
       activeOpacity={0.8}
       onPress={handlePress}
+      disabled={disabled}
       style={[
         styles.track,
         {

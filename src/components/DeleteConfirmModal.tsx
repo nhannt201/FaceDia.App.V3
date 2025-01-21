@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Modal, Image } from 'react-native';
+import { View, Text, StyleSheet, Modal, Image, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Button from './Button';
 import { Typography } from '../constants/typography';
@@ -18,12 +18,32 @@ const DeleteConfirmModal = ({
     visible,
     onClose,
     onConfirm,
-    message = 'areYouSureToDelete',
+    message,
 }: DeleteConfirmModalProps) => {
     const { t } = useTranslation();
 
+    React.useEffect(() => {
+        const backAction = () => {
+            onClose();
+            return true;
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            'hardwareBackPress',
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, [onClose]);
+
+
     return (
-        <Modal visible={visible} transparent animationType="fade">
+        <Modal
+            visible={visible}
+            transparent
+            animationType="fade"
+            onRequestClose={onClose}
+        >
             <View style={styles.overlay}>
                 <View style={styles.modalContainer}>
                     <Image
@@ -32,7 +52,7 @@ const DeleteConfirmModal = ({
                         style={styles.trash}
                     />
                     <Text style={styles.title}>{t('deleteDia')}</Text>
-                    <Text style={styles.message}>{t(message)}</Text>
+                    <Text style={styles.message}>{t(message ?? 'areYouSureToDelete')}</Text>
                     <View style={styles.buttonContainer}>
                         <Button
                             variant="secondary"

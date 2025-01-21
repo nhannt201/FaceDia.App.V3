@@ -29,7 +29,11 @@ class ImageAnalysisAPI {
           },
         },
       );
-
+      // const response = await baseRequest.get<ImageAnalysisResponse>(
+      //   '/products',
+      // );
+      // console.log(response.data, "response.data");
+      
 
       if (!response.data) {
         throw new Error('can not get data from server');

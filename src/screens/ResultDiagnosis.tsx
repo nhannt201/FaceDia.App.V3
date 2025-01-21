@@ -1,30 +1,29 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Linking, BackHandler } from 'react-native';
-import Button from '../components/Button';
-import { useTranslation } from 'react-i18next';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Header from '../components/Header';
-import { responsive } from '../utils/responsive';
-import AppImages from '../assets/images';
-import { Typography } from '../constants/typography';
-import AppColors from '../constants/colors';
-import { AcneAreasIcon } from '../components/AcneAreasIcon';
-import CustomSwitch from '../components/CustomSwitch';
-import { AcneData, ImageAnalysisResponse, AcneItemConfig } from '../types/api.types';
-import { SCREENS } from '../navigation/ScreenName';
-import RateModal from '../components/RateModal';
-import Toast from 'react-native-toast-message';
-import DeleteConfirmModal from '../components/DeleteConfirmModal';
-import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
-import { diagnosisStorage } from '../utils/diagnosisStorage';
-import ImageView from 'react-native-image-viewing';
-import InfoModal, { InfoModalRef } from '../components/InfoModal';
-import remoteConfig from '@react-native-firebase/remote-config';
-import DetailAreaModal from '../components/DetailAreaModal';
-import AppConfig from '../constants/appConfig';
 import firestore from '@react-native-firebase/firestore';
-
-
+import remoteConfig from '@react-native-firebase/remote-config';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BackHandler, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import ImageView from 'react-native-image-viewing';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
+import ViewShot, { captureRef } from 'react-native-view-shot';
+import AppImages from '../assets/images';
+import { AcneAreasIcon } from '../components/AcneAreasIcon';
+import Button from '../components/Button';
+import CustomSwitch from '../components/CustomSwitch';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
+import DetailAreaModal from '../components/DetailAreaModal';
+import Header from '../components/Header';
+import InfoModal, { InfoModalRef } from '../components/InfoModal';
+import RateModal from '../components/RateModal';
+import AppColors from '../constants/colors';
+import { Typography } from '../constants/typography';
+import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
+import { SCREENS } from '../navigation/ScreenName';
+import { AcneData, AcneItemConfig, ImageAnalysisResponse } from '../types/api.types';
+import { diagnosisStorage } from '../utils/diagnosisStorage';
+import { responsive } from '../utils/responsive';
+import Share from 'react-native-share';
 interface ResultDiagnosisProps {
     route: {
         params: {
@@ -37,10 +36,10 @@ interface ResultDiagnosisProps {
 
 const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const { t } = useTranslation();
-
+    const viewRef = useRef<View>(null);
     const { image, diagnosisResult } = route.params;
-    const average = diagnosisResult.average.sort((a, b) => b.percent - a.percent);
 
+    const [sortedAverage, setSortedAverage] = React.useState<AcneData[]>([]);
     const [showDiagnosisArea, setShowDiagnosisArea] = React.useState(true);
 
     const [firstAcne, setFirstAcne] = React.useState<AcneData | null>(null);
@@ -68,7 +67,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     useEffect(() => {
         getAcneData();
-
         setDetails(diagnosisResult.details);
     }, [diagnosisResult.details]);
 
@@ -76,8 +74,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         const acneData = remoteConfig().getValue(`acne_data`).asString();
         const parsedData = JSON.parse(acneData);
         setAcneDataConfig(parsedData);
-
-
     };
 
     const handleDelete = async (id: string) => {
@@ -123,24 +119,39 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         });
     }, [navigation]);
 
-    const handleShare = () => {
-        Linking.openURL(AppConfig.playStoreUrl);
+    const handleShare = async () => {
+        try {
+            const uri = await captureRef(viewRef, {
+                format: 'jpg',
+                quality: 1,
+            });
+
+            await Share.open({
+                url: uri,
+                type: 'image/jpeg',
+            });
+        } catch (err) {
+            console.log(err);
+
+        }
     };
 
     useEffect(() => {
         const findAcne = () => {
-            if (!average || average.length === 0) {
+            if (!diagnosisResult.average || diagnosisResult.average.length === 0) {
                 setFirstAcne(null);
                 setSecondAcne(null);
                 return;
             }
-            const sortedAcne = [...average].sort((a, b) => b.percent - a.percent);
+            const result = [...diagnosisResult.average].sort((a, b) => b.percent - a.percent);
+            const sortedAcne = result.filter((item) => item.percent > 0.1);
+            setSortedAverage(sortedAcne);
             setFirstAcne(sortedAcne[0]);
             setSecondAcne(sortedAcne.length > 1 ? sortedAcne[1] : null);
         };
 
         findAcne();
-    }, [average]);
+    }, [diagnosisResult.average]);
 
 
 
@@ -193,25 +204,27 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             />
             <ScrollView style={styles.container}>
                 <View style={styles.imageContainer}>
-                    <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
-                    {showDiagnosisArea && details.map((detail, index) => {
-                        const top = viewHeight * detail.y1 / normalizedBoxHeight;
-                        const bottom = viewHeight * detail.y2 / normalizedBoxHeight;
-                        const left = viewWidth * detail.x1 / normalizedBoxWidth;
-                        const right = viewWidth * detail.x2 / normalizedBoxWidth;
+                    <ViewShot ref={viewRef} style={styles.imageContainer}>
+                        <Image source={{ uri: image }} resizeMode="cover" style={styles.image} />
+                        {showDiagnosisArea === true && details.map((detail, index) => {
+                            const top = viewHeight * detail.y1 / normalizedBoxHeight;
+                            const bottom = viewHeight * detail.y2 / normalizedBoxHeight;
+                            const left = viewWidth * detail.x1 / normalizedBoxWidth;
+                            const right = viewWidth * detail.x2 / normalizedBoxWidth;
 
-                        return (
-                            <TouchableOpacity onPress={() => {
-                                setSelectedAcneData(detail.data);
-                                setDetailModalVisible(true);
-                            }} key={index} style={[styles.areaContainer, {
-                                left: left,
-                                top: top,
-                                width: right - left,
-                                height: bottom - top,
-                            }]} />
-                        )
-                    })}
+                            return (
+                                <TouchableOpacity onPress={() => {
+                                    setSelectedAcneData(detail.data);
+                                    setDetailModalVisible(true);
+                                }} key={index} style={[styles.areaContainer, {
+                                    left: left,
+                                    top: top,
+                                    width: right - left,
+                                    height: bottom - top,
+                                }]} />
+                            )
+                        })}
+                    </ViewShot>
                     <TouchableOpacity onPress={() => setIsImageZoomVisible(true)} style={styles.zoomButtonContainer}>
                         <Image source={AppImages.ic_zoom_image} resizeMode="contain" style={styles.zoomButton} />
                     </TouchableOpacity>
@@ -219,7 +232,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 <View style={styles.contentContainer}>
 
 
-                    <View style={styles.switchContainer}>
+                    {sortedAverage.length > 0 && <View style={styles.switchContainer}>
                         <Text style={styles.resultTitle}>{t('showDiagnosisArea')} </Text>
                         <CustomSwitch
                             value={showDiagnosisArea}
@@ -227,14 +240,14 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                             trackColor={{ false: AppColors.stroke, true: AppColors.primary }}
                             thumbColor={AppColors.white}
                         />
-                    </View>
+                    </View>}
 
                     <View style={styles.resultContainer}>
                         <Text style={styles.resultTitle}>{t('result')}</Text>
                         <View style={styles.resultTextContainer}>
-                            <AcneAreasIcon numberAreas={average.length} />
+                            <AcneAreasIcon numberAreas={sortedAverage.length} />
                             <Text style={styles.affectedText}>
-                                {average.length} {t('acneAreas')}
+                                {sortedAverage.length} {t('acneAreas')}
                             </Text>
                         </View>
                     </View>
@@ -250,7 +263,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                 {t('maybeYouHave')}
                             </Text>
                             <Text style={styles.percentText}>
-                                {firstAcne?.label} ({(firstAcne?.percent * 100).toFixed(2)}%)
+                                {firstAcne?.label} ({(firstAcne?.percent * 100).toFixed(1)}%)
 
                             </Text>
                         </Text>
@@ -289,11 +302,11 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
                         </View>)}
 
-                    {average.length > 0 && (
+                    {sortedAverage.length > 0 && (
                         <View style={styles.typeContainer}>
                             <Text style={styles.typeTitle}>{t('acneInfo')}</Text>
-                            {average.map((item: any, index: any) => (
-                                item.percent * 100 > 0.01 ? <View key={index} style={styles.typeRow}>
+                            {sortedAverage.map((item: any, index: any) => (
+                                <View key={index} style={styles.typeRow}>
                                     <View style={styles.typeTextContainer}>
                                         <Text style={styles.conclusionText}>{item.label}</Text>
                                         {checkAcneExist(item.type) && <TouchableOpacity onPress={() => {
@@ -304,28 +317,29 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                             <Image source={AppImages.ic_info_circle} style={styles.infoIcon} resizeMode="contain" />
                                         </TouchableOpacity>}
                                     </View>
-                                    <Text style={styles.percentText}>{(item.percent * 100).toFixed(2)}%</Text>
+                                    <Text style={styles.percentText}>{(item.percent * 100).toFixed(1)}%</Text>
                                 </View>
-                                    : null
+
                             ))}
                         </View>
                     )}
 
-                    <View style={styles.footer}>
-                        <Button
-                            variant="secondary"
-                            title={t('delete')}
-                            onPress={() => handleDelete(diagnosisResult.refId)}
-                        />
-                        <Button
-                            variant="primary"
-                            title={t('rate')}
-                            onPress={handleRate}
-                            flex
-                        />
-                    </View>
+
                 </View>
             </ScrollView>
+            <View style={styles.footer}>
+                <Button
+                    variant="secondary"
+                    title={t('delete')}
+                    onPress={() => handleDelete(diagnosisResult.refId)}
+                />
+                <Button
+                    variant="primary"
+                    title={t('rate')}
+                    onPress={handleRate}
+                    flex
+                />
+            </View>
             <InfoModal
                 ref={modalRef}
                 visible={modalVisible}
@@ -452,10 +466,9 @@ const styles = StyleSheet.create({
         backgroundColor: '#2E7D32',
     },
     footer: {
-        marginTop: responsive.heightPixel(24),
+        padding: responsive.heightPixel(12),
         paddingBottom: responsive.heightPixel(32),
         flexDirection: 'row',
-
         gap: 12,
     },
     shareButton: {

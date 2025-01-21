@@ -38,21 +38,21 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const { t } = useTranslation();
     const { image } = route.params;
     const [showGuide, setShowGuide] = React.useState(false);
-    const [isLoading, setIsLoading] = React.useState(false);
+    const [isLoading, setIsLoading] = React.useState<boolean | null>(null);
     const [messageError, setMessageError] = React.useState('');
+    const [isDone, setIsDone] = React.useState(false);
 
 
     React.useEffect(() => {
         const detectFace = async () => {
             const faces = await FaceDetection.detect(image, CUSTOM_OPTIONS);
-            // console.log('faces', faces);
             if (faces.length > 1) {
                 setMessageError(t('multipleFacesDetected'));
             }
             if (faces.length === 0) {
                 setMessageError(t('noFaceDetected'));
             }
-
+            setIsDone(true);
         };
         detectFace();
     }, [image, t]);
@@ -117,11 +117,13 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                     imageUri: image,
                     result,
                 });
-            }
 
-            navigation.navigate(SCREENS.RESULT_DIAGNOSIS, { image, diagnosisResult: result });
+                navigation.navigate(SCREENS.RESULT_DIAGNOSIS, { image, diagnosisResult: result });
+            } else {
+                setMessageError(result.toString() ?? t('diagnosisFailed'));
+
+            }
         } catch (error: any) {
-            console.error('Diagnosis failed:', error);
             Alert.alert(
                 t('error'),
                 error.message || t('diagnosisFailed'),
@@ -148,9 +150,18 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                     <Image source={{ uri: image }} style={styles.previewImage} resizeMode="cover" />
                 </View>
 
-                <Text style={styles.checkYourPhotoText}>
-                    {messageError}
-                </Text>
+                {isDone === true &&
+                    <Text style={styles.checkYourPhotoText}>
+                        {messageError !== '' ?
+                            ((messageError === 'ERR_BAD_RESPONSE' ||
+                                messageError === 'ECONNABORTED' ||
+                                messageError === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED' ||
+                                messageError === 'ECONNABORTED'
+                            ) ? t(messageError) : messageError)
+                            : t('readyToDiagnose')}
+                    </Text>
+                }
+
             </View>
             <View style={styles.footer}>
                 <Button
@@ -159,7 +170,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                     onPress={handleTryAgain}
                 />
                 <Button
-                    disabled={messageError !== ''}
+                    disabled={messageError !== '' || isDone === false}
                     variant="primary"
                     title={t('diagnose')}
                     onPress={handleDiagnose}
@@ -170,7 +181,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                 visible={showGuide}
                 onClose={() => setShowGuide(false)}
             />
-            <LoadingModal visible={isLoading} />
+            <LoadingModal visible={isLoading ?? false} />
         </SafeAreaView>
     );
 };

@@ -14,7 +14,7 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
-target 'face_dia' do
+target 'FaceDia' do
   config = use_native_modules!
 
   use_react_native!(
@@ -23,7 +23,7 @@ target 'face_dia' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
-  target 'face_diaTests' do
+  target 'FaceDiaTests' do
     inherit! :complete
     # Pods for testing
   end

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { Modal, View, Text, StyleSheet, TouchableOpacity, Image, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Button from './Button';
 import { responsive } from '../utils/responsive';
@@ -16,6 +16,21 @@ interface RateModalProps {
 const RateModal = ({ visible, onClose, onSubmit }: RateModalProps) => {
     const { t } = useTranslation();
     const [selectedOption, setSelectedOption] = useState<boolean | null>(null);
+
+    React.useEffect(() => {
+        const backAction = () => {
+            onClose(); 
+            return true; 
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            'hardwareBackPress',
+            backAction
+        );
+
+        return () => backHandler.remove(); 
+    }, [onClose]);
+
 
     const handleSubmit = () => {
         if (selectedOption !== null) {

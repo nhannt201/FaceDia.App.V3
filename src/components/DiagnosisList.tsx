@@ -40,7 +40,8 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
     const [selectedItems, setSelectedItems] = useState<string[]>([]);
     const [isSelectionMode, setIsSelectionMode] = useState(false);
     const [diagnosisHistory, setDiagnosisHistory] = useState<DiagnosisRecord[]>([]);
-    const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
+    const { visible, show, hide, handleConfirm } = useDeleteConfirm();
+
     const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>({ start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), end: new Date() });
 
 
@@ -60,6 +61,7 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
             console.error('Error loading diagnosis history:', error);
         }
     }, [dateRange]);
+
 
     useEffect(() => {
         const unsubscribe = navigation.addListener('focus', () => {
@@ -159,7 +161,7 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
                 visible={visible}
                 onClose={hide}
                 onConfirm={handleConfirm}
-                message={message}
+                message={selectedItems.length > 1 ? 'areYouSureToDeleteMultiple' : 'areYouSureToDelete'}
             />
         </View>
     );

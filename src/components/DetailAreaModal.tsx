@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AppImages from '../assets/images';
 import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
@@ -12,7 +12,19 @@ interface DetailAreaModalProps {
 }
 
 const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acneData }) => {
+    React.useEffect(() => {
+        const backAction = () => {
+            onClose(); 
+            return true; 
+        };
 
+        const backHandler = BackHandler.addEventListener(
+            'hardwareBackPress',
+            backAction
+        );
+
+        return () => backHandler.remove(); 
+    }, [onClose]);
 
     return (
 

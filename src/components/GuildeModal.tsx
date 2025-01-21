@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, Image, BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Typography } from '../constants/typography';
 import AppColors from '../constants/colors';
@@ -9,6 +9,20 @@ import AppImages from '../assets/images';
 
 const GuideModal = ({ visible, onClose }: { visible: boolean; onClose: () => void }) => {
     const { t } = useTranslation();
+
+    React.useEffect(() => {
+        const backAction = () => {
+            onClose();
+            return true;
+        };
+
+        const backHandler = BackHandler.addEventListener(
+            'hardwareBackPress',
+            backAction
+        );
+
+        return () => backHandler.remove();
+    }, [onClose]);
 
     const guideItems = [
         {
@@ -46,6 +60,7 @@ const GuideModal = ({ visible, onClose }: { visible: boolean; onClose: () => voi
             visible={visible}
             animationType="slide"
             transparent={true}
+            onRequestClose={onClose}
         >
             <View style={styles.container}>
                 <View style={styles.content}>
