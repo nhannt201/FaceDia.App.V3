@@ -1,55 +1,36 @@
-import React from 'react';
-import { Image, StyleSheet, } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import HomeScreen from '../screens/HomeScreen';
-import FindSpaScreen from '../screens/FindSpaScreen';
-import AboutScreen from '../screens/AboutScreen';
-import AppImages from '../assets/images';
+import React from 'react';
+import { StyleSheet } from 'react-native';
 import AppColors from '../constants/colors';
-import { responsive } from '../utils/responsive';
 import { FONTS } from '../constants/typography';
+import AboutScreen from '../screens/AboutScreen';
+import FindSpaScreen from '../screens/FindSpaScreen';
+import HomeScreen from '../screens/HomeScreen';
+import { responsive } from '../utils/responsive';
+import CustomTabBar from './CustomTabbar';
+import { SCREENS } from './ScreenName';
 
 const Tab = createBottomTabNavigator();
 
-const TabIcon = ({ focused, activeIcon, inactiveIcon }: {
-    focused: boolean,
-    activeIcon: any,
-    inactiveIcon: any,
-    label: string
-}) => (
-    <Image
-        source={focused ? activeIcon : inactiveIcon}
-        style={styles.tabIcon}
-        resizeMode="contain"
-    />
-);
 
 const TAB_SCREENS = [
     {
-        name: 'Home',
+        name: SCREENS.HOME,
         component: HomeScreen,
-        label: 'Trang chủ',
-        activeIcon: AppImages.tab_home_active,
-        inactiveIcon: AppImages.tab_home_inactive,
     },
     {
-        name: 'FindSpa',
+        name: SCREENS.FIND_SPA,
         component: FindSpaScreen,
-        label: 'Tìm Spa',
-        activeIcon: AppImages.tab_find_spa_active,
-        inactiveIcon: AppImages.tab_find_spa,
     },
     {
-        name: 'About',
+        name: SCREENS.ABOUT,
         component: AboutScreen,
-        label: 'Về ứng dụng',
-        activeIcon: AppImages.tab_info_active,
-        inactiveIcon: AppImages.tab_info,
     },
 ];
 
 const TabNavigator = () => (
     <Tab.Navigator
+        tabBar={(props) => <CustomTabBar {...props} />}
         screenOptions={{
             headerShown: false,
             tabBarActiveTintColor: AppColors.primary,
@@ -70,17 +51,6 @@ const TabNavigator = () => (
                 key={screen.name}
                 name={screen.name}
                 component={screen.component}
-                options={{
-                    tabBarLabel: screen.label,
-                    tabBarIcon: ({ focused }) => (
-                        <TabIcon
-                            focused={focused}
-                            activeIcon={screen.activeIcon}
-                            inactiveIcon={screen.inactiveIcon}
-                            label={screen.label}
-                        />
-                    ),
-                }}
             />
         ))}
     </Tab.Navigator>

@@ -85,4 +85,9 @@ export default {
   imageNotSharp: 'Image not sharp, please take again',
   days: 'days',
   isThisResultCorrect: 'Is this result correct?',
+  downloadApp: 'Download and experience FaceDia at: ',
+  doYouWantDeleteMultiple: 'Are you sure you want to delete these diagnoses?',
+  home: 'Home',
+  find_spa: 'Find Spa',
+  about: 'About',
 };

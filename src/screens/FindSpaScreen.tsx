@@ -9,7 +9,7 @@ import colors from '../constants/colors';
 import { Typography } from '../constants/typography';
 
 const FindSpaScreen = () => {
-  const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number }>({ latitude: 37.78825, longitude: -122.4324 });
   const { t } = useTranslation();
   const [permissionDenied, setPermissionDenied] = useState(false);
   const requestLocationPermission = useCallback(async () => {
@@ -35,6 +35,7 @@ const FindSpaScreen = () => {
       const hasPermission = await requestLocationPermission();
       if (hasPermission) {
         Geolocation.getCurrentPosition(info => {
+          console.log('info', info);
           setCurrentLocation({ latitude: info.coords.latitude, longitude: info.coords.longitude });
         });
       } else {
@@ -64,8 +65,8 @@ const FindSpaScreen = () => {
           style={{ flex: 1 }}
           provider={PROVIDER_GOOGLE}
           initialRegion={{
-            latitude: currentLocation ? currentLocation.latitude : 37.78825,
-            longitude: currentLocation ? currentLocation.longitude : -122.4324,
+            latitude: currentLocation.latitude,
+            longitude: currentLocation.longitude,
             latitudeDelta: 0.0922,
             longitudeDelta: 0.0421,
           }}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import AppImages from '../assets/images';
 import { Typography } from '../constants/typography';
 import { responsive } from '../utils/responsive';
@@ -8,6 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import DeviceInfo from 'react-native-device-info';
 import AppConfig from '../constants/appConfig';
+import Share from 'react-native-share';
+
 
 
 const AboutScreen = () => {
@@ -18,7 +20,9 @@ const AboutScreen = () => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('aboutApp')}</Text>
-        <TouchableOpacity onPress={() => Linking.openURL(AppConfig.playStoreUrl)}>
+        <TouchableOpacity onPress={() => Share.open({
+          message: `${t('downloadApp')} ${AppConfig.playStoreUrl}`,
+        })}>
           <Image resizeMode="contain" source={AppImages.ic_share_app} style={styles.ic_share_app} />
         </TouchableOpacity>
       </View>

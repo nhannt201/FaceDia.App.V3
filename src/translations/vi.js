@@ -59,6 +59,7 @@ export default {
   fileSizeExceeded: 'Kích thước file không được vượt quá 20MB',
   thankYouForRating: 'Cảm ơn bạn đã đánh giá',
   doYouWantDelete: 'Bạn có chắc chắn muốn xoá chuẩn đoán này không?',
+  doYouWantDeleteMultiple: 'Bạn có chắc chắn muốn xoá các chuẩn đoán này không?',
   confirm: 'Xác nhận',
   deleteDia: 'Xoá chuẩn đoán',
   noInternet: 'Không có internet',
@@ -90,4 +91,8 @@ export default {
   isThisResultCorrect: 'Kết quả này có đúng với bạn không?',
   location_permission_denied: 'Bạn cần cấp quyền truy cập vị trí',
   request_permission: 'Cấp quyền',
+  downloadApp: 'Tải và trải nghiệm FaceDia tại: ',
+  home: 'Trang chủ',
+  find_spa: 'Tìm Spa',
+  about: 'Về ứng dụng',
 };

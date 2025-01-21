@@ -98,6 +98,7 @@ const styles = StyleSheet.create({
     itemLabel: {
         ...Typography.bodyLargeMedium,
         color: AppColors.strong,
+        // lineHeight: responsive.heightPixel(24),
     },
 
     closeButton: {

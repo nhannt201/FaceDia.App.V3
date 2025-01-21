@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, Mask, Rect } from 'react-native-svg';
@@ -28,12 +28,14 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     }, []);
 
     const checkPermission = async () => {
-        const newCameraPermission = await Camera.requestCameraPermission();
-        if (newCameraPermission === 'denied') {
-            setHasPermission(false);
-        } else {
-            setHasPermission(true);
-        }
+        setTimeout(async () => {
+            const newCameraPermission = await Camera.requestCameraPermission();
+            if (newCameraPermission === 'denied') {
+                setHasPermission(false);
+            } else {
+                setHasPermission(true);
+            }
+        }, 1000);
     };
 
     const requestPermission = () => {
@@ -89,55 +91,58 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
             />
 
             <View style={styles.cameraContainer}>
-                {hasPermission === false ? (
-                    <View style={styles.permissionContainer}>
-                        <Text style={styles.permissionText}>{t('cameraPermissionDenied')}</Text>
-                        <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
-                            <Text style={styles.permissionButtonText}>{t('requestPermission')}</Text>
-                        </TouchableOpacity>
-                    </View>
-                ) : device ? (
-                    <>
-                        <Camera
-                            ref={camera}
-                            style={StyleSheet.absoluteFill}
-                            device={device}
-                            isActive={true}
-                            photo={true}
-                        />
-                        <Svg style={StyleSheet.absoluteFill}>
-                            <Defs>
-                                <Mask id="mask">
-                                    <Rect x="0" y="0" width="100%" height="100%" fill="white" />
-                                    <Ellipse
-                                        cx="50%"
-                                        cy="50%"
-                                        rx="160"
-                                        ry="220"
-                                        fill="black"
-                                    />
-                                </Mask>
-                            </Defs>
-                            <Rect
-                                x="0"
-                                y="0"
-                                width="100%"
-                                height="100%"
-                                fill="rgba(0, 0, 0, 0.5)"
-                                mask="url(#mask)"
+                {hasPermission == null ?
+                    <View style={styles.loadingContainer}>
+                        <ActivityIndicator size="large" color={AppColors.primary} />
+                    </View> : hasPermission === false ? (
+                        <View style={styles.permissionContainer}>
+                            <Text style={styles.permissionText}>{t('cameraPermissionDenied')}</Text>
+                            <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
+                                <Text style={styles.permissionButtonText}>{t('requestPermission')}</Text>
+                            </TouchableOpacity>
+                        </View>
+                    ) : device ? (
+                        <>
+                            <Camera
+                                ref={camera}
+                                style={StyleSheet.absoluteFill}
+                                device={device}
+                                isActive={true}
+                                photo={true}
                             />
-                            <Ellipse
-                                cx="50%"
-                                cy="50%"
-                                rx="160"
-                                ry="220"
-                                stroke="white"
-                                strokeWidth="3"
-                                fill="transparent"
-                            />
-                        </Svg>
-                    </>
-                ) : null}
+                            <Svg style={StyleSheet.absoluteFill}>
+                                <Defs>
+                                    <Mask id="mask">
+                                        <Rect x="0" y="0" width="100%" height="100%" fill="white" />
+                                        <Ellipse
+                                            cx="50%"
+                                            cy="50%"
+                                            rx="160"
+                                            ry="220"
+                                            fill="black"
+                                        />
+                                    </Mask>
+                                </Defs>
+                                <Rect
+                                    x="0"
+                                    y="0"
+                                    width="100%"
+                                    height="100%"
+                                    fill="rgba(0, 0, 0, 0.5)"
+                                    mask="url(#mask)"
+                                />
+                                <Ellipse
+                                    cx="50%"
+                                    cy="50%"
+                                    rx="160"
+                                    ry="220"
+                                    stroke="white"
+                                    strokeWidth="3"
+                                    fill="transparent"
+                                />
+                            </Svg>
+                        </>
+                    ) : null}
             </View>
             <Text style={styles.adjustYourFaceIntoTheFrame}>{t('adjustYourFaceIntoTheFrame')}</Text>
 
@@ -164,6 +169,11 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
 };
 
 const styles = StyleSheet.create({
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
     adjustYourFaceIntoTheFrame: {
         paddingHorizontal: responsive.widthPixel(40),
         color: AppColors.strong,

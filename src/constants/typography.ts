@@ -69,4 +69,10 @@ export const Typography = {
     fontWeight: '600',
     color: AppColors.subText,
   } as TextStyle,
+  tabBarLabel: {
+    fontSize: responsive.fontSize(11),
+    fontFamily: FONTS.regular,
+    color: AppColors.subText,
+    fontWeight: '400',
+  } as TextStyle,
 };

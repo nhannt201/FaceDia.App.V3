@@ -4,6 +4,7 @@ import AppImages from '../assets/images';
 import { responsive } from '../utils/responsive';
 import { Typography } from '../constants/typography';
 import AppConfig from '../constants/appConfig';
+import InAppReview from 'react-native-in-app-review';
 
 export const HeaderHome: React.FC = () => (
     <View style={styles.header}>
@@ -12,7 +13,16 @@ export const HeaderHome: React.FC = () => (
             <Text style={Typography.title2}>FaceDia</Text>
             <Text style={Typography.bodySmall}>Acne Diagnostic Scan</Text>
         </View>
-        <TouchableOpacity onPress={() => Linking.openURL(AppConfig.playStoreUrl)}>
+        <TouchableOpacity onPress={async () => {
+            const isAvailable = await InAppReview.isAvailable();
+            console.log('isAvailable', isAvailable);
+
+            if (isAvailable) {
+                await InAppReview.RequestInAppReview();
+            } else {
+                Linking.openURL(AppConfig.playStoreUrl);
+            }
+        }}>
             <Image source={AppImages.rate_app} resizeMode="contain" style={styles.themeIcon} />
         </TouchableOpacity>
     </View>

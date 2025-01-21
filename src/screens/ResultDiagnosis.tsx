@@ -39,7 +39,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const { t } = useTranslation();
 
     const { image, diagnosisResult } = route.params;
-    const average = diagnosisResult.average;
+    const average = diagnosisResult.average.sort((a, b) => b.percent - a.percent);
 
     const [showDiagnosisArea, setShowDiagnosisArea] = React.useState(true);
 
@@ -109,9 +109,9 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             correct: isCorrect,
         });
 
-        setTimeout(() => {
-            backToMain();
-        }, 1200);
+        // setTimeout(() => {
+        //     backToMain();
+        // }, 1200);
 
 
     };
