@@ -77,7 +77,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const getAcneData = async () => {
         const acneData = remoteConfig().getValue('acne_data').asString();
         const parsedData = JSON.parse(acneData);
-        console.log(parsedData, 'parsedData');
         setAcneDataConfig(parsedData);
     };
 

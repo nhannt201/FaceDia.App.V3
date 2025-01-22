@@ -80,7 +80,7 @@ const InfoModal = ({ visible, onClose }: InfoModalProps, ref: React.ForwardedRef
                         </TouchableOpacity>
                     </View>
                     <ScrollView >
-                        {/* <Image source={AppImages[data?.acneName as keyof typeof AppImages]} style={styles.image} /> */}
+                        <Image source={AppImages[data?.acneName as keyof typeof AppImages]} style={styles.image} />
                         <View style={styles.guideContainer}>
 
 
@@ -158,8 +158,9 @@ const styles = StyleSheet.create({
 
     },
     image: {
-        width: responsive.widthPixel(375),
-        height: responsive.heightPixel(280),
+        width: responsive.widthPixel(200),
+        height: responsive.heightPixel(180),
+        alignSelf: 'center',
     },
 
 
