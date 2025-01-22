@@ -162,10 +162,6 @@ const styles = StyleSheet.create({
         height: responsive.heightPixel(180),
         alignSelf: 'center',
     },
-
-
-
-
 });
 
 export const useInfoModal = () => {

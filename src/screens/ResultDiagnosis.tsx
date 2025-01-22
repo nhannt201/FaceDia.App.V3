@@ -104,10 +104,20 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             text1: t('thankYouForRating'),
             position: 'bottom',
         });
-        await firestore().collection('ratings').add({
-            refId: refId,
-            correct: isCorrect,
-        });
+        const ratingRef = firestore().collection('ratings').doc(refId);
+        const doc = await ratingRef.get();
+
+        if (!doc.exists) {
+            // Nếu refId chưa tồn tại, thêm mới
+            await ratingRef.set({
+                correct: isCorrect,
+            });
+        } else {
+            // Nếu refId đã tồn tại, cập nhật
+            await ratingRef.update({
+                correct: isCorrect,
+            });
+        }
 
         // setTimeout(() => {
         //     backToMain();
@@ -314,10 +324,12 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                     <View style={[styles.dotContainer, {
                                         width: baseLength,
                                         height: baseLength,
+                                        borderRadius: baseLength / 2,
                                     }]} >
                                         <View style={[styles.dot, {
                                             width: baseLength * 0.4,
                                             height: baseLength * 0.4,
+                                            borderRadius: baseLength / 2,
                                         }]} />
                                     </View>
                                 </TouchableOpacity>
@@ -639,12 +651,11 @@ const styles = StyleSheet.create({
         width: responsive.widthPixel(12),
         height: responsive.widthPixel(12),
         backgroundColor: AppColors.white,
-        borderRadius: 50,
+
     },
     dotContainer: {
         justifyContent: 'center',
         alignItems: 'center',
-        borderRadius: 50,
         backgroundColor: 'rgba(255, 255, 255, 0.3)',
     },
 });

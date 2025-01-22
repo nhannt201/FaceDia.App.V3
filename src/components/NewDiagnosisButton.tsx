@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   },
   newDiagnosisText: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: responsive.fontSize(16),
     fontWeight: '500',
   },
   icAdd: {
