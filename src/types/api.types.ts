@@ -4,8 +4,8 @@ export interface AcneItemConfig {
 }
 export interface AcneConfig {
   name: any;
-  reason: any[];
-  resolve: any[];
+  reason: any;
+  resolve: any;
 }
 
 export interface ApiError {

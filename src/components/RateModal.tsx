@@ -19,8 +19,8 @@ const RateModal = ({ visible, onClose, onSubmit }: RateModalProps) => {
 
     React.useEffect(() => {
         const backAction = () => {
-            onClose(); 
-            return true; 
+            onClose();
+            return true;
         };
 
         const backHandler = BackHandler.addEventListener(
@@ -28,7 +28,7 @@ const RateModal = ({ visible, onClose, onSubmit }: RateModalProps) => {
             backAction
         );
 
-        return () => backHandler.remove(); 
+        return () => backHandler.remove();
     }, [onClose]);
 
 
@@ -61,7 +61,7 @@ const RateModal = ({ visible, onClose, onSubmit }: RateModalProps) => {
                             <View style={[styles.buttonContainer, selectedOption === true && styles.activeButton]}>
                                 <Image source={AppImages.like} resizeMode="contain" style={[styles.like, selectedOption === true && styles.activeIcon]} />
                             </View>
-                            <Text style={[styles.optionText, selectedOption === true && styles.activeText]}>{t('Đúng')}</Text>
+                            <Text style={[styles.optionText, selectedOption === true && styles.activeText]}>{t('right')}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             style={styles.option}
@@ -70,13 +70,13 @@ const RateModal = ({ visible, onClose, onSubmit }: RateModalProps) => {
                             <View style={[styles.buttonContainer, selectedOption === false && styles.activeButton]}>
                                 <Image source={AppImages.dislike} resizeMode="contain" style={[styles.like, selectedOption === false && styles.activeIcon]} />
                             </View>
-                            <Text style={[styles.optionText, selectedOption === false && styles.activeText]}>{t('Không đúng')}</Text>
+                            <Text style={[styles.optionText, selectedOption === false && styles.activeText]}>{t('wrong')}</Text>
                         </TouchableOpacity>
                     </View>
 
                     <Button
                         variant="primary"
-                        title={t('Gửi đánh giá')}
+                        title={t('send_review')}
                         onPress={handleSubmit}
                         disabled={selectedOption === null}
                     />

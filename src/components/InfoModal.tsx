@@ -2,16 +2,39 @@ import React, { forwardRef, useImperativeHandle, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { AcneItemConfig } from '../types/api.types';
-import { responsive } from '../utils/responsive';
 import AppImages from '../assets/images';
 import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
+import { AcneItemConfig } from '../types/api.types';
+import { responsive } from '../utils/responsive';
 
 interface InfoModalProps {
     visible: boolean;
     onClose: () => void;
 }
+
+const parseBBCode = (text: string) => {
+    const parts = text.split(/(\[list\].*?\[\/list\]|\[numbered\].*?\[\/numbered\]|\[item\].*?\[\/item\]|\[b\].*?\[\/b\]|\[i\].*?\[\/i\]|\[u\].*?\[\/u\]|\n)/g);
+    const listItems: JSX.Element[] = [];
+
+    parts.forEach((part, index) => {
+        if (part.startsWith('[t]') && part.endsWith('[/t]')) {
+            listItems.push(<Text key={index} style={[styles.item, { marginLeft: responsive.widthPixel(20) }]}>{part.slice(3, -4)}</Text>);
+        } else if (part.startsWith('[b]') && part.endsWith('[/b]')) {
+            listItems.push(<Text key={index} style={[styles.itemLabel, { marginTop: responsive.widthPixel(8), marginBottom: responsive.widthPixel(4) }]}>{part.slice(3, -4)}</Text>);
+        } else if (part.startsWith('[i]') && part.endsWith('[/i]')) {
+            listItems.push(<Text key={index} style={[styles.item, { fontStyle: 'italic' }]}>{part.slice(3, -4)}</Text>);
+        } else if (part.startsWith('[u]') && part.endsWith('[/u]')) {
+            listItems.push(<Text key={index} style={[styles.item, { textDecorationLine: 'underline' }]}>{part.slice(3, -4)}</Text>);
+        } else if (part === '\n') {
+            listItems.push(<Text style={styles.item} key={index}>{'\n'}</Text>);
+        } else if (part !== '') {
+            listItems.push(<Text style={styles.item} key={index}>{part}</Text>);
+        }
+    });
+
+    return listItems;
+};
 
 const InfoModal = ({ visible, onClose }: InfoModalProps, ref: React.ForwardedRef<InfoModalRef>) => {
     const { t } = useTranslation();
@@ -57,29 +80,18 @@ const InfoModal = ({ visible, onClose }: InfoModalProps, ref: React.ForwardedRef
                         </TouchableOpacity>
                     </View>
                     <ScrollView >
-                        <Image source={AppImages[data?.acneName as keyof typeof AppImages]} style={styles.image} />
+                        {/* <Image source={AppImages[data?.acneName as keyof typeof AppImages]} style={styles.image} /> */}
                         <View style={styles.guideContainer}>
 
 
                             <Text style={styles.title}>{t('reason')}</Text>
-                            {data?.data.reason[t('language')]?.map((item: string, index: number) => {
-                                const arr = item.split(':');
-                                return (
-                                    <Text key={index}>
-                                        <Text key={index} style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
-                                        <Text style={styles.item}>{`${arr[1]}`}</Text>
-                                    </Text>
-                                )
+                            {data?.data.reason[t('language')]?.map((item: string) => {
+                                return parseBBCode(item);
                             })}
+                            <View style={{ height: responsive.heightPixel(24) }} />
                             <Text style={styles.title}>{t('resolve')}</Text>
-                            {data?.data.resolve[t('language')]?.map((item: string, index: number) => {
-                                const arr = item.split(':');
-                                return (
-                                    <Text key={index}>
-                                        <Text style={styles.itemLabel}>{`${index + 1}. ${arr[0]}:`}</Text>
-                                        <Text style={styles.item}>{`${arr[1]}`}</Text>
-                                    </Text>
-                                )
+                            {data?.data.resolve[t('language')]?.map((item: string) => {
+                                return parseBBCode(item);
                             })}
                             <View style={{ height: responsive.heightPixel(20) }} />
                         </View>
@@ -109,17 +121,18 @@ const styles = StyleSheet.create({
     title: {
         ...Typography.bodyLargeSemiBold,
         color: AppColors.strong,
-        marginVertical: responsive.heightPixel(8),
+        marginBottom: responsive.heightPixel(8),
+        marginTop: responsive.heightPixel(12),
     },
     item: {
         ...Typography.bodyLargeRead,
         color: AppColors.strong,
+        marginBottom: responsive.heightPixel(4),
         lineHeight: responsive.heightPixel(20),
     },
     itemLabel: {
         ...Typography.bodyLargeMedium,
         color: AppColors.strong,
-        lineHeight: responsive.heightPixel(24),
     },
 
     closeButton: {
@@ -148,6 +161,7 @@ const styles = StyleSheet.create({
         width: responsive.widthPixel(375),
         height: responsive.heightPixel(280),
     },
+
 
 
 

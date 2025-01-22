@@ -67,10 +67,12 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
 
     const selectImageFromGallery = async () => {
         try {
-            const result = await launchImageLibrary({
+            const result = await launchImageLibrary(
+                {
                 mediaType: 'photo',
                 quality: 1,
-            });
+            }
+        );
 
             if (result.assets && result.assets[0]?.uri) {
                 await validateToContinue(result.assets[0].uri);

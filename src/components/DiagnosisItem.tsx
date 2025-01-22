@@ -50,8 +50,8 @@ export const DiagnosisItem: React.FC<Props> = ({
           <View style={styles.itemInfo}>
             <Text style={Typography.bodyLargeMedium}>{item.id ?? ''}</Text>
             <View style={styles.acneAreasContainer}>
-              <AcneAreasIcon numberAreas={item.result.average.length} />
-              <Text style={Typography.bodySmall}>{item.result.average.length} {t('acneAreas')}</Text>
+              <AcneAreasIcon numberAreas={item.result.details.length} />
+              <Text style={Typography.bodySmall}>{item.result.details.length} {t('acneAreas')}</Text>
             </View>
           </View>
 

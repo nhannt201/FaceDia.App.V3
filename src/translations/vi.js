@@ -108,6 +108,10 @@ export default {
   startDate: 'Ngày bắt đầu',
   endDate: 'Ngày kết thúc',
   close: 'Đóng',
-  systemIsDiagnosing: 'Hệ thống đang chuẩn đoán hình ảnh của bạn. Vui lòng chờ trong giây lát', 
+  systemIsDiagnosing: 'Hệ thống đang chuẩn đoán hình ảnh của bạn. Vui lòng chờ trong giây lát',
   diagnosing: 'Đang chuẩn đoán',
+  right: 'Đúng',
+  wrong: 'Không đúng',
+  send_review: 'Gửi đánh giá',
+  no_data: 'Không có dữ liệu',
 };

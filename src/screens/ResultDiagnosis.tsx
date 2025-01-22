@@ -24,6 +24,9 @@ import { AcneData, AcneItemConfig, ImageAnalysisResponse } from '../types/api.ty
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import { responsive } from '../utils/responsive';
 import Share from 'react-native-share';
+import RNPhotoManipulator from 'react-native-photo-manipulator';
+import { getAcneAreaName } from '../utils/helpers';
+
 interface ResultDiagnosisProps {
     route: {
         params: {
@@ -63,6 +66,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const viewHeight = responsive.widthPixel(375); // Assuming this is the height of the image
 
     const [detailModalVisible, setDetailModalVisible] = React.useState(false);
+    const [croppedImage, setCroppedImage] = React.useState<string | null>(null);
     const [selectedAcneData, setSelectedAcneData] = React.useState<any | null>(null);
 
     useEffect(() => {
@@ -71,8 +75,9 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     }, [diagnosisResult.details]);
 
     const getAcneData = async () => {
-        const acneData = remoteConfig().getValue(`acne_data`).asString();
+        const acneData = remoteConfig().getValue('acne_data').asString();
         const parsedData = JSON.parse(acneData);
+        console.log(parsedData, 'parsedData');
         setAcneDataConfig(parsedData);
     };
 
@@ -156,13 +161,69 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
 
     const checkAcneExist = (acne: string) => {
-        return acneDataConfig?.find((item: any) => item.acneName === acne);
+        if (acneDataConfig && acneDataConfig.length > 0) {
+            return acneDataConfig?.find((item: any) => item.acneName === acne);
+        }
+        return false;
+
     }
 
     const handleOpenModal = async (acne: string) => {
         try {
+            // const jsonData = {
+            //     acneName: 'muntrungca',
+            //     data: {
+            //         name: {
+            //             vi: 'Mụn trứng cá',
+            //             en: 'Mun trung ca'
+            //         },
+            //         reason: {
+            //             vi: [
+            //                 '[b]1. Tăng sản xuất dầu:[/b]',
+            //                 'Sự tăng sản xuất dầu từ tuyến dầu là một trong những nguyên nhân chính gây mụn cám. Dầu thừa ngày có thể kết hợp với tế bào chết ở da và tao thành mụn cám[/t]',
+            //                 '[b]2. Chế độ dinh dưỡng không cân đối:[/b]',
+            //                 'Dinh dưỡng có ảnh hưởng lớn đến tình trạng da. Thiếu hụt vitamin A, E và khoáng chất như kẽm có thể góp phần vào sự hình thành mụn cám',
+            //                 '[b]3. Sự thay đổi nội tiết tố[/b]',
+            //                 'Sự kiến động trong hormone, đặc biệt là trong giai đoạn dậy thì và thai kỳ, có thể làm tăng sản xuất dầu dẫn đến mụn cám',
+            //                 '[b]4. Không làm sạc da đúng cách[/b]',
+            //                 'Sự không đều đặn trong việc làm sạch da có thể làm tăng cơ hội cho mụn cám hình thành. Da cần được làm sạch để loại bỏ dầu, bã nhờn và tế bào chết'
+            //             ],
+            //             en: [
+            //                 '[b]1. Tăng sản xuất dầu[/b]',
+            //                 'Sự tăng sản xuất dầu từ tuyến dầu là một trong những nguyên nhân chính gây mụn cám. Dầu thừa ngày có thể kết hợp với tế bào chết ở da và tao thành mụn cám[/t]',
+            //                 '[b]2. Chế độ dinh dưỡng không cân đối[/b]',
+            //                 'Dinh dưỡng có ảnh hưởng lớn đến tình trạng da. Thiếu hụt vitamin A, E và khoáng chất như kẽm có thể góp phần vào sự hình thành mụn cám',
+            //                 '[b]3. Sự thay đổi nội tiết tố[/b]',
+            //                 'Sự kiến động trong hormone, đặc biệt là trong giai đoạn dậy thì và thai kỳ, có thể làm tăng sản xuất dầu dẫn đến mụn cám',
+            //                 '[b]4. Không làm sạc da đúng cách[/b]',
+            //                 'Sự không đều đặn trong việc làm sạch da có thể làm tăng cơ hội cho mụn cám hình thành. Da cần được làm sạch để loại bỏ dầu, bã nhờn và tế bào chết'
+            //             ]
+            //         },
+            //         resolve: {
+            //             vi: [
 
+            //             ],
+            //             en: [
+            //                 '[b]1. Chăm sóc da đúng cách[/b]',
+            //                 '[t]- Sử dụng sửa rửa mặt phù hợp với da của bạn[/t]',
+            //                 '[t]- Dùng kem chống năng hàng ngày để bảo vệ da khỏi tác động của tia UV[/t]',
+            //                 '[b]2. Dinh dưỡng cân đối[/b]',
+            //                 '[t]- Bổ sung chết độ ăn uống giàu vitamin và khoáng chất.[/t]',
+            //                 '[t]- Uống đủ nước hàng ngày để duy trì độ ẩm cho da.[/t]',
+            //                 '[b]3. Sự thay đổi nội tiết tố[/b]',
+            //                 '[t]- Bổ sung chết độ ăn uống giàu vitamin và khoáng chất.[/t]',
+            //                 '[t]- Uống đủ nước hàng ngày để duy trì độ ẩm cho da.[/t]',
+            //                 '[b]4. Không làm sạc da đúng cách[/b]',
+            //                 '[t]- Bổ sung chết độ ăn uống giàu vitamin và khoáng chất.[/t]',
+            //                 '[t]- Uống đủ nước hàng ngày để duy trì độ ẩm cho da.[/t]',
+            //             ]
+            //         }
+            //     }
+            // }
+
+            // const newData: AcneItemConfig | undefined = jsonData;
             const newData: AcneItemConfig | undefined = acneDataConfig?.find((item: any) => item.acneName === acne);
+
             modalRef.current?.updateModalData(newData ?? {
                 acneName: '',
                 data: {
@@ -190,6 +251,36 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         };
     }, [backToMain]);
 
+    const showDetailModal = async (detail: any, left: number, top: number, right: number, bottom: number) => {
+        console.log(left, top, right, bottom, 'left, top, right, bottom');
+
+        setSelectedAcneData(detail);
+
+        const originalImageUri = image;
+
+        const originalImageSize = await Image.getSize(originalImageUri);
+
+        const scaleX = originalImageSize.width / viewWidth; // Kích thước gốc / Kích thước hiển thị
+        const scaleY = originalImageSize.height / viewHeight; // Kích thước gốc / Kích thước hiển thị
+
+        // Điều chỉnh tọa độ theo tỷ lệ
+        const adjustedLeft = left * scaleX;
+        const adjustedTop = top * scaleY;
+        const adjustedWidth = (right - left) * scaleX;
+        const adjustedHeight = (bottom - top) * scaleY;
+
+        // Lưu URI của hình ảnh đã cắt
+        const result = await RNPhotoManipulator.crop(originalImageUri, {
+            x: adjustedLeft, // Tọa độ x đã điều chỉnh
+            y: adjustedTop,   // Tọa độ y đã điều chỉnh
+            width: adjustedWidth, // Chiều rộng đã điều chỉnh
+            height: adjustedHeight, // Chiều cao đã điều chỉnh
+        });
+
+        setCroppedImage(result);
+        setDetailModalVisible(true);
+    }
+
     return (
         <SafeAreaView style={styles.container}>
             <Header
@@ -211,17 +302,26 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                             const bottom = viewHeight * detail.y2 / normalizedBoxHeight;
                             const left = viewWidth * detail.x1 / normalizedBoxWidth;
                             const right = viewWidth * detail.x2 / normalizedBoxWidth;
-
+                            const baseLength = (right - left) < (bottom - top) ? (right - left) : (bottom - top);
                             return (
-                                <TouchableOpacity onPress={() => {
-                                    setSelectedAcneData(detail.data);
-                                    setDetailModalVisible(true);
+                                <TouchableOpacity onPress={async () => {
+                                    showDetailModal(detail.data, left, top, right, bottom);
                                 }} key={index} style={[styles.areaContainer, {
                                     left: left,
                                     top: top,
                                     width: right - left,
                                     height: bottom - top,
-                                }]} />
+                                }]} >
+                                    <View style={[styles.dotContainer, {
+                                        width: baseLength,
+                                        height: baseLength,
+                                    }]} >
+                                        <View style={[styles.dot, {
+                                            width: baseLength * 0.4,
+                                            height: baseLength * 0.4,
+                                        }]} />
+                                    </View>
+                                </TouchableOpacity>
                             )
                         })}
                     </ViewShot>
@@ -245,9 +345,9 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                     <View style={styles.resultContainer}>
                         <Text style={styles.resultTitle}>{t('result')}</Text>
                         <View style={styles.resultTextContainer}>
-                            <AcneAreasIcon numberAreas={sortedAverage.length} />
+                            <AcneAreasIcon numberAreas={details.length} />
                             <Text style={styles.affectedText}>
-                                {sortedAverage.length} {t('acneAreas')}
+                                {details.length} {t('acneAreas')}
                             </Text>
                         </View>
                     </View>
@@ -263,8 +363,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                 {t('maybeYouHave')}
                             </Text>
                             <Text style={styles.percentText}>
-                                {firstAcne?.label} ({(firstAcne?.percent * 100).toFixed(1)}%)
-
+                                {getAcneAreaName(firstAcne?.type, t) || ''} ({(firstAcne?.percent * 100).toFixed(1)}%)
                             </Text>
                         </Text>
                     ) : (
@@ -289,15 +388,18 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                 </Text>
                                 <Text style={styles.percentText}>
 
-                                    {firstAcne?.label}
+                                    {getAcneAreaName(firstAcne?.type, t) || ''}
                                 </Text>
-                                <Text style={styles.conclusionText}>
-
-                                    {t('and')}
-                                </Text>
-                                <Text style={styles.percentText}>
-                                    {secondAcne?.label}.
-                                </Text>
+                                {secondAcne && (
+                                    <Text style={styles.conclusionText}>
+                                        {t('and')}
+                                    </Text>
+                                )}
+                                {secondAcne && (
+                                    <Text style={styles.percentText}>
+                                        {getAcneAreaName(secondAcne?.type, t) || ''}
+                                    </Text>
+                                )}
                             </Text>
 
                         </View>)}
@@ -308,11 +410,10 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                             {sortedAverage.map((item: any, index: any) => (
                                 <View key={index} style={styles.typeRow}>
                                     <View style={styles.typeTextContainer}>
-                                        <Text style={styles.conclusionText}>{item.label}</Text>
+                                        <Text style={styles.conclusionText}>{getAcneAreaName(item.type, t) || ''}</Text>
                                         {checkAcneExist(item.type) && <TouchableOpacity onPress={() => {
                                             handleOpenModal(item.type);
                                         }}
-
                                         >
                                             <Image source={AppImages.ic_info_circle} style={styles.infoIcon} resizeMode="contain" />
                                         </TouchableOpacity>}
@@ -372,6 +473,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 visible={detailModalVisible}
                 onClose={() => setDetailModalVisible(false)}
                 acneData={selectedAcneData}
+                croppedImage={croppedImage}
             />
         </SafeAreaView>
     );
@@ -485,7 +587,7 @@ const styles = StyleSheet.create({
         marginTop: responsive.heightPixel(12),
         marginBottom: responsive.heightPixel(24),
         alignItems: 'center',
-        backgroundColor: "#F6F6F6",
+        backgroundColor: '#F6F6F6',
         borderColor: AppColors.stroke,
         borderWidth: 1,
     },
@@ -530,11 +632,21 @@ const styles = StyleSheet.create({
     },
     areaContainer: {
         position: 'absolute',
-        borderColor: AppColors.primary,
-        borderWidth: 2,
         borderStyle: 'solid',
-        backgroundColor: AppColors.primary,
-        opacity: 0.3,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    dot: {
+        width: responsive.widthPixel(12),
+        height: responsive.widthPixel(12),
+        backgroundColor: AppColors.white,
+        borderRadius: 50,
+    },
+    dotContainer: {
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderRadius: 50,
+        backgroundColor: 'rgba(255, 255, 255, 0.3)',
     },
 });
 

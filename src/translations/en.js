@@ -105,4 +105,8 @@ export default {
   close: 'Close',
   systemIsDiagnosing: 'System is diagnosing your image. Please wait for a moment',
   diagnosing: 'Diagnosing',
+  right: 'Right',
+  wrong: 'Wrong',
+  send_review: 'Send review',
+  no_data: 'No data',
 };
