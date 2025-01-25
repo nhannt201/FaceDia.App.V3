@@ -1,5 +1,6 @@
 export interface AcneItemConfig {
-  acneName: string;
+  acneType: string;
+  imageLink: string;
   data: AcneConfig;
 }
 export interface AcneConfig {

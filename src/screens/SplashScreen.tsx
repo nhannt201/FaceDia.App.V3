@@ -38,7 +38,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
                     resizeMode="contain"
                 />
             </View>
-            <Text style={[Typography.bodySmallRegular, { marginBottom: responsive.heightPixel(40) }]}>Copyright © 2025 FaceDia Labs</Text>
+            <Text style={[Typography.bodySmallRegular, { marginBottom: responsive.heightPixel(40) }]}>Copyright © {new Date().getFullYear()} FaceDia Labs</Text>
 
         </View>
     );
@@ -52,8 +52,8 @@ const styles = StyleSheet.create({
         backgroundColor: '#FFFFFF',
     },
     logo: {
-        width: responsive.widthPixel(188),
-        height: responsive.heightPixel(188),
+        width: responsive.widthPixel(230),
+        height: responsive.heightPixel(230),
     },
     logoContainer: {
         justifyContent: 'center',

@@ -46,41 +46,51 @@ const RateModal = ({ visible, onClose, onSubmit }: RateModalProps) => {
             onRequestClose={onClose}
         >
             <View style={styles.overlay}>
-                <View style={styles.modalContainer}>
-                    <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-                        <Text style={styles.closeText}>✕</Text>
+                <TouchableOpacity 
+                    style={styles.overlayTouchable} 
+                    activeOpacity={1} 
+                    onPress={onClose}
+                >
+                    <TouchableOpacity 
+                        style={styles.modalContainer} 
+                        activeOpacity={1}
+                        onPress={(e) => e.stopPropagation()}
+                    >
+                        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+                            <Text style={styles.closeText}>✕</Text>
+                        </TouchableOpacity>
+
+                        <Text style={styles.title}>{t('isThisResultCorrect')}</Text>
+
+                        <View style={styles.optionsContainer}>
+                            <TouchableOpacity
+                                style={styles.option}
+                                onPress={() => setSelectedOption(true)}
+                            >
+                                <View style={[styles.buttonContainer, selectedOption === true && styles.activeButton]}>
+                                    <Image source={AppImages.like} resizeMode="contain" style={[styles.like, selectedOption === true && styles.activeIcon]} />
+                                </View>
+                                <Text style={[styles.optionText, selectedOption === true && styles.activeText]}>{t('right')}</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                style={styles.option}
+                                onPress={() => setSelectedOption(false)}
+                            >
+                                <View style={[styles.buttonContainer, selectedOption === false && styles.activeButton]}>
+                                    <Image source={AppImages.dislike} resizeMode="contain" style={[styles.like, selectedOption === false && styles.activeIcon]} />
+                                </View>
+                                <Text style={[styles.optionText, selectedOption === false && styles.activeText]}>{t('wrong')}</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        <Button
+                            variant="primary"
+                            title={t('send_review')}
+                            onPress={handleSubmit}
+                            disabled={selectedOption === null}
+                        />
                     </TouchableOpacity>
-
-                    <Text style={styles.title}>{t('isThisResultCorrect')}</Text>
-
-                    <View style={styles.optionsContainer}>
-                        <TouchableOpacity
-                            style={styles.option}
-                            onPress={() => setSelectedOption(true)}
-                        >
-                            <View style={[styles.buttonContainer, selectedOption === true && styles.activeButton]}>
-                                <Image source={AppImages.like} resizeMode="contain" style={[styles.like, selectedOption === true && styles.activeIcon]} />
-                            </View>
-                            <Text style={[styles.optionText, selectedOption === true && styles.activeText]}>{t('right')}</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            style={styles.option}
-                            onPress={() => setSelectedOption(false)}
-                        >
-                            <View style={[styles.buttonContainer, selectedOption === false && styles.activeButton]}>
-                                <Image source={AppImages.dislike} resizeMode="contain" style={[styles.like, selectedOption === false && styles.activeIcon]} />
-                            </View>
-                            <Text style={[styles.optionText, selectedOption === false && styles.activeText]}>{t('wrong')}</Text>
-                        </TouchableOpacity>
-                    </View>
-
-                    <Button
-                        variant="primary"
-                        title={t('send_review')}
-                        onPress={handleSubmit}
-                        disabled={selectedOption === null}
-                    />
-                </View>
+                </TouchableOpacity>
             </View>
         </Modal>
     );
@@ -90,6 +100,10 @@ const styles = StyleSheet.create({
     overlay: {
         flex: 1,
         backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        justifyContent: 'flex-end',
+    },
+    overlayTouchable: {
+        flex: 1,
         justifyContent: 'flex-end',
     },
     modalContainer: {

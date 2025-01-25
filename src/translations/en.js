@@ -109,4 +109,5 @@ export default {
   wrong: 'Wrong',
   send_review: 'Send review',
   no_data: 'No data',
+  acnes_info: 'Acnes info',
 };

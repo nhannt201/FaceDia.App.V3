@@ -6,6 +6,7 @@ import { Typography } from '../constants/typography';
 import { AcneData } from '../types/api.types';
 import { responsive } from '../utils/responsive';
 import { useTranslation } from 'react-i18next';
+import { getAcneAreaName } from '../utils/helpers';
 interface DetailAreaModalProps {
     visible: boolean;
     onClose: () => void;
@@ -38,21 +39,29 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acn
             animationType="fade"
             onRequestClose={onClose}
         >
-            <View style={styles.container}>
-                <View style={styles.content}>
-                    <View style={styles.header} >
+            <TouchableOpacity
+                style={styles.container}
+                activeOpacity={1}
+                onPress={onClose}
+            >
+                <TouchableOpacity
+                    style={styles.content}
+                    activeOpacity={1}
+                    onPress={(e) => e.stopPropagation()}
+                >
+                    <View style={styles.header}>
                         <View style={styles.headerLeft} />
-
                         <TouchableOpacity onPress={onClose}>
                             <Image source={AppImages.ic_close} style={styles.closeButton} />
                         </TouchableOpacity>
                     </View>
                     <ScrollView style={styles.guideContainer}>
                         {croppedImage ? <Image source={{ uri: croppedImage }} style={styles.croppedImage} /> : null}
+                        <Text style={styles.title}>{t('acnes_info')}</Text>
                         {data ? (
                             data.map((item, index) => (
                                 item.percent * 100 > 0.01 ? <View key={index} style={styles.typeRow}>
-                                    <Text style={styles.conclusionText}>{item.label}</Text>
+                                    <Text style={styles.conclusionText}>{getAcneAreaName(item.type, t)}</Text>
                                     <Text style={styles.percentText}>{(item.percent * 100).toFixed(2)}%</Text>
                                 </View>
                                     : null
@@ -61,8 +70,8 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acn
                             <Text>{t('no_data')}</Text>
                         )}
                     </ScrollView>
-                </View>
-            </View>
+                </TouchableOpacity>
+            </TouchableOpacity>
         </Modal>
 
 
@@ -77,7 +86,7 @@ const styles = StyleSheet.create({
     croppedImage: {
         width: responsive.widthPixel(96),
         height: responsive.widthPixel(96),
-        // borderRadius: responsive.widthPixel(16),
+        borderRadius: responsive.widthPixel(12),
         alignSelf: 'center',
     },
     typeRow: {

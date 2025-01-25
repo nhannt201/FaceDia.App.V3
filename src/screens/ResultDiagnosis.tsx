@@ -77,6 +77,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const getAcneData = async () => {
         const acneData = remoteConfig().getValue('acne_data').asString();
         const parsedData = JSON.parse(acneData);
+        console.log(parsedData, 'parsedData');
         setAcneDataConfig(parsedData);
     };
 
@@ -171,7 +172,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     const checkAcneExist = (acne: string) => {
         if (acneDataConfig && acneDataConfig.length > 0) {
-            return acneDataConfig?.find((item: any) => item.acneName === acne);
+            return acneDataConfig?.find((item: any) => item.acneType.toLowerCase() === acne.toLowerCase());
         }
         return false;
 
@@ -179,62 +180,12 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     const handleOpenModal = async (acne: string) => {
         try {
-            // const jsonData = {
-            //     acneName: 'muntrungca',
-            //     data: {
-            //         name: {
-            //             vi: 'Mụn trứng cá',
-            //             en: 'Mun trung ca'
-            //         },
-            //         reason: {
-            //             vi: [
-            //                 '[b]1. Tăng sản xuất dầu:[/b]',
-            //                 'Sự tăng sản xuất dầu từ tuyến dầu là một trong những nguyên nhân chính gây mụn cám. Dầu thừa ngày có thể kết hợp với tế bào chết ở da và tao thành mụn cám[/t]',
-            //                 '[b]2. Chế độ dinh dưỡng không cân đối:[/b]',
-            //                 'Dinh dưỡng có ảnh hưởng lớn đến tình trạng da. Thiếu hụt vitamin A, E và khoáng chất như kẽm có thể góp phần vào sự hình thành mụn cám',
-            //                 '[b]3. Sự thay đổi nội tiết tố[/b]',
-            //                 'Sự kiến động trong hormone, đặc biệt là trong giai đoạn dậy thì và thai kỳ, có thể làm tăng sản xuất dầu dẫn đến mụn cám',
-            //                 '[b]4. Không làm sạc da đúng cách[/b]',
-            //                 'Sự không đều đặn trong việc làm sạch da có thể làm tăng cơ hội cho mụn cám hình thành. Da cần được làm sạch để loại bỏ dầu, bã nhờn và tế bào chết'
-            //             ],
-            //             en: [
-            //                 '[b]1. Tăng sản xuất dầu[/b]',
-            //                 'Sự tăng sản xuất dầu từ tuyến dầu là một trong những nguyên nhân chính gây mụn cám. Dầu thừa ngày có thể kết hợp với tế bào chết ở da và tao thành mụn cám[/t]',
-            //                 '[b]2. Chế độ dinh dưỡng không cân đối[/b]',
-            //                 'Dinh dưỡng có ảnh hưởng lớn đến tình trạng da. Thiếu hụt vitamin A, E và khoáng chất như kẽm có thể góp phần vào sự hình thành mụn cám',
-            //                 '[b]3. Sự thay đổi nội tiết tố[/b]',
-            //                 'Sự kiến động trong hormone, đặc biệt là trong giai đoạn dậy thì và thai kỳ, có thể làm tăng sản xuất dầu dẫn đến mụn cám',
-            //                 '[b]4. Không làm sạc da đúng cách[/b]',
-            //                 'Sự không đều đặn trong việc làm sạch da có thể làm tăng cơ hội cho mụn cám hình thành. Da cần được làm sạch để loại bỏ dầu, bã nhờn và tế bào chết'
-            //             ]
-            //         },
-            //         resolve: {
-            //             vi: [
-
-            //             ],
-            //             en: [
-            //                 '[b]1. Chăm sóc da đúng cách[/b]',
-            //                 '[t]- Sử dụng sửa rửa mặt phù hợp với da của bạn[/t]',
-            //                 '[t]- Dùng kem chống năng hàng ngày để bảo vệ da khỏi tác động của tia UV[/t]',
-            //                 '[b]2. Dinh dưỡng cân đối[/b]',
-            //                 '[t]- Bổ sung chết độ ăn uống giàu vitamin và khoáng chất.[/t]',
-            //                 '[t]- Uống đủ nước hàng ngày để duy trì độ ẩm cho da.[/t]',
-            //                 '[b]3. Sự thay đổi nội tiết tố[/b]',
-            //                 '[t]- Bổ sung chết độ ăn uống giàu vitamin và khoáng chất.[/t]',
-            //                 '[t]- Uống đủ nước hàng ngày để duy trì độ ẩm cho da.[/t]',
-            //                 '[b]4. Không làm sạc da đúng cách[/b]',
-            //                 '[t]- Bổ sung chết độ ăn uống giàu vitamin và khoáng chất.[/t]',
-            //                 '[t]- Uống đủ nước hàng ngày để duy trì độ ẩm cho da.[/t]',
-            //             ]
-            //         }
-            //     }
-            // }
-
-            // const newData: AcneItemConfig | undefined = jsonData;
-            const newData: AcneItemConfig | undefined = acneDataConfig?.find((item: any) => item.acneName === acne);
+            
+            const newData: AcneItemConfig | undefined = acneDataConfig?.find((item: any) => item.acneType.toLowerCase() === acne.toLowerCase());
 
             modalRef.current?.updateModalData(newData ?? {
-                acneName: '',
+                acneType: '',
+                imageLink: '',
                 data: {
                     name: '',
                     reason: [],
@@ -593,7 +544,8 @@ const styles = StyleSheet.create({
         paddingVertical: responsive.heightPixel(16),
     },
     warningContainer: {
-        padding: responsive.widthPixel(12),
+        paddingHorizontal: responsive.widthPixel(9),
+        paddingVertical: responsive.heightPixel(12),
         borderRadius: 8,
         marginTop: responsive.heightPixel(12),
         marginBottom: responsive.heightPixel(24),

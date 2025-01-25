@@ -43,6 +43,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const [isDone, setIsDone] = React.useState(false);
 
 
+
     React.useEffect(() => {
         const detectFace = async () => {
             const faces = await FaceDetection.detect(image, CUSTOM_OPTIONS);
@@ -64,11 +65,8 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const checkInternetAndNavigate = async () => {
         const netInfo = await NetInfo.fetch();
         if (netInfo.isConnected) {
-
             return true;
         } else {
-            setMessageError(t('pleaseCheckYourInternetConnection'));
-
             return false;
         }
     };
@@ -154,8 +152,8 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                     <Text style={styles.checkYourPhotoText}>
                         {messageError !== '' ?
                             ((messageError === 'ERR_BAD_RESPONSE' ||
-                                messageError === 'ECONNABORTED' ||
                                 messageError === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED' ||
+                                messageError === 'AN_UNEXPECTED_ERROR_OCCURRED' ||
                                 messageError === 'ECONNABORTED'
                             ) ? t(messageError) : messageError)
                             : t('readyToDiagnose')}
@@ -170,7 +168,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                     onPress={handleTryAgain}
                 />
                 <Button
-                    disabled={messageError !== '' || isDone === false}
+                    disabled={messageError === 'AN_UNEXPECTED_ERROR_OCCURRED' ? false : (messageError !== '' || isDone === false)}
                     variant="primary"
                     title={t('diagnose')}
                     onPress={handleDiagnose}

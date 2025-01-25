@@ -114,4 +114,5 @@ export default {
   wrong: 'Không đúng',
   send_review: 'Gửi đánh giá',
   no_data: 'Không có dữ liệu',
+  acnes_info: 'Thông tin các loại mụn',
 };

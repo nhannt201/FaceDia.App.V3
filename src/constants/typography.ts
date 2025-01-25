@@ -52,10 +52,10 @@ export const Typography = {
     color: AppColors.strong,
   } as TextStyle,
   bodySmallRegular: {
-    fontSize: responsive.fontSize(13),
+    fontSize: responsive.fontSize(14),
     fontFamily: FONTS.regular,
     fontWeight: '400',
-    color: AppColors.subText,
+    color: AppColors.primary,
   } as TextStyle,
   bodySmallMedium: {
     fontSize: responsive.fontSize(13),
