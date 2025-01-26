@@ -180,7 +180,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
     const handleOpenModal = async (acne: string) => {
         try {
-            
+
             const newData: AcneItemConfig | undefined = acneDataConfig?.find((item: any) => item.acneType.toLowerCase() === acne.toLowerCase());
 
             modalRef.current?.updateModalData(newData ?? {
@@ -283,6 +283,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                                             borderRadius: baseLength / 2,
                                         }]} />
                                     </View>
+                                    {/* <Text style={styles.guideText}>{t('clickToSeeDetail')}</Text> */}
                                 </TouchableOpacity>
                             )
                         })}
@@ -609,6 +610,19 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    },
+    guideText: {
+        ...Typography.bodySmallRegular,
+        color: AppColors.white,
+        position: 'absolute',
+        bottom: -80,
+        left: 0,
+        right: 0,
+        textAlign: 'left',
+        width: 200,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        padding: 10,
+        borderRadius: 10,
     },
 });
 

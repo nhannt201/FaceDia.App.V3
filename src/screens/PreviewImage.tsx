@@ -20,7 +20,7 @@ import FaceDetection, { FaceDetectionOptions } from '@react-native-ml-kit/face-d
 
 const CUSTOM_OPTIONS: FaceDetectionOptions = {
     landmarkMode: 'none',
-    minFaceSize: 0.8,
+    minFaceSize: 0.6,
 };
 
 
@@ -52,6 +52,13 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
             }
             if (faces.length === 0) {
                 setMessageError(t('noFaceDetected'));
+            }
+            if (faces.length === 1) {
+                const widthFace = faces[0].frame.width;
+                const widthImage = (await Image.getSize(image)).width;
+                if (widthFace < widthImage * 0.6) {
+                    setMessageError(t('faceTooSmall'));
+                }
             }
             setIsDone(true);
         };
