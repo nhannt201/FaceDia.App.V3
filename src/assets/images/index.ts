@@ -36,6 +36,7 @@ const AppImages = {
   munmu: require('./mun/munmu.png'),
   munthit: require('./mun/munthit.png'),
   muntrungca: require('./mun/muntrungca.png'),
+  spa: require('./spa.png'),
 };
 
 export default AppImages;

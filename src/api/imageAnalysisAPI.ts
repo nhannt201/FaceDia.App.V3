@@ -4,6 +4,7 @@ import {ImageAnalysisResponse, ImageFile} from '../types/api.types';
 class ImageAnalysisAPI {
   public async analyzeImage(
     imageFile: ImageFile,
+    signal?: AbortSignal,
   ): Promise<ImageAnalysisResponse> {
     try {
       const formData = new FormData();
@@ -19,7 +20,7 @@ class ImageAnalysisAPI {
           headers: {
             'Content-Type': 'multipart/form-data',
           },
-
+          signal,
           onUploadProgress: progressEvent => {
             const percentCompleted = Math.round(
               (progressEvent.loaded * 100) /
@@ -29,12 +30,6 @@ class ImageAnalysisAPI {
           },
         },
       );
-      // const response = await baseRequest.get<ImageAnalysisResponse>(
-      //   '/products',
-      // );
-      // console.log(response.data, "response.data");
-      
-
       if (!response.data) {
         throw new Error('can not get data from server');
       }
@@ -43,7 +38,7 @@ class ImageAnalysisAPI {
       return data;
     } catch (error) {
       if (error instanceof Error) {
-        throw new Error(error.message);
+        throw error;
       }
       throw error;
     }

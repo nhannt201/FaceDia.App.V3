@@ -18,8 +18,23 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     const { t } = useTranslation();
     const camera = React.useRef<Camera>(null);
     const devices = useCameraDevices();
+
     const [cameraPosition, setCameraPosition] = React.useState<'front' | 'back'>('front');
-    const device = devices.find(device => device.position === cameraPosition);
+    const [hasFrontCamera, setHasFrontCamera] = React.useState(false);
+
+    const device = React.useMemo(() => {
+        const frontDevice = devices.find(d => d.position === 'front');
+        const backDevice = devices.find(d => d.position === 'back');
+
+        if (!frontDevice && backDevice && cameraPosition === 'front') {
+            setCameraPosition('back');
+        }
+
+        setHasFrontCamera(!!frontDevice);
+
+        return devices.find(d => d.position === cameraPosition);
+    }, [devices, cameraPosition]);
+
     const [hasPermission, setHasPermission] = React.useState<boolean | null>(null);
     const [showGuide, setShowGuide] = React.useState(false);
 
@@ -69,10 +84,10 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
         try {
             const result = await launchImageLibrary(
                 {
-                mediaType: 'photo',
-                quality: 1,
-            }
-        );
+                    mediaType: 'photo',
+                    quality: 1,
+                }
+            );
 
             if (result.assets && result.assets[0]?.uri) {
                 await validateToContinue(result.assets[0].uri);
@@ -163,9 +178,12 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
                 <TouchableOpacity onPress={takePicture}>
                     <Image source={AppImages.take_a_photo} style={styles.captureButtonInner} />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.switchButton} onPress={flipCamera}>
-                    <Image source={AppImages.flip_camera} style={styles.flipCamera} />
-                </TouchableOpacity>
+                {hasFrontCamera && (
+                    <TouchableOpacity style={styles.switchButton} onPress={flipCamera}>
+                        <Image source={AppImages.flip_camera} style={styles.flipCamera} />
+                    </TouchableOpacity>
+                )}
+                {!hasFrontCamera && <View style={styles.switchButton} />}
             </View>
 
             <GuideScreen

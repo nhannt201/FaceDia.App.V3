@@ -10,7 +10,6 @@ import LoadingModal from '../components/LoadingModal';
 import { useDispatch } from 'react-redux';
 import { AppDispatch } from '../store/store';
 import { performDiagnosis } from '../store/slices/diagnosisSlice';
-import { ImageFile } from '../types/api.types';
 import { SCREENS } from '../navigation/ScreenName';
 import Button from '../components/Button';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -41,6 +40,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const [isLoading, setIsLoading] = React.useState<boolean | null>(null);
     const [messageError, setMessageError] = React.useState('');
     const [isDone, setIsDone] = React.useState(false);
+    const abortControllerRef = React.useRef<AbortController | null>(null);
 
 
 
@@ -100,13 +100,19 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
         setMessageError('');
         setIsLoading(true);
+        abortControllerRef.current = new AbortController();
+
         try {
-            const imageFile: ImageFile = {
-                uri: image,
-                type: 'image/jpeg',
-                name: 'image.jpg'
-            };
-            const result = await dispatch(performDiagnosis(imageFile)).unwrap();
+            const result = await dispatch(
+                performDiagnosis({
+                    imageFile: {
+                        uri: image,
+                        type: 'image/jpeg',
+                        name: 'image.jpg'
+                    },
+                    signal: abortControllerRef.current.signal
+                })
+            ).unwrap();
             if (result.refId) {
                 if (result?.imageQuality?.isBright === true) {
                     setMessageError(t('imageNotBright'));
@@ -129,12 +135,24 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
             }
         } catch (error: any) {
+            if (error === 'ERR_CANCELED') {
+                // Người dùng đã hủy, không cần hiển thị lỗi
+                return;
+            }
             Alert.alert(
                 t('error'),
                 error.message || t('diagnosisFailed'),
                 [{ text: t('ok'), onPress: () => { } }]
             );
         } finally {
+            setIsLoading(false);
+            abortControllerRef.current = null;
+        }
+    };
+
+    const handleCancelDiagnosis = () => {
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
             setIsLoading(false);
         }
     };
@@ -186,7 +204,10 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
                 visible={showGuide}
                 onClose={() => setShowGuide(false)}
             />
-            <LoadingModal visible={isLoading ?? false} />
+            <LoadingModal
+                visible={isLoading ?? false}
+                onCancel={handleCancelDiagnosis}
+            />
         </SafeAreaView>
     );
 };

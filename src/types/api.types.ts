@@ -33,6 +33,10 @@ export interface ImageAnalysisResponse {
   average: AcneData[];
   details: any;
   refId: string;
+  imageQuality?: {
+    isBright: boolean;
+    isSharp: boolean;
+  };
 }
 
 export interface ImageFile {

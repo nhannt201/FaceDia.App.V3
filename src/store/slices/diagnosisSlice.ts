@@ -16,12 +16,18 @@ const initialState: DiagnosisState = {
 
 export const performDiagnosis = createAsyncThunk(
   'diagnosis/perform',
-  async (imageFile: ImageFile, {}) => {
+  async (
+    {imageFile, signal}: {imageFile: ImageFile; signal: AbortSignal},
+    {rejectWithValue},
+  ) => {
     try {
-      const response = await imageAnalysisAPI.analyzeImage(imageFile);
+      const response = await imageAnalysisAPI.analyzeImage(imageFile, signal);
       return response;
     } catch (error: any) {
-      return error.message || 'Diagnosis failed';
+      if (error.name === 'AbortError') {
+        throw error; // Để Redux Toolkit xử lý việc hủy
+      }
+      return rejectWithValue(error.message || 'Diagnosis failed');
     }
   },
 );

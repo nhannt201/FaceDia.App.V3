@@ -1,25 +1,20 @@
-    import React from 'react';
-import { View, Text, Modal, StyleSheet } from 'react-native';
 import LottieView from 'lottie-react-native';
-import { Typography } from '../constants/typography';
-import AppColors from '../constants/colors';
-import { responsive } from '../utils/responsive';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AppColors from '../constants/colors';
+import { Typography } from '../constants/typography';
+import { responsive } from '../utils/responsive';
 
 type LoadingModalProps = {
     visible: boolean;
-    onClose?: () => void;
+    onCancel?: () => void;
 };
 
-const LoadingModal = ({ visible, onClose }: LoadingModalProps) => {
+const LoadingModal = ({ visible, onCancel }: LoadingModalProps) => {
     const { t } = useTranslation();
     return (
-        <Modal
-            transparent
-            visible={visible}
-            onRequestClose={onClose}
-            animationType="fade"
-        >
+        <Modal visible={visible} transparent>
             <View style={styles.container}>
                 <View style={styles.content}>
                     <LottieView
@@ -32,6 +27,11 @@ const LoadingModal = ({ visible, onClose }: LoadingModalProps) => {
                     <Text style={styles.description}>
                         {t('systemIsDiagnosing')}
                     </Text>
+                    {onCancel && (
+                        <TouchableOpacity onPress={onCancel}>
+                            <Text style={styles.cancelText}>{t('cancel')}</Text>
+                        </TouchableOpacity>
+                    )}
                 </View>
             </View>
         </Modal>
@@ -66,6 +66,11 @@ const styles = StyleSheet.create({
     lottie: {
         width: responsive.widthPixel(120),
         height: responsive.widthPixel(120),
+    },
+    cancelText: {
+        ...Typography.bodyLargeSemiBold,
+        color: AppColors.primary,
+        marginTop: responsive.heightPixel(32),
     },
 });
 

@@ -110,4 +110,6 @@ export default {
   send_review: 'Send review',
   no_data: 'No data',
   acnes_info: 'Acnes info',
+  find_spa_to_get_recommendation: 'Discover nearby spas to get personalized recommendations',
+
 };

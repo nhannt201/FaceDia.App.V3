@@ -73,6 +73,12 @@ class BaseRequest {
             message:  'ERR_BAD_RESPONSE',
           });
         }
+        if (error.code === 'ERR_CANCELED') {
+          return Promise.reject({
+            status: 408,
+            message: 'ERR_CANCELED',
+          });
+        }
 
         const errorResponse: ApiError = {
           status: error.response?.status || 500,

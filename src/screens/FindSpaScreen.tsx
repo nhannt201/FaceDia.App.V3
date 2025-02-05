@@ -1,57 +1,15 @@
-import React, { useCallback, useEffect, useState, useRef } from 'react';
-import { View, Linking, PermissionsAndroid, Platform, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import Button from '../components/Button';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import Geolocation from '@react-native-community/geolocation';
-import { responsive } from '../utils/responsive';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
+import AppImages from '../assets/images';
+import Button from '../components/Button';
 import colors from '../constants/colors';
 import { Typography } from '../constants/typography';
+import { responsive } from '../utils/responsive';
 
 const FindSpaScreen = () => {
-  const mapRef = useRef<MapView | null>(null);
-  const [currentLocation, setCurrentLocation] = useState<{ latitude: number; longitude: number }>({ latitude: 21.0266468, longitude: 105.7703291 });
+
   const { t } = useTranslation();
-  const [permissionDenied, setPermissionDenied] = useState(false);
-  const requestLocationPermission = useCallback(async () => {
-    if (Platform.OS === 'android') {
-      const granted = await PermissionsAndroid.request(
-        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-        {
-          title: t('location_permission_title'),
-          message: t('location_permission_message'),
-          buttonNeutral: t('later'),
-          buttonNegative: t('cancel'),
-          buttonPositive: t('ok'),
-        },
-      );
-      return granted === PermissionsAndroid.RESULTS.GRANTED;
-    } else {
-      return true;
-    }
-  }, [t]);
-
-  useEffect(() => {
-    const getLocation = async () => {
-      const hasPermission = await requestLocationPermission();
-      if (hasPermission) {
-        Geolocation.getCurrentPosition(info => {
-          const newLocation = { latitude: info.coords.latitude, longitude: info.coords.longitude };
-          setCurrentLocation(newLocation);
-          mapRef?.current?.animateToRegion({
-            ...newLocation,
-            latitudeDelta: 0.0922,
-            longitudeDelta: 0.0421,
-          }, 1000);
-        });
-      } else {
-        setPermissionDenied(true);
-      }
-    };
-
-    getLocation();
-  }, [requestLocationPermission]);
-
   const openMap = () => {
     const url = 'https://www.google.com/maps/search/?api=1&query=spa';
     Linking.openURL(url);
@@ -59,41 +17,30 @@ const FindSpaScreen = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      {permissionDenied ? (
-        <View style={{ padding: 20, flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={styles.text}>{t('location_permission_denied')}</Text>
-          <TouchableOpacity onPress={requestLocationPermission}>
-            <Text style={styles.requestPermission}>{t('request_permission')}</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <MapView
-          ref={mapRef}
-          style={{ flex: 1 }}
-          provider={PROVIDER_GOOGLE}
-          initialRegion={{
-            latitude: currentLocation.latitude,
-            longitude: currentLocation.longitude,
-            latitudeDelta: 0.0922,
-            longitudeDelta: 0.0421,
-          }}
-        >
-          {currentLocation && (
-            <Marker coordinate={currentLocation} title={t('your_location')} />
-          )}
-        </MapView>
-      )}
-      <View style={{ position: 'absolute', bottom: responsive.heightPixel(12), left: responsive.widthPixel(12), right: responsive.widthPixel(12) }}>
+      <View style={styles.container}>
+        <Image source={AppImages.spa} style={styles.spaImage} resizeMode="contain" />
+        <Text style={styles.text}>{t('find_spa_to_get_recommendation')}</Text>
+
         <Button title={t('find_spa_nearby')} onPress={openMap} />
       </View>
+
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  container:
+    { padding: 20, flex: 1, justifyContent: 'center', alignItems: 'center' },
+  spaImage: {
+    width: responsive.widthPixel(120),
+    height: responsive.widthPixel(120),
+    marginBottom: responsive.heightPixel(12),
+  },
   text: {
     ...Typography.bodySmall,
     color: colors.strong,
+    textAlign: 'center',
+    marginBottom: responsive.heightPixel(32),
   },
   requestPermission: {
     ...Typography.bodySmall,
