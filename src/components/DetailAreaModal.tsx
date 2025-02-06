@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { getAcneAreaName } from '../utils/helpers';
 import remoteConfig from '@react-native-firebase/remote-config';
 import InfoModal, { InfoModalRef } from './InfoModal';
+import { MIN_DETAIL_PERCENT } from '../constants/displayConfig';
 
 interface DetailAreaModalProps {
     visible: boolean;
@@ -73,7 +74,7 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acn
         }
     };
 
-    const data = acneData?.filter(item => item.percent * 100 > 0.1).sort((a, b) => b.percent - a.percent);
+    const data = acneData?.filter(item => item.percent * 100 > MIN_DETAIL_PERCENT).sort((a, b) => b.percent - a.percent);
     return (
         <>
             <Modal
@@ -101,9 +102,9 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acn
                         <ScrollView style={styles.guideContainer}>
                             {croppedImage ? <Image source={{ uri: croppedImage }} style={styles.croppedImage} /> : null}
                             <Text style={styles.title}>{t('acnes_info')}</Text>
-                            {data ? (
+                            {data && data.length > 0 ? (
                                 data.map((item, index) => (
-                                    item.percent * 100 > 0.01 ? <View key={index} style={styles.typeRow}>
+                                    item.percent * 100 > MIN_DETAIL_PERCENT ? <View key={index} style={styles.typeRow}>
                                         <View style={styles.typeTextContainer}>
 
                                             <Text style={styles.conclusionText}>{getAcneAreaName(item.type, t)}</Text>
@@ -122,7 +123,7 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({ visible, onClose, acn
                                         : null
                                 ))
                             ) : (
-                                <Text>{t('no_data')}</Text>
+                                 <Text style={styles.typeRow}>{t('no_data')}</Text>
                             )}
                         </ScrollView>
                     </TouchableOpacity>

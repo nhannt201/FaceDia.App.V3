@@ -26,6 +26,7 @@ import { responsive } from '../utils/responsive';
 import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
 import { getAcneAreaName } from '../utils/helpers';
+import { MIN_AVG_PERCENT } from '../constants/displayConfig';
 
 interface ResultDiagnosisProps {
     route: {
@@ -159,7 +160,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 return;
             }
             const result = [...diagnosisResult.average].sort((a, b) => b.percent - a.percent);
-            const sortedAcne = result.filter((item) => item.percent > 0.1);
+            const sortedAcne = result.filter((item) => item.percent * 100 > MIN_AVG_PERCENT);
             setSortedAverage(sortedAcne);
             setFirstAcne(sortedAcne[0]);
             setSecondAcne(sortedAcne.length > 1 ? sortedAcne[1] : null);
