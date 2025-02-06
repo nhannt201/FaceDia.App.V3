@@ -1,5 +1,6 @@
 export default {
   language: 'zh',
+  appTitle: '痘痘诊断扫描器',
   history: {
     title: '历史记录',
     period: '30天',

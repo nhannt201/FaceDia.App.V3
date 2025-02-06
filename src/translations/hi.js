@@ -1,5 +1,6 @@
 export default {
   language: 'hi',
+  appTitle: 'मुँहासे निदान स्कैनर',
   history: {
     title: 'इतिहास',
     period: '30 दिन',

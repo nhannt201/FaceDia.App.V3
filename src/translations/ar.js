@@ -1,5 +1,6 @@
 export default {
   language: 'ar',
+  appTitle: 'ماسح تشخيص حب الشباب',
   history: {
     title: 'السجل',
     period: '30 يوم',

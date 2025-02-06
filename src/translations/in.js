@@ -1,5 +1,6 @@
 export default {
   language: 'in',
+  appTitle: 'Pemindai Diagnosis Jerawat',
   history: {
     title: 'Riwayat',
     period: '30 hari',

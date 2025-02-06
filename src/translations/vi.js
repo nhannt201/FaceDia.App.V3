@@ -1,5 +1,6 @@
 export default {
   language: 'vi',
+  appTitle: 'Quét chẩn đoán mụn',
   history: {
     title: 'Lịch sử chuẩn đoán',
     period: '30 ngày',

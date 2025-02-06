@@ -1,5 +1,6 @@
 export default {
   language: 'km',
+  appTitle: 'ម៉ាស៊ីនស្កេនវាយតម្លៃមុខម្ជុល',
   history: {
     title: 'ប្រវត្តិ',
     period: '៣០ ថ្ងៃ',

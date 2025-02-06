@@ -1,5 +1,6 @@
 export default {
   language: 'en',
+  appTitle: 'Acne Diagnosis Scanner',
   history: {
     title: 'History',
     period: '30 days',
