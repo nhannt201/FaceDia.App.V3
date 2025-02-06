@@ -4,7 +4,6 @@ import { StyleSheet } from 'react-native';
 import AppColors from '../constants/colors';
 import { FONTS } from '../constants/typography';
 import AboutScreen from '../screens/AboutScreen';
-import FindSpaScreen from '../screens/FindSpaScreen';
 import HomeScreen from '../screens/HomeScreen';
 import { responsive } from '../utils/responsive';
 import CustomTabBar from './CustomTabbar';
@@ -17,10 +16,6 @@ const TAB_SCREENS = [
     {
         name: SCREENS.HOME,
         component: HomeScreen,
-    },
-    {
-        name: SCREENS.FIND_SPA,
-        component: FindSpaScreen,
     },
     {
         name: SCREENS.ABOUT,
