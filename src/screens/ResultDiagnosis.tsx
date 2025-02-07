@@ -37,7 +37,6 @@ import {diagnosisStorage} from '../utils/diagnosisStorage';
 import {responsive} from '../utils/responsive';
 import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
-import {getAcneAreaName} from '../utils/helpers';
 import {MIN_AVG_PERCENT} from '../constants/displayConfig';
 
 interface ResultDiagnosisProps {
@@ -96,7 +95,6 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
   const getAcneData = async () => {
     const acneData = remoteConfig().getValue('acne_data').asString();
     const parsedData = JSON.parse(acneData);
-    console.log(parsedData, 'parsedData');
     setAcneDataConfig(parsedData);
   };
 
@@ -193,6 +191,16 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
       );
     }
     return false;
+  };
+
+  const getAcneName = (acneType: string) => {
+    if (acneDataConfig && acneDataConfig.length > 0) {
+      const acne = acneDataConfig?.find(
+        (item: any) => item.acneType.toLowerCase() === acneType.toLowerCase(),
+      );
+      return acne?.data.name[t('language')];
+    }
+    return 'Unknown';
   };
 
   const handleOpenModal = async (acne: string) => {
@@ -403,7 +411,7 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
               <Text style={styles.percentText}>100%</Text>
               <Text style={styles.conclusionText}>{t('maybeYouHave')}</Text>
               <Text style={styles.percentText}>
-                {getAcneAreaName(firstAcne?.type, t) || ''} (
+                {getAcneName(firstAcne?.type) || ''} (
                 {(firstAcne?.percent * 100).toFixed(1)}%)
               </Text>
             </Text>
@@ -422,14 +430,14 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
                   {t('possibleYouHave')}
                 </Text>
                 <Text style={styles.percentText}>
-                  {getAcneAreaName(firstAcne?.type, t) || ''}
+                  {getAcneName(firstAcne?.type) || ''}
                 </Text>
                 {secondAcne && (
                   <Text style={styles.conclusionText}>{t('and')}</Text>
                 )}
                 {secondAcne && (
                   <Text style={styles.percentText}>
-                    {getAcneAreaName(secondAcne?.type, t) || ''}
+                    {getAcneName(secondAcne?.type) || ''}
                   </Text>
                 )}
               </Text>
@@ -443,7 +451,7 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
                 <View key={index} style={styles.typeRow}>
                   <View style={styles.typeTextContainer}>
                     <Text style={styles.conclusionText}>
-                      {getAcneAreaName(item.type, t) || ''}
+                      {getAcneName(item.type) || ''}
                     </Text>
                     {checkAcneExist(item.type) && (
                       <TouchableOpacity
