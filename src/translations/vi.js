@@ -117,4 +117,5 @@ export default {
   no_data: 'Không có dữ liệu',
   acnes_info: 'Thông tin các loại mụn',
   find_spa_to_get_recommendation: 'Khám phá các spa gần bạn để nhận được những đề xuất phù hợp nhất',
+  clickToSeeDetail: 'Xem chi tiết',
 };

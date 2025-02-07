@@ -114,4 +114,5 @@ export default {
   no_data: 'لا توجد بيانات',
   acnes_info: 'معلومات عن حب الشباب',
   find_spa_to_get_recommendation: 'اكتشف مراكز السبا القريبة منك للحصول على أفضل التوصيات',
+  clickToSeeDetail: 'عرض التفاصيل',
 };

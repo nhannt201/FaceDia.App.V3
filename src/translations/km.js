@@ -117,4 +117,5 @@ export default {
   no_data: 'គ្មានទិន្នន័យ',
   acnes_info: 'ព័ត៌មានអំពីមុខមាត់',
   find_spa_to_get_recommendation: 'ស្វែងរកស្ប៉ាដើម្បីទទួលបានការផ្តល់អនុសាសន៍ដែលត្រឹមត្រូវសម្រាប់អ្នក',
+  clickToSeeDetail: 'មើលព័ត៌មានលម្អិត',
 };

@@ -114,4 +114,5 @@ export default {
   no_data: 'No Data',
   acnes_info: 'Acne Information',
   find_spa_to_get_recommendation: 'Discover nearby spas to get the best recommendations',
+  clickToSeeDetail: 'View details',
 };

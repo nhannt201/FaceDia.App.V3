@@ -112,4 +112,5 @@ export default {
   no_data: 'Tidak ada data',
   acnes_info: 'Informasi Jenis Jerawat',
   find_spa_to_get_recommendation: 'Temukan spa terdekat untuk mendapatkan rekomendasi terbaik',
+  clickToSeeDetail: 'Lihat detail',
 };

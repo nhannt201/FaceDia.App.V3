@@ -63,6 +63,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
 
   const [showRateModal, setShowRateModal] = React.useState(false);
 
+  const [showGuideText, setShowGuideText] = React.useState(true);
+
   const {visible, show, hide, handleConfirm, message} = useDeleteConfirm();
 
   const [isImageZoomVisible, setIsImageZoomVisible] = React.useState(false);
@@ -306,43 +308,60 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
                 const right = (viewWidth * detail.x2) / normalizedBoxWidth;
                 const baseLength =
                   right - left < bottom - top ? right - left : bottom - top;
+                const isShowGuide =
+                  showGuideText && index === details.length - 1;
                 return (
-                  <TouchableOpacity
-                    onPress={async () => {
-                      showDetailModal(detail.data, left, top, right, bottom);
-                    }}
+                  <View
                     key={index}
-                    style={[
-                      styles.areaContainer,
-                      {
-                        left: left,
-                        top: top,
+                    style={{
+                      position: 'absolute',
+                      left: left,
+                      top: top,
+                      width: right - left,
+                      alignItems: 'center',
+                    }}>
+                    <TouchableOpacity
+                      onPress={async () => {
+                        showDetailModal(detail.data, left, top, right, bottom);
+                        setShowGuideText(false);
+                      }}
+                      style={{
                         width: right - left,
                         height: bottom - top,
-                      },
-                    ]}>
-                    <View
-                      style={[
-                        styles.dotContainer,
-                        {
-                          width: baseLength,
-                          height: baseLength,
-                          borderRadius: baseLength / 2,
-                        },
-                      ]}>
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                      }}>
                       <View
                         style={[
-                          styles.dot,
+                          styles.dotContainer,
                           {
-                            width: baseLength * 0.4,
-                            height: baseLength * 0.4,
+                            width: baseLength,
+                            height: baseLength,
                             borderRadius: baseLength / 2,
                           },
-                        ]}
-                      />
-                    </View>
-                    {/* <Text style={styles.guideText}>{t('clickToSeeDetail')}</Text> */}
-                  </TouchableOpacity>
+                        ]}>
+                        <View
+                          style={[
+                            styles.dot,
+                            {
+                              width: baseLength * 0.4,
+                              height: baseLength * 0.4,
+                              borderRadius: baseLength / 2,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </TouchableOpacity>
+
+                    {isShowGuide && (
+                      <>
+                        <View style={styles.arrow} />
+                        <Text style={styles.guideText}>
+                          {t('clickToSeeDetail')}
+                        </Text>
+                      </>
+                    )}
+                  </View>
                 );
               })}
           </ViewShot>
@@ -658,15 +677,24 @@ const styles = StyleSheet.create({
   guideText: {
     ...Typography.bodySmallRegular,
     color: AppColors.white,
-    position: 'absolute',
-    bottom: -80,
-    left: 0,
-    right: 0,
-    textAlign: 'left',
-    width: 200,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    padding: 10,
-    borderRadius: 10,
+    fontSize: 10,
+    width: 80,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)', // Đậm hơn để dễ đọc
+    paddingVertical: 4, // Thêm padding trên/dưới cho thoáng
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    textAlign: 'center', // Căn giữa text
+  },
+  arrow: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderBottomWidth: 6,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: 'rgba(0, 0, 0, 0.7)',
+    marginBottom: -1,
   },
 });
 

@@ -114,4 +114,5 @@ export default {
   no_data: 'कोई डेटा नहीं',
   acnes_info: 'मुँहासे की जानकारी',
   find_spa_to_get_recommendation: 'बेहतर सिफारिशें प्राप्त करने के लिए पास के स्पा का अन्वेषण करें',
+  clickToSeeDetail: 'विवरण देखें',
 };

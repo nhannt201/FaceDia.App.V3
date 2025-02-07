@@ -117,4 +117,5 @@ export default {
   no_data: '没有数据',
   acnes_info: '痘痘信息',
   find_spa_to_get_recommendation: '探索您附近的SPA，获取最适合的推荐',
+  clickToSeeDetail: '查看详情',
 };
