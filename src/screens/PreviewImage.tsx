@@ -30,6 +30,7 @@ import {
   RewardedInterstitialAd,
   TestIds,
 } from 'react-native-google-mobile-ads';
+import AppConfig from '../constants/appConfig';
 
 // Test ID (dùng ID thực khi deploy)
 const adUnitId = __DEV__
@@ -39,7 +40,8 @@ const adUnitId = __DEV__
 const rewardedInterstitialAd = RewardedInterstitialAd.createForAdRequest(
   adUnitId,
   {
-    requestNonPersonalizedAdsOnly: true, // Nếu muốn quảng cáo không cá nhân hóa
+    requestNonPersonalizedAdsOnly: true, 
+    keywords: AppConfig.adKeywords,
   },
 );
 

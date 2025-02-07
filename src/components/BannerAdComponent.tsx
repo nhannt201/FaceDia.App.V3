@@ -2,6 +2,7 @@ import React from 'react';
 import {View} from 'react-native';
 import {BannerAd, BannerAdSize, TestIds} from 'react-native-google-mobile-ads';
 import { responsive } from '../utils/responsive';
+import AppConfig from '../constants/appConfig';
 
 const adUnitId = __DEV__
   ? TestIds.BANNER
@@ -15,6 +16,7 @@ const BannerAdComponent = () => {
         size={BannerAdSize.BANNER}
         requestOptions={{
           requestNonPersonalizedAdsOnly: true,
+          keywords: AppConfig.adKeywords,
         }}
       />
     </View>
