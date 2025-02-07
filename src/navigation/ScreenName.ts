@@ -6,7 +6,7 @@ export const SCREENS = {
   // Main tabs
   MAIN_TAB: 'MainTab',
   HOME: 'Home',
-  FIND_SPA: 'FindSpa',
+  // FIND_SPA: 'FindSpa',
   ABOUT: 'About',
 
   CREATE_DIAGNOSIS: 'CreateDiagnosis',

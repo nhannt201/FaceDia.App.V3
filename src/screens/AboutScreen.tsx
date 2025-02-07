@@ -28,7 +28,7 @@ const AboutScreen = () => {
       </View>
       <ScrollView>
         <Image
-          source={AppImages.logo}
+          source={AppImages.about_app}
           style={styles.image}
         />
         <View style={styles.content}>

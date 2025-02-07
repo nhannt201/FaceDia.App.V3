@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Linking, ActivityIndicator } from 'react-native';
 import AppImages from '../assets/images';
 import { responsive } from '../utils/responsive';
@@ -8,6 +9,8 @@ import InAppReview from 'react-native-in-app-review';
 import AppColors from '../constants/colors';
 
 export const HeaderHome: React.FC = () => {
+      const { t } = useTranslation();
+
     const [loadingRate, setLoadingRate] = useState(false);
 
     const handleRateApp = async () => {
@@ -49,7 +52,7 @@ export const HeaderHome: React.FC = () => {
             <Image source={AppImages.logo} style={styles.avatar} />
             <View style={styles.titleContainer}>
                 <Text style={Typography.title2}>FaceDia</Text>
-                <Text style={Typography.bodySmall}>Acne Diagnostic Scan</Text>
+                <Text style={Typography.bodySmall}>{t('appTitle')}</Text>
             </View>
             <TouchableOpacity onPress={handleRateApp} disabled={loadingRate} style={styles.rateAppButton}>
                 {loadingRate ? <ActivityIndicator size="small" color={AppColors.primary} /> : <Image source={AppImages.rate_app} resizeMode="contain" style={styles.themeIcon} />}

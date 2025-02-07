@@ -15,8 +15,6 @@ const CustomTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => 
         switch (routeName) {
             case SCREENS.HOME:
                 return isFocused ? AppImages.tab_home_active : AppImages.tab_home_inactive;
-            case SCREENS.FIND_SPA:
-                return isFocused ? AppImages.tab_find_spa_active : AppImages.tab_find_spa;
             case SCREENS.ABOUT:
                 return isFocused ? AppImages.tab_info_active : AppImages.tab_info;
             default:
@@ -28,8 +26,6 @@ const CustomTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => 
         switch (routeName) {
             case SCREENS.HOME:
                 return t('home');
-            case SCREENS.FIND_SPA:
-                return t('find_spa');
             case SCREENS.ABOUT:
                 return t('about');
             default:
