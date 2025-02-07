@@ -61,7 +61,7 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -86,7 +86,7 @@ android {
         applicationId "vn.sun.studio.face.diagnose"
         minSdkVersion 24
         targetSdkVersion 34
-        versionCode 73
+        versionCode 74
         versionName "3.0.0"
 
         missingDimensionStrategy 'react-native-camera', 'mlkit' // <--- replace general with mlkit

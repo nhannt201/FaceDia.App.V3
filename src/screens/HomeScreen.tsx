@@ -1,20 +1,20 @@
-import React, { useEffect, useRef } from 'react';
-import { StyleSheet, View, BackHandler, ToastAndroid } from 'react-native';
-import { DiagnosisList } from '../components/DiagnosisList';
-import { HeaderHome } from '../components/HeaderHome';
-import { NewDiagnosisButton } from '../components/NewDiagnosisButton';
+import React, {useEffect, useRef} from 'react';
+import {StyleSheet, View, BackHandler, ToastAndroid} from 'react-native';
+import {DiagnosisList} from '../components/DiagnosisList';
+import {HeaderHome} from '../components/HeaderHome';
+import {NewDiagnosisButton} from '../components/NewDiagnosisButton';
 
-import { StackNavigationProp } from '@react-navigation/stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {StackNavigationProp} from '@react-navigation/stack';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import AppColors from '../constants/colors';
-import { useTranslation } from 'react-i18next';
+import {useTranslation} from 'react-i18next';
 
 interface HomeScreenProps {
   navigation: StackNavigationProp<any>;
 }
 
-const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
-  const { t } = useTranslation();
+const HomeScreen: React.FC<HomeScreenProps> = ({navigation}) => {
+  const {t} = useTranslation();
   const backPressCount = useRef(0);
 
   useEffect(() => {
@@ -34,8 +34,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     };
 
     const backHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      backAction
+      'hardwareBackPress',
+      backAction,
     );
 
     return () => backHandler.remove(); // Clean up the event listener
@@ -45,9 +45,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <HeaderHome />
       <View style={styles.body}>
-        <NewDiagnosisButton
-          navigation={navigation}
-        />
+        <NewDiagnosisButton navigation={navigation} />
         <DiagnosisList navigation={navigation} />
       </View>
     </SafeAreaView>
@@ -62,8 +60,7 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     backgroundColor: AppColors.white,
-
   },
 });
 
-export default HomeScreen; 
+export default HomeScreen;

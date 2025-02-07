@@ -38,6 +38,17 @@ import {responsive} from '../utils/responsive';
 import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
 import {MIN_AVG_PERCENT} from '../constants/displayConfig';
+import BannerAdComponent from '../components/BannerAdComponent';
+
+import MobileAds from 'react-native-google-mobile-ads';
+
+const initAdMob = async () => {
+  try {
+    await MobileAds().initialize();
+  } catch (error) {
+    console.error('Lỗi khi khởi tạo AdMob:', error);
+  }
+};
 
 interface ResultDiagnosisProps {
   route: {
@@ -86,6 +97,10 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
   const [selectedAcneData, setSelectedAcneData] = React.useState<any | null>(
     null,
   );
+
+  useEffect(() => {
+    initAdMob();
+  }, []);
 
   useEffect(() => {
     getAcneData();
@@ -383,6 +398,7 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
             />
           </TouchableOpacity>
         </View>
+
         <View style={styles.contentContainer}>
           {sortedAverage.length > 0 && (
             <View style={styles.switchContainer}>
@@ -422,6 +438,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
           <View style={styles.warningContainer}>
             <Text style={styles.warningText}>{t('warning')}</Text>
           </View>
+          <BannerAdComponent />
+
           {firstAcne && (
             <View style={styles.conclusionContainer}>
               <Text style={styles.resultTitle}>{t('conclusion')}</Text>

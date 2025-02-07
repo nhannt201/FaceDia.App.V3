@@ -1,260 +1,321 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, Alert } from 'react-native';
-import { responsive } from '../utils/responsive';
-import { useTranslation } from 'react-i18next';
-import { Typography } from '../constants/typography';
+import React, {useEffect, useState} from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  Alert,
+} from 'react-native';
+import {responsive} from '../utils/responsive';
+import {useTranslation} from 'react-i18next';
+import {Typography} from '../constants/typography';
 import AppColors from '../constants/colors';
 import Header from '../components/Header';
 import GuideScreen from '../components/GuildeModal';
 import LoadingModal from '../components/LoadingModal';
-import { useDispatch } from 'react-redux';
-import { AppDispatch } from '../store/store';
-import { performDiagnosis } from '../store/slices/diagnosisSlice';
-import { SCREENS } from '../navigation/ScreenName';
+import {useDispatch} from 'react-redux';
+import {AppDispatch} from '../store/store';
+import {performDiagnosis} from '../store/slices/diagnosisSlice';
+import {SCREENS} from '../navigation/ScreenName';
 import Button from '../components/Button';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { diagnosisStorage } from '../utils/diagnosisStorage';
+import {SafeAreaView} from 'react-native-safe-area-context';
+import {diagnosisStorage} from '../utils/diagnosisStorage';
 import NetInfo from '@react-native-community/netinfo';
-import FaceDetection, { FaceDetectionOptions } from '@react-native-ml-kit/face-detection';
+import FaceDetection, {
+  FaceDetectionOptions,
+} from '@react-native-ml-kit/face-detection';
+import {
+  RewardedAdEventType,
+  RewardedInterstitialAd,
+  TestIds,
+} from 'react-native-google-mobile-ads';
+
+// Test ID (dùng ID thực khi deploy)
+const adUnitId = __DEV__
+  ? TestIds.REWARDED_INTERSTITIAL
+  : 'ca-app-pub-9135456019257946/2905205830';
+
+const rewardedInterstitialAd = RewardedInterstitialAd.createForAdRequest(
+  adUnitId,
+  {
+    requestNonPersonalizedAdsOnly: true, // Nếu muốn quảng cáo không cá nhân hóa
+  },
+);
 
 const CUSTOM_OPTIONS: FaceDetectionOptions = {
-    landmarkMode: 'none',
-    minFaceSize: 0.6,
+  landmarkMode: 'none',
+  minFaceSize: 0.6,
 };
-
 
 type PreviewImageProps = {
-    route: {
-        params: {
-            image: string;
-        };
+  route: {
+    params: {
+      image: string;
     };
-    navigation: any;
+  };
+  navigation: any;
 };
 
-const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
-    const dispatch = useDispatch<AppDispatch>();
-    const { t } = useTranslation();
-    const { image } = route.params;
-    const [showGuide, setShowGuide] = React.useState(false);
-    const [isLoading, setIsLoading] = React.useState<boolean | null>(null);
-    const [messageError, setMessageError] = React.useState('');
-    const [isDone, setIsDone] = React.useState(false);
-    const abortControllerRef = React.useRef<AbortController | null>(null);
+const PreviewImage = ({navigation, route}: PreviewImageProps) => {
+  const dispatch = useDispatch<AppDispatch>();
+  const {t} = useTranslation();
+  const {image} = route.params;
+  const [showGuide, setShowGuide] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState<boolean | null>(null);
+  const [messageError, setMessageError] = React.useState('');
+  const [isDone, setIsDone] = React.useState(false);
+  const abortControllerRef = React.useRef<AbortController | null>(null);
 
+  const [adLoaded, setAdLoaded] = useState(false);
+  const [resultData, setResultData] = useState<any>(null);
 
-
-    React.useEffect(() => {
-        const detectFace = async () => {
-            const faces = await FaceDetection.detect(image, CUSTOM_OPTIONS);
-            if (faces.length > 1) {
-                setMessageError(t('multipleFacesDetected'));
-            }
-            if (faces.length === 0) {
-                setMessageError(t('noFaceDetected'));
-            }
-            if (faces.length === 1) {
-                const widthFace = faces[0].frame.width;
-                const widthImage = (await Image.getSize(image)).width;
-                if (widthFace < widthImage * 0.7) {
-                    setMessageError(t('faceTooSmall'));
-                }
-            }
-            setIsDone(true);
-        };
-        detectFace();
-    }, [image, t]);
-
-    const handleTryAgain = () => {
-        navigation.goBack(); // Quay lại màn chụp ảnh
-    };
-
-    const checkInternetAndNavigate = async () => {
-        const netInfo = await NetInfo.fetch();
-        if (netInfo.isConnected) {
-            return true;
-        } else {
-            return false;
-        }
-    };
-
-    const handleDiagnose = async () => {
-        const isConnected = await checkInternetAndNavigate();
-
-        if (!isConnected) {
-            setMessageError(t('pleaseCheckYourInternetConnection'));
-            setIsLoading(true); // Bắt đầu loading
-            setTimeout(() => {
-                setIsLoading(false); // Tắt loading sau 1 giây
-            }, 1000);
-            return;
-        }
-        if (messageError !== '') {
-            setIsLoading(true); // Bắt đầu loading
-            setTimeout(() => {
-                setIsLoading(false); // Tắt loading sau 1 giây
-            }, 1000);
-            setMessageError(messageError);
-            return;
-        }
-
-        setMessageError('');
-        setIsLoading(true);
-        abortControllerRef.current = new AbortController();
-
-        try {
-            const result = await dispatch(
-                performDiagnosis({
-                    imageFile: {
-                        uri: image,
-                        type: 'image/jpeg',
-                        name: 'image.jpg'
-                    },
-                    signal: abortControllerRef.current.signal
-                })
-            ).unwrap();
-            if (result.refId) {
-                if (result?.imageQuality?.isBright === true) {
-                    setMessageError(t('imageNotBright'));
-                    return;
-                }
-                if (result?.imageQuality?.isSharp === true) {
-                    setMessageError(t('imageNotSharp'));
-                    return;
-                }
-                // Lưu kết quả
-                await diagnosisStorage.save(result.refId, {
-                    timestamp: new Date().toISOString(),
-                    imageUri: image,
-                    result,
-                });
-
-                navigation.navigate(SCREENS.RESULT_DIAGNOSIS, { image, diagnosisResult: result });
-            } else {
-                setMessageError(result.toString() ?? t('diagnosisFailed'));
-
-            }
-        } catch (error: any) {
-            if (error === 'ERR_CANCELED') {
-                // Người dùng đã hủy, không cần hiển thị lỗi
-                return;
-            }
-            Alert.alert(
-                t('error'),
-                error.message || t('diagnosisFailed'),
-                [{ text: t('ok'), onPress: () => { } }]
-            );
-        } finally {
-            setIsLoading(false);
-            abortControllerRef.current = null;
-        }
-    };
-
-    const handleCancelDiagnosis = () => {
-        if (abortControllerRef.current) {
-            abortControllerRef.current.abort();
-            setIsLoading(false);
-        }
-    };
-
-    return (
-        <SafeAreaView style={styles.container}>
-            <View>
-                <Header
-                    onBack={() => navigation.goBack()}
-                    title={t('createNew')}
-                    rightIcon={
-                        <TouchableOpacity hitSlop={responsive.widthPixel(10)} onPress={() => setShowGuide(true)}>
-                            <Text style={styles.guideText}>{t('guide')}</Text>
-                        </TouchableOpacity>
-                    }
-                />
-                <View style={styles.imageContainer}>
-                    <Image source={{ uri: image }} style={styles.previewImage} resizeMode="cover" />
-                </View>
-
-                {isDone === true &&
-                    <Text style={styles.checkYourPhotoText}>
-                        {messageError !== '' ?
-                            ((messageError === 'ERR_BAD_RESPONSE' ||
-                                messageError === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED' ||
-                                messageError === 'AN_UNEXPECTED_ERROR_OCCURRED' ||
-                                messageError === 'ECONNABORTED'
-                            ) ? t(messageError) : messageError)
-                            : t('readyToDiagnose')}
-                    </Text>
-                }
-
-            </View>
-            <View style={styles.footer}>
-                <Button
-                    variant="secondary"
-                    title={t('tryAgain')}
-                    onPress={handleTryAgain}
-                />
-                <Button
-                    disabled={messageError === 'AN_UNEXPECTED_ERROR_OCCURRED' ? false : (messageError !== '' || isDone === false)}
-                    variant="primary"
-                    title={t('diagnose')}
-                    onPress={handleDiagnose}
-                    flex
-                />
-            </View>
-            <GuideScreen
-                visible={showGuide}
-                onClose={() => setShowGuide(false)}
-            />
-            <LoadingModal
-                visible={isLoading ?? false}
-                onCancel={handleCancelDiagnosis}
-            />
-        </SafeAreaView>
+  useEffect(() => {
+    // 1️⃣ Load quảng cáo
+    const unsubscribeLoaded = rewardedInterstitialAd.addAdEventListener(
+      RewardedAdEventType.LOADED,
+      () => {
+        //   console.log('✅ Quảng cáo đã tải xong');
+        setAdLoaded(true);
+      },
     );
+
+    const unsubscribeEarned = rewardedInterstitialAd.addAdEventListener(
+      RewardedAdEventType.EARNED_REWARD,
+      () => {
+        //   console.log('🎁 Người dùng nhận thưởng:');
+        navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
+          image,
+          diagnosisResult: resultData,
+        });
+      },
+    );
+
+    rewardedInterstitialAd.load();
+
+    return () => {
+      unsubscribeLoaded();
+      unsubscribeEarned();
+    };
+  }, [adLoaded, image, navigation, resultData]);
+
+  React.useEffect(() => {
+    const detectFace = async () => {
+      const faces = await FaceDetection.detect(image, CUSTOM_OPTIONS);
+      if (faces.length > 1) {
+        setMessageError(t('multipleFacesDetected'));
+      }
+      if (faces.length === 0) {
+        setMessageError(t('noFaceDetected'));
+      }
+      if (faces.length === 1) {
+        const widthFace = faces[0].frame.width;
+        const widthImage = (await Image.getSize(image)).width;
+        if (widthFace < widthImage * 0.7) {
+          setMessageError(t('faceTooSmall'));
+        }
+      }
+      setIsDone(true);
+    };
+    detectFace();
+  }, [image, t]);
+
+  const handleTryAgain = () => {
+    navigation.goBack(); // Quay lại màn chụp ảnh
+  };
+
+  const checkInternetAndNavigate = async () => {
+    const netInfo = await NetInfo.fetch();
+    if (netInfo.isConnected) {
+      return true;
+    } else {
+      return false;
+    }
+  };
+
+  const handleDiagnose = async () => {
+    const isConnected = await checkInternetAndNavigate();
+
+    if (!isConnected) {
+      setMessageError(t('pleaseCheckYourInternetConnection'));
+      setIsLoading(true); // Bắt đầu loading
+      setTimeout(() => {
+        setIsLoading(false); // Tắt loading sau 1 giây
+      }, 1000);
+      return;
+    }
+    if (messageError !== '') {
+      setIsLoading(true); // Bắt đầu loading
+      setTimeout(() => {
+        setIsLoading(false); // Tắt loading sau 1 giây
+      }, 1000);
+      setMessageError(messageError);
+      return;
+    }
+
+    setMessageError('');
+    setIsLoading(true);
+    abortControllerRef.current = new AbortController();
+
+    try {
+      const result = await dispatch(
+        performDiagnosis({
+          imageFile: {
+            uri: image,
+            type: 'image/jpeg',
+            name: 'image.jpg',
+          },
+          signal: abortControllerRef.current.signal,
+        }),
+      ).unwrap();
+      if (result.refId) {
+        if (result?.imageQuality?.isBright === true) {
+          setMessageError(t('imageNotBright'));
+          return;
+        }
+        if (result?.imageQuality?.isSharp === true) {
+          setMessageError(t('imageNotSharp'));
+          return;
+        }
+        // Lưu kết quả
+        await diagnosisStorage.save(result.refId, {
+          timestamp: new Date().toISOString(),
+          imageUri: image,
+          result,
+        });
+
+        setResultData(result);
+        rewardedInterstitialAd.show();
+
+      } else {
+        setMessageError(result.toString() ?? t('diagnosisFailed'));
+      }
+    } catch (error: any) {
+      if (error === 'ERR_CANCELED') {
+        // Người dùng đã hủy, không cần hiển thị lỗi
+        return;
+      }
+      Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
+        {text: t('ok'), onPress: () => {}},
+      ]);
+    } finally {
+      setIsLoading(false);
+      abortControllerRef.current = null;
+    }
+  };
+
+  const handleCancelDiagnosis = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View>
+        <Header
+          onBack={() => navigation.goBack()}
+          title={t('createNew')}
+          rightIcon={
+            <TouchableOpacity
+              hitSlop={responsive.widthPixel(10)}
+              onPress={() => setShowGuide(true)}>
+              <Text style={styles.guideText}>{t('guide')}</Text>
+            </TouchableOpacity>
+          }
+        />
+        <View style={styles.imageContainer}>
+          <Image
+            source={{uri: image}}
+            style={styles.previewImage}
+            resizeMode="cover"
+          />
+        </View>
+
+        {isDone === true && (
+          <Text style={styles.checkYourPhotoText}>
+            {messageError !== ''
+              ? messageError === 'ERR_BAD_RESPONSE' ||
+                messageError === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED' ||
+                messageError === 'AN_UNEXPECTED_ERROR_OCCURRED' ||
+                messageError === 'ECONNABORTED'
+                ? t(messageError)
+                : messageError
+              : t('readyToDiagnose')}
+          </Text>
+        )}
+      </View>
+      <View style={styles.footer}>
+        <Button
+          variant="secondary"
+          title={t('tryAgain')}
+          onPress={handleTryAgain}
+        />
+        <Button
+          disabled={
+            messageError === 'AN_UNEXPECTED_ERROR_OCCURRED'
+              ? false
+              : messageError !== '' || isDone === false
+          }
+          variant="primary"
+          title={t('diagnose')}
+          onPress={handleDiagnose}
+          flex
+        />
+      </View>
+      <GuideScreen visible={showGuide} onClose={() => setShowGuide(false)} />
+      <LoadingModal
+        visible={isLoading ?? false}
+        onCancel={handleCancelDiagnosis}
+      />
+    </SafeAreaView>
+  );
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: AppColors.white,
-        justifyContent: 'space-between',
-    },
-    header: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 16,
-        paddingTop: 44,
-    },
-    backButton: {
-        padding: 8,
-    },
-    icArrowLeft: {
-        width: responsive.widthPixel(24),
-        height: responsive.heightPixel(24),
-    },
-    imageContainer: {
-        marginBottom: responsive.heightPixel(16),
-    },
-    previewImage: {
-        width: '100%',
-        height: responsive.heightPixel(500),
-    },
-    guideText: {
-        ...Typography.bodyLargeMedium,
-        textAlign: 'right',
-        color: AppColors.primary,
-    },
-    footer: {
-        flexDirection: 'row',
-        padding: 16,
-        paddingBottom: 32,
-        gap: 12,
-    },
-    checkYourPhotoText: {
-        ...Typography.bodyLargeRegular,
-        color: AppColors.strong,
-        textAlign: 'center',
-    },
+  container: {
+    flex: 1,
+    backgroundColor: AppColors.white,
+    justifyContent: 'space-between',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    paddingTop: 44,
+  },
+  backButton: {
+    padding: 8,
+  },
+  icArrowLeft: {
+    width: responsive.widthPixel(24),
+    height: responsive.heightPixel(24),
+  },
+  imageContainer: {
+    marginBottom: responsive.heightPixel(16),
+  },
+  previewImage: {
+    width: '100%',
+    height: responsive.heightPixel(500),
+  },
+  guideText: {
+    ...Typography.bodyLargeMedium,
+    textAlign: 'right',
+    color: AppColors.primary,
+  },
+  footer: {
+    flexDirection: 'row',
+    padding: 16,
+    paddingBottom: 32,
+    gap: 12,
+  },
+  checkYourPhotoText: {
+    ...Typography.bodyLargeRegular,
+    color: AppColors.strong,
+    textAlign: 'center',
+  },
 });
 
 export default PreviewImage;
