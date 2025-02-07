@@ -1,28 +1,47 @@
 {
   "project_info": {
-    "project_number": "532725391101",
-    "project_id": "facedia-a60c0",
-    "storage_bucket": "facedia-a60c0.firebasestorage.app"
+    "project_number": "118491299319",
+    "project_id": "facedia-b25ad",
+    "storage_bucket": "facedia-b25ad.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:532725391101:android:2c8b5d4446098d28886894",
+        "mobilesdk_app_id": "1:118491299319:android:8a2d4f4aaea97648e282f2",
         "android_client_info": {
           "package_name": "vn.sun.studio.face.diagnose"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "118491299319-2hqqf9hehk7kra9uqng86qvts450gav1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "vn.sun.studio.face.diagnose",
+            "certificate_hash": "90f03c2dca52171100d40fc767494b2eac2a1c40"
+          }
+        },
+        {
+          "client_id": "118491299319-nem1n62ljp7sa51qg9l7h3kcut90jgqb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyDXzIP_TgLpZ_5pPsuQaXvpj-lGlpca15Y"
+          "current_key": "AIzaSyBQleg4JObPspxE-2qnT_cDygSYLBvogdk"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "118491299319-nem1n62ljp7sa51qg9l7h3kcut90jgqb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
-      }
+      },
+      "admob_app_id": "ca-app-pub-9135456019257946~8898040291"
     }
   ],
   "configuration_version": "1"

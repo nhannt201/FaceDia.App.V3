@@ -94,10 +94,10 @@ android {
     }
     signingConfigs {
         release {
-                storeFile file('my-upload-key.keystore')
-                storePassword '123!@#'
-                keyAlias 'my-key-alias'
-                keyPassword '123!@#'   
+                storeFile file('D:\\App (Key Android Public)\\facedia.jks')
+                storePassword '09112001'
+                keyAlias 'key0'
+                keyPassword '09112001'   
         }
     }
     buildTypes {
