@@ -56,7 +56,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
             if (faces.length === 1) {
                 const widthFace = faces[0].frame.width;
                 const widthImage = (await Image.getSize(image)).width;
-                if (widthFace < widthImage * 0.6) {
+                if (widthFace < widthImage * 0.7) {
                     setMessageError(t('faceTooSmall'));
                 }
             }
