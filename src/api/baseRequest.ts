@@ -19,7 +19,7 @@ class BaseRequest {
         Authorization: `Apikey ${API_KEY}`,
         'Content-Type': 'multipart/form-data',
       },
-      timeout: 30000, // timeout 30s cho mobile
+      timeout: 60000, // timeout 60s cho mobile
       maxContentLength: MAX_FILE_SIZE,
       maxBodyLength: MAX_FILE_SIZE,
     });
