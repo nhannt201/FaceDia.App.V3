@@ -6,7 +6,7 @@ import axios, {
 import {ApiError} from '../types/api.types';
 
 const BASE_URL = 'https://api-v3.trungnhan.name.vn';
-const API_KEY = 'devtest';
+const API_KEY = 'detectAcneRandomFace2001VNZ';
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB in bytes
 
 class BaseRequest {

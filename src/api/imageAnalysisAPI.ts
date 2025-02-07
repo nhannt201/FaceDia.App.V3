@@ -14,7 +14,7 @@ class ImageAnalysisAPI {
         name: imageFile.name,
       });
       const response = await baseRequest.post<ImageAnalysisResponse>(
-        '/devtest',
+        '/detectAcne',
         formData,
         {
           headers: {
