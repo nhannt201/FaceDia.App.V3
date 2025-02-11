@@ -83,7 +83,7 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
 
   const [resultData, setResultData] = useState<any>(null);
   // State theo dõi trạng thái load của từng ad
-  const [rewardAdLoaded, setRewardAdLoaded] = useState(false);
+  // const [rewardAdLoaded, setRewardAdLoaded] = useState(false);
   const [interstitialAdLoaded, setInterstitialAdLoaded] = useState(false);
 
   // Dùng useRef để theo dõi xem người dùng đã nhận thưởng từ Rewarded Ad hay chưa
@@ -95,7 +95,7 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
       RewardedAdEventType.LOADED,
       () => {
         console.log('Rewarded Ad loaded');
-        setRewardAdLoaded(true);
+        // setRewardAdLoaded(true);
         rewardEarnedRef.current = false; // Reset lại flag khi tải ad mới
       },
     );
@@ -120,9 +120,9 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
         console.log('Rewarded Ad closed');
         // Nếu chưa nhận thưởng (người dùng đóng sớm)
         if (!rewardEarnedRef.current) {
-          if (interstitialAdLoaded) {
+          try {
             interstitialAd.show();
-          } else {
+          } catch {
             navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
               image,
               diagnosisResult: resultData,
@@ -130,7 +130,6 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
           }
         }
         // Reset trạng thái và tải lại Rewarded Ad cho lần sử dụng sau
-        setRewardAdLoaded(false);
         rewardedInterstitialAd.load();
       },
     );
@@ -179,32 +178,20 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
   }, [image, navigation, resultData]);
 
   // Hàm xử lý hiển thị quảng cáo
-  const showAds = async () => {
-    // Ưu tiên hiển thị Rewarded Ad nếu đã load
-    if (rewardAdLoaded) {
+  const showAds = (resultParam: any) => {
+    try {
+      rewardedInterstitialAd.show();
+    } catch (error) {
+      console.log('Lỗi khi hiển thị Rewarded Ad:', error);
+      // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
       try {
-        await rewardedInterstitialAd.show();
-      } catch (error) {
-        console.log('Lỗi khi hiển thị Rewarded Ad:', error);
-        // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
-        if (interstitialAdLoaded) {
-          interstitialAd.show();
-        } else {
-          navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
-            image,
-            diagnosisResult: resultData,
-          });
-        }
+        interstitialAd.show();
+      } catch {
+        navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
+          image,
+          diagnosisResult: resultParam,
+        });
       }
-    } else if (interstitialAdLoaded) {
-      // Nếu Rewarded Ad chưa load nhưng Interstitial Ad đã load, hiển thị Interstitial Ad
-      interstitialAd.show();
-    } else {
-      // Nếu không có quảng cáo nào load, chuyển luôn sang màn hình kết quả
-      navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
-        image,
-        diagnosisResult: resultData,
-      });
     }
   };
 
@@ -295,7 +282,7 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
 
         setResultData(result);
 
-        showAds();
+        showAds(result);
       } else {
         setMessageError(result.toString() ?? t('diagnosisFailed'));
       }
