@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   View,
   Text,
@@ -26,6 +26,8 @@ import FaceDetection, {
   FaceDetectionOptions,
 } from '@react-native-ml-kit/face-detection';
 import {
+  AdEventType,
+  InterstitialAd,
   RewardedAdEventType,
   RewardedInterstitialAd,
   TestIds,
@@ -40,10 +42,20 @@ const adUnitId = __DEV__
 const rewardedInterstitialAd = RewardedInterstitialAd.createForAdRequest(
   adUnitId,
   {
-    requestNonPersonalizedAdsOnly: true, 
+    requestNonPersonalizedAdsOnly: true,
     keywords: AppConfig.adKeywords,
   },
 );
+
+// Khởi tạo Interstitial Ad để hiển thị khi đóng reward sớm
+const interstitialAdUnitId = __DEV__
+  ? TestIds.INTERSTITIAL
+  : 'ca-app-pub-9135456019257946/1810948144'; // Thay bằng ad unit id của bạn
+
+const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
+  requestNonPersonalizedAdsOnly: true,
+  keywords: AppConfig.adKeywords,
+});
 
 const CUSTOM_OPTIONS: FaceDetectionOptions = {
   landmarkMode: 'none',
@@ -69,23 +81,31 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
   const [isDone, setIsDone] = React.useState(false);
   const abortControllerRef = React.useRef<AbortController | null>(null);
 
-  const [adLoaded, setAdLoaded] = useState(false);
   const [resultData, setResultData] = useState<any>(null);
+  // State theo dõi trạng thái load của từng ad
+  const [rewardAdLoaded, setRewardAdLoaded] = useState(false);
+  const [interstitialAdLoaded, setInterstitialAdLoaded] = useState(false);
 
+  // Dùng useRef để theo dõi xem người dùng đã nhận thưởng từ Rewarded Ad hay chưa
+  const rewardEarnedRef = useRef(false);
+
+  // Cấu hình Rewarded Ad
   useEffect(() => {
-    // 1️⃣ Load quảng cáo
-    const unsubscribeLoaded = rewardedInterstitialAd.addAdEventListener(
+    const unsubscribeRewardedLoaded = rewardedInterstitialAd.addAdEventListener(
       RewardedAdEventType.LOADED,
       () => {
-        //   console.log('✅ Quảng cáo đã tải xong');
-        setAdLoaded(true);
+        console.log('Rewarded Ad loaded');
+        setRewardAdLoaded(true);
+        rewardEarnedRef.current = false; // Reset lại flag khi tải ad mới
       },
     );
 
-    const unsubscribeEarned = rewardedInterstitialAd.addAdEventListener(
+    const unsubscribeRewardedEarned = rewardedInterstitialAd.addAdEventListener(
       RewardedAdEventType.EARNED_REWARD,
       () => {
-        //   console.log('🎁 Người dùng nhận thưởng:');
+        console.log('User earned reward');
+        rewardEarnedRef.current = true;
+        // Nếu người dùng nhận thưởng, chuyển ngay sang kết quả
         navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
           image,
           diagnosisResult: resultData,
@@ -93,13 +113,100 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
       },
     );
 
+    // Sự kiện khi Rewarded Ad bị đóng
+    const unsubscribeRewardedClosed = rewardedInterstitialAd.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        console.log('Rewarded Ad closed');
+        // Nếu chưa nhận thưởng (người dùng đóng sớm)
+        if (!rewardEarnedRef.current) {
+          if (interstitialAdLoaded) {
+            interstitialAd.show();
+          } else {
+            navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
+              image,
+              diagnosisResult: resultData,
+            });
+          }
+        }
+        // Reset trạng thái và tải lại Rewarded Ad cho lần sử dụng sau
+        setRewardAdLoaded(false);
+        rewardedInterstitialAd.load();
+      },
+    );
+
+    // Tải Rewarded Ad lần đầu
     rewardedInterstitialAd.load();
 
     return () => {
-      unsubscribeLoaded();
-      unsubscribeEarned();
+      unsubscribeRewardedLoaded();
+      unsubscribeRewardedEarned();
+      unsubscribeRewardedClosed();
     };
-  }, [adLoaded, image, navigation, resultData]);
+  }, [image, navigation, resultData, interstitialAdLoaded]);
+
+  // Cấu hình Interstitial Ad
+  useEffect(() => {
+    const unsubscribeInterstitialLoaded = interstitialAd.addAdEventListener(
+      AdEventType.LOADED,
+      () => {
+        console.log('Interstitial Ad loaded');
+        setInterstitialAdLoaded(true);
+      },
+    );
+
+    const unsubscribeInterstitialClosed = interstitialAd.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        // Khi Interstitial Ad đóng, chuyển sang kết quả
+        navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
+          image,
+          diagnosisResult: resultData,
+        });
+        // Reset trạng thái và tải lại Interstitial Ad cho lần sử dụng sau
+        setInterstitialAdLoaded(false);
+        interstitialAd.load();
+      },
+    );
+
+    // Tải Interstitial Ad lần đầu
+    interstitialAd.load();
+
+    return () => {
+      unsubscribeInterstitialLoaded();
+      unsubscribeInterstitialClosed();
+    };
+  }, [image, navigation, resultData]);
+
+  // Hàm xử lý hiển thị quảng cáo
+  const showAds = async () => {
+    // Ưu tiên hiển thị Rewarded Ad nếu đã load
+    if (rewardAdLoaded) {
+      try {
+        await rewardedInterstitialAd.show();
+      } catch (error) {
+        console.log('Lỗi khi hiển thị Rewarded Ad:', error);
+        // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
+        if (interstitialAdLoaded) {
+          interstitialAd.show();
+        } else {
+          navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
+            image,
+            diagnosisResult: resultData,
+          });
+        }
+      }
+    } else if (interstitialAdLoaded) {
+      // Nếu Rewarded Ad chưa load nhưng Interstitial Ad đã load, hiển thị Interstitial Ad
+      interstitialAd.show();
+    } else {
+      // Nếu không có quảng cáo nào load, chuyển luôn sang màn hình kết quả
+      navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
+        image,
+        diagnosisResult: resultData,
+      });
+    }
+  };
 
   React.useEffect(() => {
     const detectFace = async () => {
@@ -187,8 +294,8 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
         });
 
         setResultData(result);
-        rewardedInterstitialAd.show();
 
+        showAds();
       } else {
         setMessageError(result.toString() ?? t('diagnosisFailed'));
       }
