@@ -49,7 +49,7 @@ export default {
   result: 'Kết quả',
   conclusion: 'Kết luận',
   imageShowMatch: 'Hình ảnh cho thấy làn da khớp với ',
-  maybeYouHave: ' các khuôn mẫu dạng có mụn. Khả năng cao bạn đang bị ',
+  maybeYouHave: ' các khuôn mặt đang có mụn. Khả năng cao bạn đang bị ',
   noAcne: 'Hình ảnh không cho thấy mụn',
   warning:
     'Lưu ý: Kết quả này chỉ là tham khảo, không thay thế cho chuyên gia y tế. Hãy đến phòng khám da liễu để đảm bảo chẩn đoán chính xác',
@@ -85,7 +85,7 @@ export default {
   no_diagnosis: 'Chưa có chẩn đoán',
   noFaceDetected: 'Không tìm thấy khuôn mặt trong ảnh',
   multipleFacesDetected: 'Có nhiều khuôn mặt trong ảnh',
-  faceTooSmall: 'Khuôn mặt quá nhỏ, vui lòng điều chỉnh khuôn mặt của bạn vào trong khung hình',
+  faceTooSmall: 'Khuôn mặt quá nhỏ, vui lòng đưa mặt lại gần camera hơn',
   imageNotBright: 'Ảnh không đủ sáng, vui lòng điều chỉnh ánh sáng',
   imageNotSharp: 'Ảnh không đủ rõ, vui lòng chụp lại',
   days: 'ngày',
@@ -118,4 +118,5 @@ export default {
   acnes_info: 'Thông tin các loại mụn',
   find_spa_to_get_recommendation: 'Khám phá các spa gần bạn để nhận được những đề xuất phù hợp nhất',
   clickToSeeDetail: 'Xem chi tiết',
+  inProgress: 'Đang xử lý...',
 };

@@ -82,7 +82,7 @@ export default {
   no_diagnosis: 'No diagnosis yet',
   noFaceDetected: 'No face detected in the image',
   multipleFacesDetected: 'Multiple faces detected in the image',
-  faceTooSmall: 'Face is too small, please adjust your face within the frame',
+  faceTooSmall: 'Face too small, please move closer to the camera',
   imageNotBright: 'Image is too dark, please adjust lighting',
   imageNotSharp: 'Image is not clear, please retake the photo',
   days: 'days',
@@ -115,4 +115,5 @@ export default {
   acnes_info: 'Acne Information',
   find_spa_to_get_recommendation: 'Discover nearby spas to get the best recommendations',
   clickToSeeDetail: 'View details',
+  inProgress: 'Processing...',
 };

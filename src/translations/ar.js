@@ -82,7 +82,7 @@ export default {
   no_diagnosis: 'لا يوجد تشخيص بعد',
   noFaceDetected: 'لم يتم العثور على وجه في الصورة',
   multipleFacesDetected: 'تم اكتشاف عدة وجوه في الصورة',
-  faceTooSmall: 'الوجه صغير جدًا، يرجى ضبطه داخل الإطار',
+  faceTooSmall: 'الوجه صغير جدًا، يرجى الاقتراب من الكاميرا',
   imageNotBright: 'الصورة غير مضاءة بشكل كافٍ، يرجى تعديل الإضاءة',
   imageNotSharp: 'الصورة غير واضحة، يرجى إعادة التقاطها',
   days: 'أيام',
@@ -115,4 +115,5 @@ export default {
   acnes_info: 'معلومات عن حب الشباب',
   find_spa_to_get_recommendation: 'اكتشف مراكز السبا القريبة منك للحصول على أفضل التوصيات',
   clickToSeeDetail: 'عرض التفاصيل',
+  inProgress: 'قيد المعالجة...',
 };

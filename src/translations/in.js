@@ -80,7 +80,7 @@ export default {
   no_diagnosis: 'Belum ada diagnosis',
   noFaceDetected: 'Tidak ditemukan wajah dalam gambar',
   multipleFacesDetected: 'Terdapat lebih dari satu wajah dalam gambar',
-  faceTooSmall: 'Wajah terlalu kecil, harap sesuaikan agar masuk ke dalam bingkai',
+  faceTooSmall: 'Wajah terlalu kecil, harap mendekat ke kamera',
   imageNotBright: 'Gambar kurang terang, harap atur pencahayaan',
   imageNotSharp: 'Gambar kurang jelas, harap ambil ulang',
   days: 'hari',
@@ -113,4 +113,5 @@ export default {
   acnes_info: 'Informasi Jenis Jerawat',
   find_spa_to_get_recommendation: 'Temukan spa terdekat untuk mendapatkan rekomendasi terbaik',
   clickToSeeDetail: 'Lihat detail',
+  inProgress: 'Sedang diproses...',
 };

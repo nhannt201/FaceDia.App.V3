@@ -59,7 +59,7 @@ const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
 
 const CUSTOM_OPTIONS: FaceDetectionOptions = {
   landmarkMode: 'none',
-  minFaceSize: 0.6,
+  minFaceSize: 0.75,
 };
 
 type PreviewImageProps = {
@@ -207,7 +207,7 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
       if (faces.length === 1) {
         const widthFace = faces[0].frame.width;
         const widthImage = (await Image.getSize(image)).width;
-        if (widthFace < widthImage * 0.7) {
+        if (widthFace < widthImage * 0.72) {
           setMessageError(t('faceTooSmall'));
         }
       }
@@ -329,7 +329,7 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
           />
         </View>
 
-        {isDone === true && (
+        {isDone ? (
           <Text style={styles.checkYourPhotoText}>
             {messageError !== ''
               ? messageError === 'ERR_BAD_RESPONSE' ||
@@ -340,6 +340,8 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
                 : messageError
               : t('readyToDiagnose')}
           </Text>
+        ) : (
+          <Text style={styles.checkYourPhotoText}>{t('inProgress')}</Text>
         )}
       </View>
       <View style={styles.footer}>

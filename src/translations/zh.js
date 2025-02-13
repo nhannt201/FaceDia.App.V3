@@ -85,7 +85,7 @@ export default {
   no_diagnosis: '没有诊断记录',
   noFaceDetected: '未检测到面部',
   multipleFacesDetected: '检测到多个人脸',
-  faceTooSmall: '面部太小，请将面部调整到框内',
+  faceTooSmall: '脸部太小，请靠近摄像头。',
   imageNotBright: '图片太暗，请调整光线',
   imageNotSharp: '图片不清晰，请重新拍摄',
   days: '天',
@@ -118,4 +118,5 @@ export default {
   acnes_info: '痘痘信息',
   find_spa_to_get_recommendation: '探索您附近的SPA，获取最适合的推荐',
   clickToSeeDetail: '查看详情',
+  inProgress: '处理中...',
 };

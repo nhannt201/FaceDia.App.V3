@@ -80,7 +80,7 @@ export default {
   no_diagnosis: 'មិនមានវិភាគទេ',
   noFaceDetected: 'មិនអាចរកឃើញមុខទេ',
   multipleFacesDetected: 'មានមុខច្រើននៅក្នុងរូបភាព',
-  faceTooSmall: 'មុខតូចពេក សូមកំណត់មុខរបស់អ្នកនៅក្នុងស៊ុម',
+  faceTooSmall: 'មុខតូចពេក សូមចូលមកជិតកាមេរ៉ាជាងនេះ។',
   imageNotBright: 'រូបភាពមិនភ្លឺ ត្រូវការកែសម្រួលពន្លឺ',
   imageNotSharp: 'រូបភាពមិនច្បាស់ សូមថតឡើងវិញ',
   days: 'ថ្ងៃ',
@@ -113,4 +113,5 @@ export default {
   acnes_info: 'ព័ត៌មានអំពីមុខឬជំងឺ',
   find_spa_to_get_recommendation: 'សូមស្វែងរកស្ប៉ាខាងក្រោមដើម្បីទទួលបានការផ្តល់អនុសាសន៍',
   clickToSeeDetail: 'ចុចដើម្បីមើលលម្អិត',
+  inProgress: 'កំពុងដំណើរការ...',
 };

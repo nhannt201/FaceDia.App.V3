@@ -15,7 +15,8 @@ import {Typography} from '../constants/typography';
 import {AcneData, AcneItemConfig} from '../types/api.types';
 import {responsive} from '../utils/responsive';
 import {useTranslation} from 'react-i18next';
-import remoteConfig from '@react-native-firebase/remote-config';
+import {getRemoteConfig, getValue} from '@react-native-firebase/remote-config';
+import {getApp} from '@react-native-firebase/app';
 import InfoModal, {InfoModalRef} from './InfoModal';
 import {MIN_DETAIL_PERCENT} from '../constants/displayConfig';
 
@@ -58,7 +59,8 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
   }, [onClose]);
 
   const getAcneData = async () => {
-    const acneData = remoteConfig().getValue('acne_data').asString();
+    const remoteConfig = getRemoteConfig(getApp());
+    const acneData = getValue(remoteConfig, 'acne_data').asString();
     const parsedData = JSON.parse(acneData);
     setAcneDataConfig(parsedData);
   };

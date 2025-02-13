@@ -82,7 +82,7 @@ export default {
   no_diagnosis: 'कोई निदान उपलब्ध नहीं',
   noFaceDetected: 'छवि में कोई चेहरा नहीं मिला',
   multipleFacesDetected: 'छवि में एक से अधिक चेहरे मिले',
-  faceTooSmall: 'चेहरा बहुत छोटा है, कृपया इसे फ्रेम के अंदर समायोजित करें',
+  faceTooSmall: 'चेहरा बहुत छोटा है, कृपया कैमरे के करीब आएं।',
   imageNotBright: 'छवि पर्याप्त उज्ज्वल नहीं है, कृपया प्रकाश समायोजित करें',
   imageNotSharp: 'छवि स्पष्ट नहीं है, कृपया पुनः चित्र लें',
   days: 'दिन',
@@ -115,4 +115,5 @@ export default {
   acnes_info: 'मुँहासे की जानकारी',
   find_spa_to_get_recommendation: 'बेहतर सिफारिशें प्राप्त करने के लिए पास के स्पा का अन्वेषण करें',
   clickToSeeDetail: 'विवरण देखें',
+  inProgress: 'परक्रिया में है...',
 };

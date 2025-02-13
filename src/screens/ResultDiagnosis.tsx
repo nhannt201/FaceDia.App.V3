@@ -1,5 +1,6 @@
-import firestore from '@react-native-firebase/firestore';
-import remoteConfig from '@react-native-firebase/remote-config';
+import {getFirestore, collection, doc} from '@react-native-firebase/firestore';
+import {getRemoteConfig, getValue} from '@react-native-firebase/remote-config';
+import {getApp} from '@react-native-firebase/app';
 import React, {useCallback, useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
 import {
@@ -39,16 +40,6 @@ import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
 import {MIN_AVG_PERCENT} from '../constants/displayConfig';
 import BannerAdComponent from '../components/BannerAdComponent';
-
-import MobileAds from 'react-native-google-mobile-ads';
-
-const initAdMob = async () => {
-  try {
-    await MobileAds().initialize();
-  } catch (error) {
-    console.error('Lỗi khi khởi tạo AdMob:', error);
-  }
-};
 
 interface ResultDiagnosisProps {
   route: {
@@ -99,16 +90,13 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
   );
 
   useEffect(() => {
-    initAdMob();
-  }, []);
-
-  useEffect(() => {
     getAcneData();
     setDetails(diagnosisResult.details);
   }, [diagnosisResult.details]);
 
   const getAcneData = async () => {
-    const acneData = remoteConfig().getValue('acne_data').asString();
+    const remoteConfig = getRemoteConfig(getApp());
+    const acneData = getValue(remoteConfig, 'acne_data').asString();
     const parsedData = JSON.parse(acneData);
     setAcneDataConfig(parsedData);
   };
@@ -135,10 +123,11 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
       text1: t('thankYouForRating'),
       position: 'bottom',
     });
-    const ratingRef = firestore().collection('ratings').doc(refId);
-    const doc = await ratingRef.get();
+    const firestore = getFirestore(getApp());
+    const ratingRef = doc(collection(firestore, 'ratings'), refId);
+    const currentDoc = await ratingRef.get();
 
-    if (!doc.exists) {
+    if (!currentDoc.exists) {
       // Nếu refId chưa tồn tại, thêm mới
       await ratingRef.set({
         correct: isCorrect,
