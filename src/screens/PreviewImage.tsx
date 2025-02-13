@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -7,20 +7,20 @@ import {
   Image,
   Alert,
 } from 'react-native';
-import {responsive} from '../utils/responsive';
-import {useTranslation} from 'react-i18next';
-import {Typography} from '../constants/typography';
+import { responsive } from '../utils/responsive';
+import { useTranslation } from 'react-i18next';
+import { Typography } from '../constants/typography';
 import AppColors from '../constants/colors';
 import Header from '../components/Header';
 import GuideScreen from '../components/GuildeModal';
 import LoadingModal from '../components/LoadingModal';
-import {useDispatch} from 'react-redux';
-import {AppDispatch} from '../store/store';
-import {performDiagnosis} from '../store/slices/diagnosisSlice';
-import {SCREENS} from '../navigation/ScreenName';
+import { useDispatch } from 'react-redux';
+import { AppDispatch } from '../store/store';
+import { performDiagnosis } from '../store/slices/diagnosisSlice';
+import { SCREENS } from '../navigation/ScreenName';
 import Button from '../components/Button';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {diagnosisStorage} from '../utils/diagnosisStorage';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { diagnosisStorage } from '../utils/diagnosisStorage';
 import NetInfo from '@react-native-community/netinfo';
 import FaceDetection, {
   FaceDetectionOptions,
@@ -71,10 +71,10 @@ type PreviewImageProps = {
   navigation: any;
 };
 
-const PreviewImage = ({navigation, route}: PreviewImageProps) => {
+const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const dispatch = useDispatch<AppDispatch>();
-  const {t} = useTranslation();
-  const {image} = route.params;
+  const { t } = useTranslation();
+  const { image } = route.params;
   const [showGuide, setShowGuide] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState<boolean | null>(null);
   const [messageError, setMessageError] = React.useState('');
@@ -292,7 +292,7 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
         return;
       }
       Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
-        {text: t('ok'), onPress: () => {}},
+        { text: t('ok'), onPress: () => {} },
       ]);
     } finally {
       setIsLoading(false);
@@ -316,14 +316,15 @@ const PreviewImage = ({navigation, route}: PreviewImageProps) => {
           rightIcon={
             <TouchableOpacity
               hitSlop={responsive.widthPixel(10)}
-              onPress={() => setShowGuide(true)}>
+              onPress={() => setShowGuide(true)}
+            >
               <Text style={styles.guideText}>{t('guide')}</Text>
             </TouchableOpacity>
           }
         />
         <View style={styles.imageContainer}>
           <Image
-            source={{uri: image}}
+            source={{ uri: image }}
             style={styles.previewImage}
             resizeMode="cover"
           />

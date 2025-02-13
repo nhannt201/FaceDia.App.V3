@@ -1,5 +1,12 @@
 import React from 'react';
-import { View, Text, Image, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  Image,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+} from 'react-native';
 import AppImages from '../assets/images';
 import { Typography } from '../constants/typography';
 import { responsive } from '../utils/responsive';
@@ -10,8 +17,6 @@ import DeviceInfo from 'react-native-device-info';
 import AppConfig from '../constants/appConfig';
 import Share from 'react-native-share';
 
-
-
 const AboutScreen = () => {
   const { t } = useTranslation();
   const version = DeviceInfo.getVersion();
@@ -20,35 +25,35 @@ const AboutScreen = () => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('aboutApp')}</Text>
-        <TouchableOpacity onPress={() => Share.open({
-          message: `${t('downloadApp')} ${AppConfig.playStoreUrl}`,
-        })}>
-          <Image resizeMode="contain" source={AppImages.ic_share_app} style={styles.ic_share_app} />
+        <TouchableOpacity
+          onPress={() =>
+            Share.open({
+              message: `${t('downloadApp')} ${AppConfig.playStoreUrl}`,
+            })
+          }
+        >
+          <Image
+            resizeMode="contain"
+            source={AppImages.ic_share_app}
+            style={styles.ic_share_app}
+          />
         </TouchableOpacity>
       </View>
       <ScrollView>
-        <Image
-          source={AppImages.about_app}
-          style={styles.image}
-        />
+        <Image source={AppImages.about_app} style={styles.image} />
         <View style={styles.content}>
-
           <Text style={styles.sectionTitle}>{t('introduce')}</Text>
-          <Text style={styles.sectionText}>
-            {t('aboutAppIntroduce')}
-          </Text>
+          <Text style={styles.sectionText}>{t('aboutAppIntroduce')}</Text>
 
           <Text style={styles.sectionTitle}>{t('privacy')}</Text>
-          <Text style={styles.sectionText}>
-            {t('aboutAppPrivacy')}
-          </Text>
-          <Text style={styles.sectionText}>
-            {t('aboutAppPrivacy_2')}
-          </Text>
+          <Text style={styles.sectionText}>{t('aboutAppPrivacy')}</Text>
+          <Text style={styles.sectionText}>{t('aboutAppPrivacy_2')}</Text>
 
           <View style={styles.versionContainer}>
             <Text style={styles.sectionTitle}>{t('appInfo')}</Text>
-            <Text style={styles.versionText}>{t('version')} {version}</Text>
+            <Text style={styles.versionText}>
+              {t('version')} {version}
+            </Text>
           </View>
         </View>
       </ScrollView>
@@ -70,7 +75,6 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...Typography.bodyLargeSemiBold,
-
   },
   sectionText: {
     ...Typography.bodyLargeRead,
@@ -79,7 +83,7 @@ const styles = StyleSheet.create({
   },
   versionText: {
     ...Typography.bodyLargeRead,
-    color: AppColors.subText
+    color: AppColors.subText,
   },
   version: {
     fontSize: 14,
@@ -110,4 +114,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default AboutScreen; 
+export default AboutScreen;

@@ -8,6 +8,7 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
+    "format": "npx prettier --write .",
     "build-apk": "cd android && ./gradlew clean && ./gradlew assembleRelease && cd ../",
     "build-aab": "cd android && ./gradlew clean && ./gradlew bundleRelease && cd ../"
   },

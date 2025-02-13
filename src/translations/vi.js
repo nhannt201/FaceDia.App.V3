@@ -71,14 +71,18 @@ export default {
   privacy: 'Bảo mật - Quyền riêng tư',
   appInfo: 'Thông tin ứng dụng',
   version: 'Phiên bản',
-  aboutAppIntroduce: 'FaceDia là ứng dụng giúp chẩn đoán, phân thích và nhận dạng các loại mụn có trên da mặt và đề xuất các giải pháp cho người dùng',
-  aboutAppPrivacy: 'Chúng tôi đặt quyền riêng tư của người dùng lên hàng đầu. Ảnh của bạn sẽ được mã hoá và gửi ảnh đến máy chủ để phân tích, các dữ liệu được giữ lại để cải thiện chất lượng sản phẩm.',
-  aboutAppPrivacy_2: 'Thông tin của bạn được bảo mật và chỉ dùng cho mục đích cải thiện dữ liệu chẩn đoán.',
+  aboutAppIntroduce:
+    'FaceDia là ứng dụng giúp chẩn đoán, phân thích và nhận dạng các loại mụn có trên da mặt và đề xuất các giải pháp cho người dùng',
+  aboutAppPrivacy:
+    'Chúng tôi đặt quyền riêng tư của người dùng lên hàng đầu. Ảnh của bạn sẽ được mã hoá và gửi ảnh đến máy chủ để phân tích, các dữ liệu được giữ lại để cải thiện chất lượng sản phẩm.',
+  aboutAppPrivacy_2:
+    'Thông tin của bạn được bảo mật và chỉ dùng cho mục đích cải thiện dữ liệu chẩn đoán.',
   reason: 'Nguyên nhân',
   resolve: 'Cách khắc phục',
   acneInfo: 'Thông tin các loại mụn',
   location_permission_title: 'Quyền truy cập vị trí',
-  location_permission_message: 'Ứng dụng cần quyền truy cập vị trí của bạn để tìm spa gần đây.',
+  location_permission_message:
+    'Ứng dụng cần quyền truy cập vị trí của bạn để tìm spa gần đây.',
   later: 'Để sau',
   your_location: 'Vị trí của bạn',
   find_spa_nearby: 'Tìm Spa Gần Đây',
@@ -97,7 +101,8 @@ export default {
   find_spa: 'Tìm Spa',
   about: 'Về ứng dụng',
   areYouSureToDelete: 'Bạn có chắc chắn muốn xoá chẩn đoán này không?',
-  areYouSureToDeleteMultiple: 'Bạn có chắc chắn muốn xoá các chẩn đoán này không?',
+  areYouSureToDeleteMultiple:
+    'Bạn có chắc chắn muốn xoá các chẩn đoán này không?',
   ERR_FR_MAX_BODY_LENGTH_EXCEEDED: 'Kích thước file không được vượt quá 20MB',
   ECONNABORTED: 'Kết nối bị ngắt, vui lòng thử lại',
   ERR_BAD_RESPONSE: 'Máy chủ đang bận, vui lòng thử lại sau',
@@ -109,14 +114,16 @@ export default {
   startDate: 'Ngày bắt đầu',
   endDate: 'Ngày kết thúc',
   close: 'Đóng',
-  systemIsDiagnosing: 'Hệ thống đang chẩn đoán hình ảnh của bạn. Vui lòng chờ trong giây lát',
+  systemIsDiagnosing:
+    'Hệ thống đang chẩn đoán hình ảnh của bạn. Vui lòng chờ trong giây lát',
   diagnosing: 'Đang chẩn đoán',
   right: 'Đúng',
   wrong: 'Không đúng',
   send_review: 'Gửi đánh giá',
   no_data: 'Không có dữ liệu',
   acnes_info: 'Thông tin các loại mụn',
-  find_spa_to_get_recommendation: 'Khám phá các spa gần bạn để nhận được những đề xuất phù hợp nhất',
+  find_spa_to_get_recommendation:
+    'Khám phá các spa gần bạn để nhận được những đề xuất phù hợp nhất',
   clickToSeeDetail: 'Xem chi tiết',
   inProgress: 'Đang xử lý...',
 };

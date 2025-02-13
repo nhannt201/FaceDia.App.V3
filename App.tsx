@@ -14,7 +14,11 @@ import { store } from './src/store/store';
 import AppNavigator from './src/navigation/AppNavigator';
 import { navigationRef } from './src/navigation/NavigationService';
 import './src/translations/i18n';
-import { getRemoteConfig, fetchAndActivate, setConfigSettings } from '@react-native-firebase/remote-config';
+import {
+  getRemoteConfig,
+  fetchAndActivate,
+  setConfigSettings,
+} from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
 
 const App: React.FC = () => {

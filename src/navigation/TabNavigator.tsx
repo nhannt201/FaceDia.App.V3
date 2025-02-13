@@ -11,55 +11,54 @@ import { SCREENS } from './ScreenName';
 
 const Tab = createBottomTabNavigator();
 
-
 const TAB_SCREENS = [
-    {
-        name: SCREENS.HOME,
-        component: HomeScreen,
-    },
-    {
-        name: SCREENS.ABOUT,
-        component: AboutScreen,
-    },
+  {
+    name: SCREENS.HOME,
+    component: HomeScreen,
+  },
+  {
+    name: SCREENS.ABOUT,
+    component: AboutScreen,
+  },
 ];
 
 const TabNavigator = () => (
-    <Tab.Navigator
-        tabBar={(props) => <CustomTabBar {...props} />}
-        screenOptions={{
-            headerShown: false,
-            tabBarActiveTintColor: AppColors.primary,
-            tabBarInactiveTintColor: AppColors.subText,
-            tabBarStyle: styles.tabBar,
-            tabBarLabelStyle: {
-                fontSize: responsive.fontSize(11),
-                fontFamily: FONTS.regular,
-            },
-            tabBarItemStyle: {
-                borderRadius: 0,
-                paddingVertical: 5,
-            },
-        }}
-    >
-        {TAB_SCREENS.map(screen => (
-            <Tab.Screen
-                key={screen.name}
-                name={screen.name}
-                component={screen.component}
-            />
-        ))}
-    </Tab.Navigator>
+  <Tab.Navigator
+    tabBar={props => <CustomTabBar {...props} />}
+    screenOptions={{
+      headerShown: false,
+      tabBarActiveTintColor: AppColors.primary,
+      tabBarInactiveTintColor: AppColors.subText,
+      tabBarStyle: styles.tabBar,
+      tabBarLabelStyle: {
+        fontSize: responsive.fontSize(11),
+        fontFamily: FONTS.regular,
+      },
+      tabBarItemStyle: {
+        borderRadius: 0,
+        paddingVertical: 5,
+      },
+    }}
+  >
+    {TAB_SCREENS.map(screen => (
+      <Tab.Screen
+        key={screen.name}
+        name={screen.name}
+        component={screen.component}
+      />
+    ))}
+  </Tab.Navigator>
 );
 
 const styles = StyleSheet.create({
-    tabBar: {
-        paddingBottom: 5,
-        height: responsive.heightPixel(64),
-    },
-    tabIcon: {
-        width: responsive.widthPixel(24),
-        height: responsive.widthPixel(24),
-    },
+  tabBar: {
+    paddingBottom: 5,
+    height: responsive.heightPixel(64),
+  },
+  tabIcon: {
+    width: responsive.widthPixel(24),
+    height: responsive.widthPixel(24),
+  },
 });
 
-export default TabNavigator; 
+export default TabNavigator;

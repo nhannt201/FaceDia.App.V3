@@ -1,5 +1,5 @@
-import {TextStyle} from 'react-native';
-import {responsive} from '../utils/responsive';
+import { TextStyle } from 'react-native';
+import { responsive } from '../utils/responsive';
 import AppColors from './colors';
 
 export const FONTS = {

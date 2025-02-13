@@ -17,7 +17,8 @@ export default {
   createNewDiagnosis: 'Buat diagnosis baru',
   acneAreas: 'Area jerawat',
   permissionToUseCamera: 'Izinkan penggunaan kamera',
-  weNeedYourPermissionToUseYourCamera: 'Kami memerlukan izin Anda untuk menggunakan kamera',
+  weNeedYourPermissionToUseYourCamera:
+    'Kami memerlukan izin Anda untuk menggunakan kamera',
   ok: 'OK',
   cancel: 'Batal',
   guide: 'Panduan',
@@ -29,12 +30,16 @@ export default {
   face: 'Wajah',
   lighting: 'Pencahayaan',
   cleanEnvironment: 'Pastikan lingkungan cukup terang agar gambar tidak buram',
-  useQualityDevice: 'Gunakan ponsel atau kamera berkualitas untuk gambar yang lebih jelas',
+  useQualityDevice:
+    'Gunakan ponsel atau kamera berkualitas untuk gambar yang lebih jelas',
   verticalPosition: 'Pegang perangkat dalam posisi tegak',
-  faceInFrame: 'Ambil gambar dari jarak yang cukup agar wajah berada dalam bingkai',
+  faceInFrame:
+    'Ambil gambar dari jarak yang cukup agar wajah berada dalam bingkai',
   ensureFaceInFrame: 'Pastikan wajah berada di tengah bingkai',
-  avoidObstacles: 'Hindari menutupi wajah dengan rambut, kacamata, atau benda lain',
-  avoidStrongLight: 'Hindari cahaya kuat langsung agar tidak ada bayangan gelap',
+  avoidObstacles:
+    'Hindari menutupi wajah dengan rambut, kacamata, atau benda lain',
+  avoidStrongLight:
+    'Hindari cahaya kuat langsung agar tidak ada bayangan gelap',
   preferNaturalLight: 'Gunakan cahaya alami jika memungkinkan',
   createNew: 'Buat Baru',
   resultDiagnosis: 'Hasil Diagnosis',
@@ -48,10 +53,12 @@ export default {
   imageShowMatch: 'Gambar menunjukkan kulit yang cocok dengan ',
   maybeYouHave: ' pola jerawat. Kemungkinan besar Anda mengalami ',
   noAcne: 'Gambar tidak menunjukkan adanya jerawat',
-  warning: 'Catatan: Hasil ini hanya sebagai referensi dan tidak menggantikan ahli medis. Silakan kunjungi dokter kulit untuk diagnosis yang lebih akurat.',
+  warning:
+    'Catatan: Hasil ini hanya sebagai referensi dan tidak menggantikan ahli medis. Silakan kunjungi dokter kulit untuk diagnosis yang lebih akurat.',
   possibleYouHave: 'Kemungkinan besar Anda mengalami ',
   and: ' dan ',
-  diagnosisFailed: 'Server sedang sibuk atau dalam perawatan, silakan coba lagi nanti.',
+  diagnosisFailed:
+    'Server sedang sibuk atau dalam perawatan, silakan coba lagi nanti.',
   error: 'Kesalahan',
   fileSizeExceeded: 'Ukuran file tidak boleh lebih dari 20MB',
   thankYouForRating: 'Terima kasih atas penilaian Anda',
@@ -66,14 +73,18 @@ export default {
   privacy: 'Privasi & Keamanan',
   appInfo: 'Informasi Aplikasi',
   version: 'Versi',
-  aboutAppIntroduce: 'FaceDia adalah aplikasi yang membantu menganalisis, mengenali jenis jerawat di wajah, dan memberikan rekomendasi solusi bagi pengguna.',
-  aboutAppPrivacy: 'Kami mengutamakan privasi pengguna. Foto Anda akan dienkripsi dan dikirim ke server untuk dianalisis. Data akan disimpan untuk meningkatkan kualitas produk.',
-  aboutAppPrivacy_2: 'Informasi Anda aman dan hanya digunakan untuk meningkatkan akurasi diagnosis.',
+  aboutAppIntroduce:
+    'FaceDia adalah aplikasi yang membantu menganalisis, mengenali jenis jerawat di wajah, dan memberikan rekomendasi solusi bagi pengguna.',
+  aboutAppPrivacy:
+    'Kami mengutamakan privasi pengguna. Foto Anda akan dienkripsi dan dikirim ke server untuk dianalisis. Data akan disimpan untuk meningkatkan kualitas produk.',
+  aboutAppPrivacy_2:
+    'Informasi Anda aman dan hanya digunakan untuk meningkatkan akurasi diagnosis.',
   reason: 'Penyebab',
   resolve: 'Cara Mengatasi',
   acneInfo: 'Informasi Jenis Jerawat',
   location_permission_title: 'Izin Lokasi',
-  location_permission_message: 'Aplikasi ini memerlukan izin lokasi Anda untuk mencari spa terdekat.',
+  location_permission_message:
+    'Aplikasi ini memerlukan izin lokasi Anda untuk mencari spa terdekat.',
   later: 'Nanti',
   your_location: 'Lokasi Anda',
   find_spa_nearby: 'Temukan Spa Terdekat',
@@ -92,26 +103,30 @@ export default {
   find_spa: 'Cari Spa',
   about: 'Tentang Aplikasi',
   areYouSureToDelete: 'Apakah Anda yakin ingin menghapus diagnosis ini?',
-  areYouSureToDeleteMultiple: 'Apakah Anda yakin ingin menghapus diagnosis ini?',
+  areYouSureToDeleteMultiple:
+    'Apakah Anda yakin ingin menghapus diagnosis ini?',
   ERR_FR_MAX_BODY_LENGTH_EXCEEDED: 'Ukuran file tidak boleh lebih dari 20MB',
   ECONNABORTED: 'Koneksi terputus, silakan coba lagi',
   ERR_BAD_RESPONSE: 'Server sedang sibuk, silakan coba lagi nanti',
   AN_UNEXPECTED_ERROR_OCCURRED: 'Server sedang sibuk, silakan coba lagi nanti',
   backToExit: 'Tekan lagi untuk keluar dari aplikasi',
   readyToDiagnose: 'Siap untuk diagnosis',
-  startDateGreaterThanEndDate: 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.',
+  startDateGreaterThanEndDate:
+    'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.',
   selectDateRange: 'Pilih rentang tanggal',
   startDate: 'Tanggal Mulai',
   endDate: 'Tanggal Selesai',
   close: 'Tutup',
-  systemIsDiagnosing: 'Sistem sedang menganalisis gambar Anda. Harap tunggu sebentar.',
+  systemIsDiagnosing:
+    'Sistem sedang menganalisis gambar Anda. Harap tunggu sebentar.',
   diagnosing: 'Sedang menganalisis',
   right: 'Benar',
   wrong: 'Salah',
   send_review: 'Kirim Ulasan',
   no_data: 'Tidak ada data',
   acnes_info: 'Informasi Jenis Jerawat',
-  find_spa_to_get_recommendation: 'Temukan spa terdekat untuk mendapatkan rekomendasi terbaik',
+  find_spa_to_get_recommendation:
+    'Temukan spa terdekat untuk mendapatkan rekomendasi terbaik',
   clickToSeeDetail: 'Lihat detail',
   inProgress: 'Sedang diproses...',
 };

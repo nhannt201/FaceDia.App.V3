@@ -3,7 +3,7 @@ import axios, {
   AxiosError,
   InternalAxiosRequestConfig,
 } from 'axios';
-import {ApiError} from '../types/api.types';
+import { ApiError } from '../types/api.types';
 
 const BASE_URL = 'https://api-v3.trungnhan.name.vn';
 const API_KEY = 'detectAcneRandomFace2001VNZ';
@@ -70,7 +70,7 @@ class BaseRequest {
         if (error.code === 'ERR_BAD_RESPONSE') {
           return Promise.reject({
             status: 500,
-            message:  'ERR_BAD_RESPONSE',
+            message: 'ERR_BAD_RESPONSE',
           });
         }
         if (error.code === 'ERR_CANCELED') {

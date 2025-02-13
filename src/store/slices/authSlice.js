@@ -1,7 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import authAPI from '../../api/authAPI';
 
-
 export const login = createAsyncThunk(
   'auth/login',
   async (credentials, { rejectWithValue }) => {
@@ -11,7 +10,7 @@ export const login = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Login failed');
     }
-  }
+  },
 );
 
 const authSlice = createSlice({
@@ -20,16 +19,16 @@ const authSlice = createSlice({
     user: null,
     error: null,
     loading: false,
-    isAuthenticated: false
+    isAuthenticated: false,
   },
   reducers: {
-    clearError: (state) => {
+    clearError: state => {
       state.error = null;
-    }
+    },
   },
-  extraReducers: (builder) => {
+  extraReducers: builder => {
     builder
-      .addCase(login.pending, (state) => {
+      .addCase(login.pending, state => {
         state.loading = true;
         state.error = null;
       })
@@ -44,8 +43,8 @@ const authSlice = createSlice({
         state.error = action.payload;
         state.isAuthenticated = false;
       });
-  }
+  },
 });
 
 export const { clearError } = authSlice.actions;
-export default authSlice.reducer; 
+export default authSlice.reducer;

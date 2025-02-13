@@ -1,18 +1,21 @@
 const authAPI = {
-  login: async (credentials) => {
+  login: async credentials => {
     // Giả lập delay của API call
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     // Kiểm tra credentials đơn giản
-    if (credentials.email === "test@gmail.com" && credentials.password === "123456") {
+    if (
+      credentials.email === 'test@gmail.com' &&
+      credentials.password === '123456'
+    ) {
       return {
         data: {
           id: 1,
-          email: "test@gmail.com",
-          name: "Test User",
-          token: "fake-jwt-token-xyz123",
-          role: "user"
-        }
+          email: 'test@gmail.com',
+          name: 'Test User',
+          token: 'fake-jwt-token-xyz123',
+          role: 'user',
+        },
       };
     }
 
@@ -20,11 +23,11 @@ const authAPI = {
     throw {
       response: {
         data: {
-          message: "Invalid email or password"
-        }
-      }
+          message: 'Invalid email or password',
+        },
+      },
     };
-  }
+  },
 };
 
-export default authAPI; 
+export default authAPI;

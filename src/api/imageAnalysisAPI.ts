@@ -1,5 +1,5 @@
 import baseRequest from './baseRequest';
-import {ImageAnalysisResponse, ImageFile} from '../types/api.types';
+import { ImageAnalysisResponse, ImageFile } from '../types/api.types';
 
 class ImageAnalysisAPI {
   public async analyzeImage(

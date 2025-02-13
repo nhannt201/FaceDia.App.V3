@@ -1,6 +1,6 @@
-import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import imageAnalysisAPI from '../../api/imageAnalysisAPI';
-import {ImageAnalysisResponse, ImageFile} from '../../types/api.types';
+import { ImageAnalysisResponse, ImageFile } from '../../types/api.types';
 
 interface DiagnosisState {
   result: ImageAnalysisResponse | null;
@@ -17,8 +17,8 @@ const initialState: DiagnosisState = {
 export const performDiagnosis = createAsyncThunk(
   'diagnosis/perform',
   async (
-    {imageFile, signal}: {imageFile: ImageFile; signal: AbortSignal},
-    {rejectWithValue},
+    { imageFile, signal }: { imageFile: ImageFile; signal: AbortSignal },
+    { rejectWithValue },
   ) => {
     try {
       const response = await imageAnalysisAPI.analyzeImage(imageFile, signal);
@@ -59,5 +59,5 @@ const diagnosisSlice = createSlice({
   },
 });
 
-export const {clearDiagnosis} = diagnosisSlice.actions;
+export const { clearDiagnosis } = diagnosisSlice.actions;
 export default diagnosisSlice.reducer;

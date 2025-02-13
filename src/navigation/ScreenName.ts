@@ -14,5 +14,4 @@ export const SCREENS = {
   RESULT_DIAGNOSIS: 'ResultDiagnosis',
 } as const;
 
-
 export type ScreenNames = (typeof SCREENS)[keyof typeof SCREENS];

@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React, { useEffect } from 'react';
 import {
   BackHandler,
   Image,
@@ -11,14 +11,17 @@ import {
 } from 'react-native';
 import AppImages from '../assets/images';
 import AppColors from '../constants/colors';
-import {Typography} from '../constants/typography';
-import {AcneData, AcneItemConfig} from '../types/api.types';
-import {responsive} from '../utils/responsive';
-import {useTranslation} from 'react-i18next';
-import {getRemoteConfig, getValue} from '@react-native-firebase/remote-config';
-import {getApp} from '@react-native-firebase/app';
-import InfoModal, {InfoModalRef} from './InfoModal';
-import {MIN_DETAIL_PERCENT} from '../constants/displayConfig';
+import { Typography } from '../constants/typography';
+import { AcneData, AcneItemConfig } from '../types/api.types';
+import { responsive } from '../utils/responsive';
+import { useTranslation } from 'react-i18next';
+import {
+  getRemoteConfig,
+  getValue,
+} from '@react-native-firebase/remote-config';
+import { getApp } from '@react-native-firebase/app';
+import InfoModal, { InfoModalRef } from './InfoModal';
+import { MIN_DETAIL_PERCENT } from '../constants/displayConfig';
 
 interface DetailAreaModalProps {
   visible: boolean;
@@ -33,7 +36,7 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
   acneData,
   croppedImage,
 }) => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const [acneDataConfig, setAcneDataConfig] = React.useState<
     AcneItemConfig[] | null
   >(null);
@@ -108,15 +111,18 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
         visible={visible}
         transparent
         animationType="fade"
-        onRequestClose={onClose}>
+        onRequestClose={onClose}
+      >
         <TouchableOpacity
           style={styles.container}
           activeOpacity={1}
-          onPress={onClose}>
+          onPress={onClose}
+        >
           <TouchableOpacity
             style={styles.content}
             activeOpacity={1}
-            onPress={e => e.stopPropagation()}>
+            onPress={e => e.stopPropagation()}
+          >
             <View style={styles.header}>
               <View style={styles.headerLeft} />
               <TouchableOpacity onPress={onClose}>
@@ -126,7 +132,7 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
             <ScrollView style={styles.guideContainer}>
               {croppedImage ? (
                 <Image
-                  source={{uri: croppedImage}}
+                  source={{ uri: croppedImage }}
                   style={styles.croppedImage}
                 />
               ) : null}
@@ -143,7 +149,8 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
                           <TouchableOpacity
                             onPress={() => {
                               handleOpenModal(item.type);
-                            }}>
+                            }}
+                          >
                             <Image
                               source={AppImages.ic_info_circle}
                               style={styles.infoIcon}

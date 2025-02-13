@@ -8,7 +8,6 @@ import ind from './in.js';
 import km from './km.js';
 import zh from './zh.js';
 
-
 i18n.use(initReactI18next).init({
   resources: {
     en: {
@@ -40,8 +39,8 @@ i18n.use(initReactI18next).init({
   },
 });
 
-export const changeLanguage = (lng) => {
+export const changeLanguage = lng => {
   i18n.changeLanguage(lng);
 };
 
-export default i18n; 
+export default i18n;

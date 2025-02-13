@@ -8,7 +8,6 @@ import { Typography } from '../constants/typography';
 import { responsive } from '../utils/responsive';
 
 const FindSpaScreen = () => {
-
   const { t } = useTranslation();
   const openMap = () => {
     const url = 'https://www.google.com/maps/search/?api=1&query=spa';
@@ -18,19 +17,26 @@ const FindSpaScreen = () => {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.container}>
-        <Image source={AppImages.spa} style={styles.spaImage} resizeMode="contain" />
+        <Image
+          source={AppImages.spa}
+          style={styles.spaImage}
+          resizeMode="contain"
+        />
         <Text style={styles.text}>{t('find_spa_to_get_recommendation')}</Text>
 
         <Button title={t('find_spa_nearby')} onPress={openMap} />
       </View>
-
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container:
-    { padding: 20, flex: 1, justifyContent: 'center', alignItems: 'center' },
+  container: {
+    padding: 20,
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   spaImage: {
     width: responsive.widthPixel(120),
     height: responsive.widthPixel(120),
@@ -51,4 +57,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default FindSpaScreen; 
+export default FindSpaScreen;

@@ -17,13 +17,11 @@ export default {
   createNewDiagnosis: '创建新诊断',
   acneAreas: '痘痘区域',
   permissionToUseCamera: '允许使用摄像头',
-  weNeedYourPermissionToUseYourCamera:
-    '我们需要您的摄像头权限',
+  weNeedYourPermissionToUseYourCamera: '我们需要您的摄像头权限',
   ok: '确定',
   cancel: '取消',
   guide: '指南',
-  adjustYourFaceIntoTheFrame:
-    '调整您的面部进入框内',
+  adjustYourFaceIntoTheFrame: '调整您的面部进入框内',
   tryAgain: '重试',
   diagnose: '诊断',
   preparation: '准备',
@@ -31,8 +29,7 @@ export default {
   face: '面部',
   lighting: '光线',
   cleanEnvironment: '确保环境光线充足，照片不会模糊',
-  useQualityDevice:
-    '使用高质量的手机或相机拍摄清晰的照片',
+  useQualityDevice: '使用高质量的手机或相机拍摄清晰的照片',
   verticalPosition: '保持设备垂直',
   faceInFrame: '保持面部位于适当的距离内，确保在框内',
   ensureFaceInFrame: '确保面部位于框内',
@@ -64,15 +61,16 @@ export default {
   confirm: '确认',
   deleteDia: '删除诊断',
   noInternet: '没有互联网连接',
-  pleaseCheckYourInternetConnection:
-    '请检查您的网络连接',
+  pleaseCheckYourInternetConnection: '请检查您的网络连接',
   aboutApp: '关于应用',
   introduce: '介绍',
   privacy: '隐私 - 安全',
   appInfo: '应用信息',
   version: '版本',
-  aboutAppIntroduce: 'FaceDia是一个帮助诊断、分析和识别面部痘痘类型的应用，并为用户提供解决方案',
-  aboutAppPrivacy: '我们将用户隐私置于首位。您的照片将被加密并发送到服务器进行分析，数据将被保留用于提升产品质量。',
+  aboutAppIntroduce:
+    'FaceDia是一个帮助诊断、分析和识别面部痘痘类型的应用，并为用户提供解决方案',
+  aboutAppPrivacy:
+    '我们将用户隐私置于首位。您的照片将被加密并发送到服务器进行分析，数据将被保留用于提升产品质量。',
   aboutAppPrivacy_2: '您的信息将被保密，仅用于改进诊断数据。',
   reason: '原因',
   resolve: '解决方法',

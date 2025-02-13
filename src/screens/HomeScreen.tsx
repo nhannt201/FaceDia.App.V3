@@ -1,20 +1,20 @@
-import React, {useEffect, useRef} from 'react';
-import {StyleSheet, View, BackHandler, ToastAndroid} from 'react-native';
-import {DiagnosisList} from '../components/DiagnosisList';
-import {HeaderHome} from '../components/HeaderHome';
-import {NewDiagnosisButton} from '../components/NewDiagnosisButton';
+import React, { useEffect, useRef } from 'react';
+import { StyleSheet, View, BackHandler, ToastAndroid } from 'react-native';
+import { DiagnosisList } from '../components/DiagnosisList';
+import { HeaderHome } from '../components/HeaderHome';
+import { NewDiagnosisButton } from '../components/NewDiagnosisButton';
 
-import {StackNavigationProp} from '@react-navigation/stack';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import AppColors from '../constants/colors';
-import {useTranslation} from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
 interface HomeScreenProps {
   navigation: StackNavigationProp<any>;
 }
 
-const HomeScreen: React.FC<HomeScreenProps> = ({navigation}) => {
-  const {t} = useTranslation();
+const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
+  const { t } = useTranslation();
   const backPressCount = useRef(0);
 
   useEffect(() => {

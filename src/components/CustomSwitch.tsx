@@ -1,9 +1,9 @@
 import React from 'react';
-import { 
-  Animated, 
-  TouchableOpacity, 
-  StyleSheet, 
-  ViewStyle 
+import {
+  Animated,
+  TouchableOpacity,
+  StyleSheet,
+  ViewStyle,
 } from 'react-native';
 import AppColors from '../constants/colors';
 
@@ -24,11 +24,11 @@ const CustomSwitch: React.FC<CustomSwitchProps> = ({
   onValueChange,
   trackColor = {
     false: AppColors.stroke,
-    true: AppColors.primary
+    true: AppColors.primary,
   },
   thumbColor = AppColors.white,
   style,
-  disabled
+  disabled,
 }) => {
   const translateX = React.useRef(new Animated.Value(value ? 20 : 0)).current;
 
@@ -53,7 +53,7 @@ const CustomSwitch: React.FC<CustomSwitchProps> = ({
         {
           backgroundColor: value ? trackColor.true : trackColor.false,
         },
-        style
+        style,
       ]}
     >
       <Animated.View
@@ -91,4 +91,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default CustomSwitch; 
+export default CustomSwitch;

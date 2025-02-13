@@ -24,7 +24,7 @@ export const DiagnosisItem: React.FC<Props> = ({
   isSelected,
   onLongPress,
   onSelect,
-  onPress
+  onPress,
 }) => {
   const { t } = useTranslation();
 
@@ -44,14 +44,20 @@ export const DiagnosisItem: React.FC<Props> = ({
     >
       <View style={styles.itemLeft}>
         <View style={styles.thumbnailContainer}>
-          <Image source={{ uri: item.imageUri }} style={styles.thumbnail} resizeMode="contain" />
+          <Image
+            source={{ uri: item.imageUri }}
+            style={styles.thumbnail}
+            resizeMode="contain"
+          />
         </View>
         <View style={styles.itemInfoContainer}>
           <View style={styles.itemInfo}>
             <Text style={Typography.bodyLargeMedium}>{item.id ?? ''}</Text>
             <View style={styles.acneAreasContainer}>
               <AcneAreasIcon numberAreas={item.result.details.length} />
-              <Text style={Typography.bodySmall}>{item.result.details.length} {t('acneAreas')}</Text>
+              <Text style={Typography.bodySmall}>
+                {item.result.details.length} {t('acneAreas')}
+              </Text>
             </View>
           </View>
 
@@ -59,14 +65,21 @@ export const DiagnosisItem: React.FC<Props> = ({
             <Text style={[Typography.bodySmall, { color: AppColors.subText }]}>
               {formatTimestamp(item.timestamp)}
             </Text>
-            <Image source={AppImages.ic_arrow_right} style={styles.chevronIcon} resizeMode="contain" />
+            <Image
+              source={AppImages.ic_arrow_right}
+              style={styles.chevronIcon}
+              resizeMode="contain"
+            />
           </View>
         </View>
-
       </View>
       {isSelectionMode && (
         <Image
-          source={isSelected ? AppImages.radio_button_active : AppImages.radio_button_inactive}
+          source={
+            isSelected
+              ? AppImages.radio_button_active
+              : AppImages.radio_button_inactive
+          }
           style={styles.checkIcon}
         />
       )}
@@ -108,7 +121,6 @@ const styles = StyleSheet.create({
   },
   itemDate: {
     color: '#666',
-
   },
   acneAreasContainer: {
     flexDirection: 'row',
@@ -150,4 +162,4 @@ const styles = StyleSheet.create({
     marginLeft: responsive.widthPixel(6),
     marginTop: responsive.heightPixel(12),
   },
-}); 
+});

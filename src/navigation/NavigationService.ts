@@ -1,6 +1,6 @@
-import {createRef} from 'react';
-import {NavigationContainerRef} from '@react-navigation/native';
-import {ScreenNames} from './ScreenName';
+import { createRef } from 'react';
+import { NavigationContainerRef } from '@react-navigation/native';
+import { ScreenNames } from './ScreenName';
 
 export const navigationRef = createRef<NavigationContainerRef<any>>();
 

@@ -1,8 +1,15 @@
-import {getFirestore, collection, doc} from '@react-native-firebase/firestore';
-import {getRemoteConfig, getValue} from '@react-native-firebase/remote-config';
-import {getApp} from '@react-native-firebase/app';
-import React, {useCallback, useEffect, useRef} from 'react';
-import {useTranslation} from 'react-i18next';
+import {
+  getFirestore,
+  collection,
+  doc,
+} from '@react-native-firebase/firestore';
+import {
+  getRemoteConfig,
+  getValue,
+} from '@react-native-firebase/remote-config';
+import { getApp } from '@react-native-firebase/app';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   BackHandler,
   Image,
@@ -13,32 +20,32 @@ import {
   View,
 } from 'react-native';
 import ImageView from 'react-native-image-viewing';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
-import ViewShot, {captureRef} from 'react-native-view-shot';
+import ViewShot, { captureRef } from 'react-native-view-shot';
 import AppImages from '../assets/images';
-import {AcneAreasIcon} from '../components/AcneAreasIcon';
+import { AcneAreasIcon } from '../components/AcneAreasIcon';
 import Button from '../components/Button';
 import CustomSwitch from '../components/CustomSwitch';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import DetailAreaModal from '../components/DetailAreaModal';
 import Header from '../components/Header';
-import InfoModal, {InfoModalRef} from '../components/InfoModal';
+import InfoModal, { InfoModalRef } from '../components/InfoModal';
 import RateModal from '../components/RateModal';
 import AppColors from '../constants/colors';
-import {Typography} from '../constants/typography';
-import {useDeleteConfirm} from '../hooks/useDeleteConfirm';
-import {SCREENS} from '../navigation/ScreenName';
+import { Typography } from '../constants/typography';
+import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
+import { SCREENS } from '../navigation/ScreenName';
 import {
   AcneData,
   AcneItemConfig,
   ImageAnalysisResponse,
 } from '../types/api.types';
-import {diagnosisStorage} from '../utils/diagnosisStorage';
-import {responsive} from '../utils/responsive';
+import { diagnosisStorage } from '../utils/diagnosisStorage';
+import { responsive } from '../utils/responsive';
 import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
-import {MIN_AVG_PERCENT} from '../constants/displayConfig';
+import { MIN_AVG_PERCENT } from '../constants/displayConfig';
 import BannerAdComponent from '../components/BannerAdComponent';
 
 interface ResultDiagnosisProps {
@@ -51,10 +58,10 @@ interface ResultDiagnosisProps {
   navigation: any;
 }
 
-const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
-  const {t} = useTranslation();
+const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
+  const { t } = useTranslation();
   const viewRef = useRef<View>(null);
-  const {image, diagnosisResult} = route.params;
+  const { image, diagnosisResult } = route.params;
 
   const [sortedAverage, setSortedAverage] = React.useState<AcneData[]>([]);
   const [showDiagnosisArea, setShowDiagnosisArea] = React.useState(true);
@@ -66,7 +73,7 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
 
   const [showGuideText, setShowGuideText] = React.useState(true);
 
-  const {visible, show, hide, handleConfirm, message} = useDeleteConfirm();
+  const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
 
   const [isImageZoomVisible, setIsImageZoomVisible] = React.useState(false);
   const [acneDataConfig, setAcneDataConfig] = React.useState<
@@ -147,7 +154,7 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
   const backToMain = useCallback(() => {
     navigation.reset({
       index: 0,
-      routes: [{name: SCREENS.MAIN_TAB}],
+      routes: [{ name: SCREENS.MAIN_TAB }],
     });
   }, [navigation]);
 
@@ -279,7 +286,7 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
         width: adjustedWidth, // Chiều rộng đã điều chỉnh
         height: adjustedHeight, // Chiều cao đã điều chỉnh
       },
-      {width: viewWidth, height: viewHeight},
+      { width: viewWidth, height: viewHeight },
     );
 
     setCroppedImage(result);
@@ -295,7 +302,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
         rightIcon={
           <TouchableOpacity
             hitSlop={responsive.widthPixel(10)}
-            onPress={handleShare}>
+            onPress={handleShare}
+          >
             <Image
               source={AppImages.ic_share_app}
               resizeMode="contain"
@@ -308,7 +316,7 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
         <View style={styles.imageContainer}>
           <ViewShot ref={viewRef} style={styles.imageContainer}>
             <Image
-              source={{uri: image}}
+              source={{ uri: image }}
               resizeMode="cover"
               style={styles.image}
             />
@@ -331,7 +339,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
                       top: top,
                       width: right - left,
                       alignItems: 'center',
-                    }}>
+                    }}
+                  >
                     <TouchableOpacity
                       onPress={async () => {
                         showDetailModal(detail.data, left, top, right, bottom);
@@ -342,7 +351,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
                         height: bottom - top,
                         justifyContent: 'center',
                         alignItems: 'center',
-                      }}>
+                      }}
+                    >
                       <View
                         style={[
                           styles.dotContainer,
@@ -351,7 +361,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
                             height: baseLength,
                             borderRadius: baseLength / 2,
                           },
-                        ]}>
+                        ]}
+                      >
                         <View
                           style={[
                             styles.dot,
@@ -379,7 +390,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
           </ViewShot>
           <TouchableOpacity
             onPress={() => setIsImageZoomVisible(true)}
-            style={styles.zoomButtonContainer}>
+            style={styles.zoomButtonContainer}
+          >
             <Image
               source={AppImages.ic_zoom_image}
               resizeMode="contain"
@@ -395,7 +407,10 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
               <CustomSwitch
                 value={showDiagnosisArea}
                 onValueChange={setShowDiagnosisArea}
-                trackColor={{false: AppColors.stroke, true: AppColors.primary}}
+                trackColor={{
+                  false: AppColors.stroke,
+                  true: AppColors.primary,
+                }}
                 thumbColor={AppColors.white}
               />
             </View>
@@ -464,7 +479,8 @@ const ResultDiagnosis = ({route, navigation}: ResultDiagnosisProps) => {
                       <TouchableOpacity
                         onPress={() => {
                           handleOpenModal(item.type);
-                        }}>
+                        }}
+                      >
                         <Image
                           source={AppImages.ic_info_circle}
                           style={styles.infoIcon}

@@ -7,7 +7,6 @@ import { Typography } from '../constants/typography';
 import { responsive } from '../utils/responsive';
 import DateRangePickerModal from './DateRangePickerModal';
 
-
 type Props = {
   isSelectionMode: boolean;
   selectedCount: number;
@@ -21,7 +20,7 @@ export const HistoryHeader: React.FC<Props> = ({
   selectedCount,
   onCancel,
   onDateRangeSelect,
-  dateRange
+  dateRange,
 }) => {
   const { t } = useTranslation();
   const [modalVisible, setModalVisible] = useState(false);
@@ -42,22 +41,33 @@ export const HistoryHeader: React.FC<Props> = ({
   return (
     <View style={styles.historyHeader}>
       <Text style={[Typography.title2, { color: AppColors.strong }]}>
-        {isSelectionMode
-          ? `Đang chọn ${selectedCount}`
-          : t('history.title')
-        }
+        {isSelectionMode ? `Đang chọn ${selectedCount}` : t('history.title')}
       </Text>
       {isSelectionMode ? (
         <TouchableOpacity onPress={onCancel}>
-          <Text style={[Typography.bodyLargeMedium, { color: AppColors.primary }]}>
+          <Text
+            style={[Typography.bodyLargeMedium, { color: AppColors.primary }]}
+          >
             {t('cancel')}
           </Text>
         </TouchableOpacity>
       ) : (
         <>
-          <TouchableOpacity style={styles.periodContainer} onPress={() => setModalVisible(true)}>
-            <Text style={[Typography.bodyLargeMedium, { color: AppColors.strong }]}> {getDateRangeText()}</Text>
-            <Image resizeMode="contain" source={AppImages.arrow_down} style={styles.arrowDown} />
+          <TouchableOpacity
+            style={styles.periodContainer}
+            onPress={() => setModalVisible(true)}
+          >
+            <Text
+              style={[Typography.bodyLargeMedium, { color: AppColors.strong }]}
+            >
+              {' '}
+              {getDateRangeText()}
+            </Text>
+            <Image
+              resizeMode="contain"
+              source={AppImages.arrow_down}
+              style={styles.arrowDown}
+            />
           </TouchableOpacity>
           <DateRangePickerModal
             visible={modalVisible}
@@ -101,4 +111,4 @@ const styles = StyleSheet.create({
     width: responsive.widthPixel(10),
     height: responsive.widthPixel(10),
   },
-}); 
+});

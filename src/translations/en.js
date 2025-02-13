@@ -29,12 +29,14 @@ export default {
   capturePosition: 'Capture position',
   face: 'Face',
   lighting: 'Lighting',
-  cleanEnvironment: 'Ensure the surrounding environment is bright enough for clear photos',
+  cleanEnvironment:
+    'Ensure the surrounding environment is bright enough for clear photos',
   useQualityDevice: 'Use a high-quality phone or camera for sharp images',
   verticalPosition: 'Keep the device at a straight angle',
   faceInFrame: 'Capture at an appropriate distance so the face fits the frame',
   ensureFaceInFrame: 'Ensure the face is centered in the frame',
-  avoidObstacles: 'Avoid covering the face with hair, glasses, or other objects',
+  avoidObstacles:
+    'Avoid covering the face with hair, glasses, or other objects',
   avoidStrongLight: 'Avoid direct strong light to prevent harsh shadows',
   preferNaturalLight: 'Prefer natural light when possible',
   createNew: 'Create New',
@@ -53,7 +55,8 @@ export default {
     'Note: This result is for reference only and does not replace a medical professional. Please visit a dermatologist for an accurate diagnosis.',
   possibleYouHave: 'It is very likely that you have ',
   and: ' and ',
-  diagnosisFailed: 'The server is busy or under maintenance, please try again later.',
+  diagnosisFailed:
+    'The server is busy or under maintenance, please try again later.',
   error: 'Error',
   fileSizeExceeded: 'File size must not exceed 20MB',
   thankYouForRating: 'Thank you for rating',
@@ -68,14 +71,18 @@ export default {
   privacy: 'Privacy Policy',
   appInfo: 'App Information',
   version: 'Version',
-  aboutAppIntroduce: 'FaceDia is an application that diagnoses, analyzes, and identifies types of acne on the face and suggests solutions for users.',
-  aboutAppPrivacy: 'We prioritize user privacy. Your photos will be encrypted and sent to the server for analysis, and data will be retained to improve product quality.',
-  aboutAppPrivacy_2: 'Your information is secured and used only for improving diagnosis data.',
+  aboutAppIntroduce:
+    'FaceDia is an application that diagnoses, analyzes, and identifies types of acne on the face and suggests solutions for users.',
+  aboutAppPrivacy:
+    'We prioritize user privacy. Your photos will be encrypted and sent to the server for analysis, and data will be retained to improve product quality.',
+  aboutAppPrivacy_2:
+    'Your information is secured and used only for improving diagnosis data.',
   reason: 'Causes',
   resolve: 'Solutions',
   acneInfo: 'Acne Information',
   location_permission_title: 'Location Permission',
-  location_permission_message: 'The app needs access to your location to find nearby spas.',
+  location_permission_message:
+    'The app needs access to your location to find nearby spas.',
   later: 'Later',
   your_location: 'Your Location',
   find_spa_nearby: 'Find Nearby Spa',
@@ -94,7 +101,8 @@ export default {
   find_spa: 'Find Spa',
   about: 'About',
   areYouSureToDelete: 'Are you sure you want to delete this diagnosis?',
-  areYouSureToDeleteMultiple: 'Are you sure you want to delete these diagnoses?',
+  areYouSureToDeleteMultiple:
+    'Are you sure you want to delete these diagnoses?',
   ERR_FR_MAX_BODY_LENGTH_EXCEEDED: 'File size must not exceed 20MB',
   ECONNABORTED: 'Connection aborted, please try again',
   ERR_BAD_RESPONSE: 'The server is busy, please try again later',
@@ -106,14 +114,16 @@ export default {
   startDate: 'Start Date',
   endDate: 'End Date',
   close: 'Close',
-  systemIsDiagnosing: 'The system is diagnosing your image. Please wait a moment.',
+  systemIsDiagnosing:
+    'The system is diagnosing your image. Please wait a moment.',
   diagnosing: 'Diagnosing',
   right: 'Right',
   wrong: 'Wrong',
   send_review: 'Send Review',
   no_data: 'No Data',
   acnes_info: 'Acne Information',
-  find_spa_to_get_recommendation: 'Discover nearby spas to get the best recommendations',
+  find_spa_to_get_recommendation:
+    'Discover nearby spas to get the best recommendations',
   clickToSeeDetail: 'View details',
   inProgress: 'Processing...',
 };
