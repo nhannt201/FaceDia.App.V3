@@ -1,13 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Modal,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  ActivityIndicator,
-} from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import LottieView from 'lottie-react-native';
 import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
 import { responsive } from '../utils/responsive';
@@ -20,13 +14,14 @@ type LoadingModalProps = {
 const LoadingModal = ({ visible, onCancel }: LoadingModalProps) => {
   const { t } = useTranslation();
   return (
-    <Modal visible={visible} transparent>
+    <Modal visible={visible} transparent animationType="fade">
       <View style={styles.container}>
         <View style={styles.content}>
-          <ActivityIndicator
+          <LottieView
+            source={require('../assets/animations/loading.json')}
+            autoPlay
+            loop
             style={styles.lottie}
-            size={responsive.widthPixel(65)}
-            color={AppColors.primary}
           />
           <Text style={styles.loadingText}>{t('diagnosing')}...</Text>
           <Text style={styles.description}>{t('systemIsDiagnosing')}</Text>

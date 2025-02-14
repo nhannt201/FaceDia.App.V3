@@ -46,7 +46,6 @@ import { responsive } from '../utils/responsive';
 import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
 import { MIN_AVG_PERCENT } from '../constants/displayConfig';
-import BannerAdComponent from '../components/BannerAdComponent';
 
 interface ResultDiagnosisProps {
   route: {
@@ -214,14 +213,16 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     return 'Unknown';
   };
 
-  const handleOpenModal = async (acne: string) => {
-    try {
-      const newData: AcneItemConfig | undefined = acneDataConfig?.find(
-        (item: any) => item.acneType.toLowerCase() === acne.toLowerCase(),
-      );
+  const getAnceInfo = (acneType: string): AcneItemConfig | undefined => {
+    return acneDataConfig?.find(
+      (item: any) => item.acneType.toLowerCase() === acneType.toLowerCase(),
+    );
+  };
 
+  const handleOpenModal = async (acneType: string) => {
+    try {
       modalRef.current?.updateModalData(
-        newData ?? {
+        getAnceInfo(acneType) ?? {
           acneType: '',
           imageLink: '',
           data: {
@@ -442,7 +443,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
           <View style={styles.warningContainer}>
             <Text style={styles.warningText}>{t('warning')}</Text>
           </View>
-          <BannerAdComponent />
 
           {firstAcne && (
             <View style={styles.conclusionContainer}>
@@ -469,31 +469,37 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
           {sortedAverage.length > 0 && (
             <View style={styles.typeContainer}>
               <Text style={styles.typeTitle}>{t('acneInfo')}</Text>
-              {sortedAverage.map((item: any, index: any) => (
-                <View key={index} style={styles.typeRow}>
-                  <View style={styles.typeTextContainer}>
-                    <Text style={styles.conclusionText}>
-                      {getAcneName(item.type) || ''}
+              {sortedAverage.map((item: any, index: any) => {
+                const acneInfo = getAnceInfo(item.type);
+                if (acneInfo?.imageLink) {
+                  Image.prefetch(acneInfo.imageLink);
+                }
+                return (
+                  <View key={index} style={styles.typeRow}>
+                    <View style={styles.typeTextContainer}>
+                      <Text style={styles.conclusionText}>
+                        {getAcneName(item.type) || ''}
+                      </Text>
+                      {checkAcneExist(item.type) && (
+                        <TouchableOpacity
+                          onPress={() => {
+                            handleOpenModal(item.type);
+                          }}
+                        >
+                          <Image
+                            source={AppImages.ic_info_circle}
+                            style={styles.infoIcon}
+                            resizeMode="contain"
+                          />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                    <Text style={styles.percentText}>
+                      {(item.percent * 100).toFixed(1)}%
                     </Text>
-                    {checkAcneExist(item.type) && (
-                      <TouchableOpacity
-                        onPress={() => {
-                          handleOpenModal(item.type);
-                        }}
-                      >
-                        <Image
-                          source={AppImages.ic_info_circle}
-                          style={styles.infoIcon}
-                          resizeMode="contain"
-                        />
-                      </TouchableOpacity>
-                    )}
                   </View>
-                  <Text style={styles.percentText}>
-                    {(item.percent * 100).toFixed(1)}%
-                  </Text>
-                </View>
-              ))}
+                );
+              })}
             </View>
           )}
         </View>

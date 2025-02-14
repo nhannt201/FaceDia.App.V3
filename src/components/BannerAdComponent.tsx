@@ -13,24 +13,19 @@ const adUnitId = __DEV__
   : 'ca-app-pub-9135456019257946/1009589098';
 
 const BannerAdComponent = () => {
-  const [adLoaded, setAdLoaded] = useState(false);
-
   return (
     <View
       style={{
-        marginBottom: adLoaded ? responsive.heightPixel(24) : 0,
         alignItems: 'center',
       }}
     >
       <BannerAd
         unitId={adUnitId}
-        size={BannerAdSize.BANNER}
+        size={BannerAdSize.LARGE_BANNER}
         requestOptions={{
           requestNonPersonalizedAdsOnly: true,
           keywords: AppConfig.adKeywords,
         }}
-        onAdLoaded={() => setAdLoaded(true)}
-        onAdFailedToLoad={() => setAdLoaded(false)}
       />
     </View>
   );

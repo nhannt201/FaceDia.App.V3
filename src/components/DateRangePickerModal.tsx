@@ -45,7 +45,12 @@ const DateRangePickerModal: React.FC<DateRangePickerModalProps> = ({
   };
 
   return (
-    <Modal transparent={true} visible={visible} onRequestClose={onClose}>
+    <Modal
+      transparent={true}
+      visible={visible}
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <View
         style={{
           flex: 1,
