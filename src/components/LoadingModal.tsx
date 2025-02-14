@@ -9,9 +9,16 @@ import { responsive } from '../utils/responsive';
 type LoadingModalProps = {
   visible: boolean;
   onCancel?: () => void;
+  retryAttempt?: number; // Số lần thử hiện tại (>= 0)
+  maxRetry?: number;
 };
 
-const LoadingModal = ({ visible, onCancel }: LoadingModalProps) => {
+const LoadingModal = ({
+  visible,
+  onCancel,
+  retryAttempt = 0,
+  maxRetry = 5,
+}: LoadingModalProps) => {
   const { t } = useTranslation();
   return (
     <Modal visible={visible} transparent animationType="fade">
@@ -23,8 +30,14 @@ const LoadingModal = ({ visible, onCancel }: LoadingModalProps) => {
             loop
             style={styles.lottie}
           />
-          <Text style={styles.loadingText}>{t('diagnosing')}...</Text>
-          <Text style={styles.description}>{t('systemIsDiagnosing')}</Text>
+          <Text style={styles.loadingText}>
+            {retryAttempt > 0
+              ? `${t('retrying')} ${retryAttempt}/${maxRetry}`
+              : `${t('diagnosing')}...`}
+          </Text>
+          <Text style={styles.description}>
+            {retryAttempt > 0 ? t('waitMoment') : t('systemIsDiagnosing')}
+          </Text>
           {onCancel && (
             <TouchableOpacity onPress={onCancel}>
               <Text style={styles.cancelText}>{t('cancel')}</Text>

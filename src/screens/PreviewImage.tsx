@@ -80,10 +80,9 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const [messageError, setMessageError] = React.useState('');
   const [isDone, setIsDone] = React.useState(false);
   const abortControllerRef = React.useRef<AbortController | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
 
   const [resultData, setResultData] = useState<any>(null);
-  // State theo dõi trạng thái load của từng ad
-  // const [rewardAdLoaded, setRewardAdLoaded] = useState(false);
   const [interstitialAdLoaded, setInterstitialAdLoaded] = useState(false);
 
   // Dùng useRef để theo dõi xem người dùng đã nhận thưởng từ Rewarded Ad hay chưa
@@ -95,7 +94,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       RewardedAdEventType.LOADED,
       () => {
         console.log('Rewarded Ad loaded');
-        // setRewardAdLoaded(true);
         rewardEarnedRef.current = false; // Reset lại flag khi tải ad mới
       },
     );
@@ -222,11 +220,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
   const checkInternetAndNavigate = async () => {
     const netInfo = await NetInfo.fetch();
-    if (netInfo.isConnected) {
-      return true;
-    } else {
-      return false;
-    }
+    return netInfo.isConnected;
   };
 
   const handleDiagnose = async () => {
@@ -234,16 +228,16 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
     if (!isConnected) {
       setMessageError(t('pleaseCheckYourInternetConnection'));
-      setIsLoading(true); // Bắt đầu loading
+      setIsLoading(true);
       setTimeout(() => {
-        setIsLoading(false); // Tắt loading sau 1 giây
+        setIsLoading(false);
       }, 1000);
       return;
     }
     if (messageError !== '') {
-      setIsLoading(true); // Bắt đầu loading
+      setIsLoading(true);
       setTimeout(() => {
-        setIsLoading(false); // Tắt loading sau 1 giây
+        setIsLoading(false);
       }, 1000);
       setMessageError(messageError);
       return;
@@ -251,53 +245,75 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
     setMessageError('');
     setIsLoading(true);
+    setRetryAttempt(0);
     abortControllerRef.current = new AbortController();
 
-    try {
-      const result = await dispatch(
-        performDiagnosis({
-          imageFile: {
-            uri: image,
-            type: 'image/jpeg',
-            name: 'image.jpg',
-          },
-          signal: abortControllerRef.current.signal,
-        }),
-      ).unwrap();
-      if (result.refId) {
-        if (result?.imageQuality?.isBright === true) {
-          setMessageError(t('imageNotBright'));
+    let result: any;
+    const maxRetry = 5;
+    let attempt = 0;
+
+    while (attempt <= maxRetry) {
+      try {
+        result = await dispatch(
+          performDiagnosis({
+            imageFile: {
+              uri: image,
+              type: 'image/jpeg',
+              name: 'image.jpg',
+            },
+            signal: abortControllerRef.current.signal,
+          }),
+        ).unwrap();
+        // Nếu thành công, thoát vòng lặp
+        break;
+      } catch (error: any) {
+        if (error === 'ERR_CANCELED') {
+          setIsLoading(false);
           return;
         }
-        if (result?.imageQuality?.isSharp === true) {
-          setMessageError(t('imageNotSharp'));
+        attempt++;
+        setRetryAttempt(attempt);
+        if (attempt < maxRetry) {
+          // Chờ 1 giây trước khi thử lại
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        } else {
+          Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
+            { text: t('ok'), onPress: () => {} },
+          ]);
+          setIsLoading(false);
+          abortControllerRef.current = null;
           return;
         }
-        // Lưu kết quả
-        await diagnosisStorage.save(result.refId, {
-          timestamp: new Date().toISOString(),
-          imageUri: image,
-          result,
-        });
-
-        setResultData(result);
-
-        showAds(result);
-      } else {
-        setMessageError(result.toString() ?? t('diagnosisFailed'));
       }
-    } catch (error: any) {
-      if (error === 'ERR_CANCELED') {
-        // Người dùng đã hủy, không cần hiển thị lỗi
+    }
+
+    if (result && result.refId) {
+      if (result?.imageQuality?.isBright === true) {
+        setMessageError(t('imageNotBright'));
+        setIsLoading(false);
         return;
       }
-      Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
-        { text: t('ok'), onPress: () => {} },
-      ]);
-    } finally {
-      setIsLoading(false);
-      abortControllerRef.current = null;
+      if (result?.imageQuality?.isSharp === true) {
+        setMessageError(t('imageNotSharp'));
+        setIsLoading(false);
+        return;
+      }
+      // Lưu kết quả
+      await diagnosisStorage.save(result.refId, {
+        timestamp: new Date().toISOString(),
+        imageUri: image,
+        result,
+      });
+
+      setResultData(result);
+
+      showAds(result);
+    } else {
+      setMessageError(result?.toString() ?? t('diagnosisFailed'));
     }
+    setIsLoading(false);
+    abortControllerRef.current = null;
+    setRetryAttempt(0);
   };
 
   const handleCancelDiagnosis = () => {
@@ -367,6 +383,8 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       <LoadingModal
         visible={isLoading ?? false}
         onCancel={handleCancelDiagnosis}
+        retryAttempt={retryAttempt}
+        maxRetry={5}
       />
     </SafeAreaView>
   );
