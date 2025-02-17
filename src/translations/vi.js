@@ -133,7 +133,7 @@ export default {
     'Xin chào, tôi là chatbot của FaceDia, chuyên hỗ trợ về các vấn đề liên quan đến mụn. Bạn cần tôi giúp gì hôm nay?',
   botSuggest1: 'Có các loại mụn nào?',
   botSuggest2: 'Làm sao để giữ làn da đẹp?',
-  botSuggest3: 'Cách làm đẹp tại nhà',
+  botSuggest3: 'Có thể làm đẹp da tại nhà không?',
   botApiError: 'Bot đang bận, vui lòng thử lại sau.',
   botUnknown:
     'Xin lỗi, tôi không thể tìm thấy câu trả lời cho câu hỏi của bạn. Tuy nhiên, bạn có thể thử các câu hỏi sau:',
