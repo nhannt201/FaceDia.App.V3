@@ -69,7 +69,7 @@ const ChatBotScreen: React.FC = () => {
     id: Date.now().toString(),
     sender: 'bot',
     text: t('botIntro'),
-    suggestedQuestions: [t('botSuggest1'), t('botSuggest2', t('botSuggest3'))],
+    suggestedQuestions: [t('botSuggest1'), t('botSuggest2'), t('botSuggest3')],
   };
 
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
@@ -158,7 +158,7 @@ const ChatBotScreen: React.FC = () => {
   }, [setRemainingChats]);
 
   // Hàm hiển thị quảng cáo khi người dùng click
-  const showRewardedAd = (resultParam: any) => {
+  const showRewardedAd = () => {
     try {
       rewardedAd.show();
     } catch (error) {
@@ -267,7 +267,6 @@ const ChatBotScreen: React.FC = () => {
   // Tạo cuộc trò chuyện mới: reset lịch sử chat và lượt chat
   const onNewChat = async (): Promise<void> => {
     setChatHistory([initialMessage]);
-    setRemainingChats(MAX_CHAT_COUNT);
   };
 
   // Nhận thêm lượt chat (reset về 20) – sau này có thể tích hợp quảng cáo
