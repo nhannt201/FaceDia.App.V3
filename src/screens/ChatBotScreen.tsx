@@ -35,10 +35,10 @@ interface ChatMessage {
   suggestedQuestions?: string[];
 }
 
-const MAX_CHAT_COUNT = 20; // Số lượt chat mặc định
+const MAX_CHAT_COUNT = 10;
 const CHAT_COUNT_KEY = 'CHAT_COUNT';
 const MAX_INPUT_LENGTH = 200;
-const LIST_SUPPORT_CHAT = ['vi'];
+const LIST_SUPPORT_CHAT = ['vi', 'en'];
 
 const adUnitId = __DEV__
   ? TestIds.REWARDED
