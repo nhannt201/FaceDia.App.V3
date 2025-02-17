@@ -180,7 +180,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     try {
       rewardedInterstitialAd.show();
     } catch (error) {
-      console.log('Lỗi khi hiển thị Rewarded Ad:', error);
+      console.log('Lỗi khi hiển thị Rewarded Xen kẽ Ad:', error);
       // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
       try {
         interstitialAd.show();

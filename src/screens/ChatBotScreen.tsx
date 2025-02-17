@@ -19,6 +19,14 @@ import AppColors from '../constants/colors';
 import { useTranslation } from 'react-i18next';
 import LottieView from 'lottie-react-native';
 import { callChatApi } from '../api/chatAPI';
+import {
+  AdEventType,
+  InterstitialAd,
+  RewardedAd,
+  RewardedAdEventType,
+  TestIds,
+} from 'react-native-google-mobile-ads';
+import AppConfig from '../constants/appConfig';
 
 interface ChatMessage {
   id: string;
@@ -31,6 +39,25 @@ const MAX_CHAT_COUNT = 20; // Số lượt chat mặc định
 const CHAT_COUNT_KEY = 'CHAT_COUNT';
 const MAX_INPUT_LENGTH = 200;
 const LIST_SUPPORT_CHAT = ['vi'];
+
+const adUnitId = __DEV__
+  ? TestIds.REWARDED
+  : 'ca-app-pub-9135456019257946/1129213446';
+
+const rewardedAd = RewardedAd.createForAdRequest(adUnitId, {
+  requestNonPersonalizedAdsOnly: true,
+  keywords: AppConfig.adKeywords,
+});
+
+// Khởi tạo Interstitial Ad để hiển thị khi đóng reward sớm
+const interstitialAdUnitId = __DEV__
+  ? TestIds.INTERSTITIAL
+  : 'ca-app-pub-9135456019257946/1810948144'; // Thay bằng ad unit id của bạn
+
+const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
+  requestNonPersonalizedAdsOnly: true,
+  keywords: AppConfig.adKeywords,
+});
 
 const ChatBotScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -77,6 +104,73 @@ const ChatBotScreen: React.FC = () => {
   useEffect(() => {
     AsyncStorage.setItem(CHAT_COUNT_KEY, remainingChats.toString());
   }, [remainingChats]);
+
+  useEffect(() => {
+    const adLoadedListener = rewardedAd.addAdEventListener(
+      RewardedAdEventType.LOADED,
+      () => {
+        console.log('RewardedAd loaded');
+      },
+    );
+
+    const rewardedListener = rewardedAd.addAdEventListener(
+      RewardedAdEventType.EARNED_REWARD,
+      () => {
+        setRemainingChats(MAX_CHAT_COUNT);
+      },
+    );
+
+    // Load quảng cáo khi component được mount
+    rewardedAd.load();
+
+    return () => {
+      // Xóa bỏ listener khi component unmount
+      adLoadedListener();
+      rewardedListener();
+    };
+  }, [setRemainingChats]);
+
+  // Cấu hình Interstitial Ad
+  useEffect(() => {
+    const unsubscribeInterstitialLoaded = interstitialAd.addAdEventListener(
+      AdEventType.LOADED,
+      () => {
+        console.log('Interstitial Ad loaded');
+      },
+    );
+
+    const unsubscribeInterstitialClosed = interstitialAd.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        // Reset trạng thái và tải lại Interstitial Ad cho lần sử dụng sau
+        setRemainingChats(MAX_CHAT_COUNT);
+        interstitialAd.load();
+      },
+    );
+
+    // Tải Interstitial Ad lần đầu
+    interstitialAd.load();
+
+    return () => {
+      unsubscribeInterstitialLoaded();
+      unsubscribeInterstitialClosed();
+    };
+  }, [setRemainingChats]);
+
+  // Hàm hiển thị quảng cáo khi người dùng click
+  const showRewardedAd = (resultParam: any) => {
+    try {
+      rewardedAd.show();
+    } catch (error) {
+      console.log('Lỗi khi hiển thị Rewarded Ad:', error);
+      // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
+      try {
+        interstitialAd.show();
+      } catch {
+        setRemainingChats(MAX_CHAT_COUNT);
+      }
+    }
+  };
 
   // Trong hàm handleSend thay vì gọi API trực tiếp, ta gọi callChatApi
   const handleSend = async (questionText: string): Promise<void> => {
@@ -178,7 +272,7 @@ const ChatBotScreen: React.FC = () => {
 
   // Nhận thêm lượt chat (reset về 20) – sau này có thể tích hợp quảng cáo
   const onResetChatCount = (): void => {
-    setRemainingChats(MAX_CHAT_COUNT);
+    showRewardedAd();
   };
 
   return (
