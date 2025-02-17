@@ -8,6 +8,7 @@ import HomeScreen from '../screens/HomeScreen';
 import { responsive } from '../utils/responsive';
 import CustomTabBar from './CustomTabbar';
 import { SCREENS } from './ScreenName';
+import ChatBotScreen from '../screens/ChatBotScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -15,6 +16,10 @@ const TAB_SCREENS = [
   {
     name: SCREENS.HOME,
     component: HomeScreen,
+  },
+  {
+    name: SCREENS.CHATBOT,
+    component: ChatBotScreen,
   },
   {
     name: SCREENS.ABOUT,

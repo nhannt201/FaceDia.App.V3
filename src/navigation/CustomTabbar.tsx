@@ -21,6 +21,8 @@ const CustomTabBar = ({
         return isFocused
           ? AppImages.tab_home_active
           : AppImages.tab_home_inactive;
+      case SCREENS.CHATBOT:
+        return isFocused ? AppImages.tab_chat_active : AppImages.tab_chat;
       case SCREENS.ABOUT:
         return isFocused ? AppImages.tab_info_active : AppImages.tab_info;
       default:
@@ -32,6 +34,8 @@ const CustomTabBar = ({
     switch (routeName) {
       case SCREENS.HOME:
         return t('home');
+      case SCREENS.CHATBOT:
+        return t('chatbot');
       case SCREENS.ABOUT:
         return t('about');
       default:

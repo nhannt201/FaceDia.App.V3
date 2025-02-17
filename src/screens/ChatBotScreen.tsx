@@ -1,0 +1,494 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView as ScrollViewType,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { responsive } from '../utils/responsive';
+import { Typography } from '../constants/typography';
+import AppColors from '../constants/colors';
+import { useTranslation } from 'react-i18next';
+import LottieView from 'lottie-react-native';
+import { callChatApi } from '../api/chatAPI';
+
+interface ChatMessage {
+  id: string;
+  sender: 'user' | 'bot';
+  text: string;
+  suggestedQuestions?: string[];
+}
+
+const MAX_CHAT_COUNT = 20; // Số lượt chat mặc định
+const CHAT_COUNT_KEY = 'CHAT_COUNT';
+const MAX_INPUT_LENGTH = 200;
+const LIST_SUPPORT_CHAT = ['vi'];
+
+const ChatBotScreen: React.FC = () => {
+  const { t } = useTranslation();
+
+  const language = t('language');
+  const isSupportChat = LIST_SUPPORT_CHAT.includes(language);
+
+  const initialMessage: ChatMessage = {
+    id: Date.now().toString(),
+    sender: 'bot',
+    text: t('botIntro'),
+    suggestedQuestions: [t('botSuggest1'), t('botSuggest2', t('botSuggest3'))],
+  };
+
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [currentMessage, setCurrentMessage] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>('');
+  const [remainingChats, setRemainingChats] = useState<number>(MAX_CHAT_COUNT);
+  const [lastQuery, setLastQuery] = useState<string>(''); // Lưu lại câu hỏi cuối cùng khi gọi API
+  const scrollViewRef = useRef<ScrollViewType>(null);
+
+  // Load dữ liệu khi mở app: lượt chat và lịch sử trò chuyện
+  useEffect(() => {
+    if (chatHistory.length === 0) setChatHistory([initialMessage]);
+
+    const getRemainChat = async () => {
+      try {
+        const value = await AsyncStorage.getItem(CHAT_COUNT_KEY);
+        if (value !== null) {
+          setRemainingChats(value ? parseInt(value, 10) : MAX_CHAT_COUNT);
+        } else {
+          setRemainingChats(MAX_CHAT_COUNT);
+        }
+      } catch (error) {
+        setRemainingChats(MAX_CHAT_COUNT);
+      }
+    };
+
+    getRemainChat();
+  }, []);
+
+  // Cập nhật AsyncStorage khi số lượt chat thay đổi
+  useEffect(() => {
+    AsyncStorage.setItem(CHAT_COUNT_KEY, remainingChats.toString());
+  }, [remainingChats]);
+
+  // Trong hàm handleSend thay vì gọi API trực tiếp, ta gọi callChatApi
+  const handleSend = async (questionText: string): Promise<void> => {
+    if (!questionText.trim()) return;
+    if (remainingChats <= 0) return; // Nếu hết lượt chat
+
+    setError('');
+    setLastQuery(questionText);
+
+    // Thêm tin nhắn của người dùng vào lịch sử chat
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      sender: 'user',
+      text: questionText,
+    };
+    setChatHistory(prev => [...prev, userMessage]);
+    setRemainingChats(prev => prev - 1);
+    setLoading(true);
+    setCurrentMessage('');
+
+    try {
+      const apiResponse = await callChatApi(language, questionText); // Gọi API từ file chatApi.ts
+
+      // Tạo tin nhắn phản hồi từ bot dựa trên API response
+      const botMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        sender: 'bot',
+        text:
+          apiResponse.response === 'unknown'
+            ? t('botUnknown')
+            : apiResponse.response,
+        suggestedQuestions: apiResponse.suggested_questions || [],
+      };
+      setChatHistory(prev => [...prev, botMessage]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('botApiError') ?? 'Có lỗi xảy ra. Vui lòng thử lại.',
+      );
+    } finally {
+      setLoading(false);
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  };
+
+  // Khi nhấn nút gửi từ input
+  const onSendPress = (): void => {
+    if (loading) return;
+    if (currentMessage.trim().length > 0) {
+      handleSend(currentMessage.trim());
+    }
+  };
+
+  // Khi nhấn vào câu hỏi gợi ý
+  const onSuggestedQuestionPress = (question: string): void => {
+    if (loading) return;
+    handleSend(question);
+  };
+
+  // Xử lý retry: Gọi lại API với câu hỏi cuối cùng (lastQuery)
+  const handleRetry = async (): Promise<void> => {
+    if (!lastQuery) return;
+    setError('');
+    setLoading(true);
+    try {
+      const apiResponse = await callChatApi(language, lastQuery);
+      const botMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        sender: 'bot',
+        text:
+          apiResponse.response === 'unknown'
+            ? t('botUnknown')
+            : apiResponse.response,
+        suggestedQuestions: apiResponse.suggested_questions || [],
+      };
+      setChatHistory(prev => [...prev, botMessage]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t('botApiError') ?? 'Có lỗi xảy ra. Vui lòng thử lại.',
+      );
+    } finally {
+      setLoading(false);
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  };
+
+  // Tạo cuộc trò chuyện mới: reset lịch sử chat và lượt chat
+  const onNewChat = async (): Promise<void> => {
+    setChatHistory([initialMessage]);
+    setRemainingChats(MAX_CHAT_COUNT);
+  };
+
+  // Nhận thêm lượt chat (reset về 20) – sau này có thể tích hợp quảng cáo
+  const onResetChatCount = (): void => {
+    setRemainingChats(MAX_CHAT_COUNT);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header cố định */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>{t('chatbot')}</Text>
+        {isSupportChat && (
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.headerButton} onPress={onNewChat}>
+              <Text style={styles.headerButtonText}>{t('createNew')}</Text>
+            </TouchableOpacity>
+            <View style={styles.headerButton}>
+              <Text style={styles.headerButtonText}>
+                {t('remaining')}: {remainingChats}
+              </Text>
+            </View>
+          </View>
+        )}
+      </View>
+
+      {!isSupportChat && (
+        <View style={styles.containerNoSupport}>
+          <View style={styles.contentNoSupport}>
+            <LottieView
+              source={require('../assets/animations/notfound.json')}
+              autoPlay
+              loop
+              style={styles.lottie}
+            />
+            <Text style={styles.noSupportText}>{t('languageNotSupport')}</Text>
+          </View>
+        </View>
+      )}
+
+      {/* Khu vực hiển thị lịch sử chat */}
+      {isSupportChat && (
+        <ScrollView
+          style={styles.chatContainer}
+          ref={scrollViewRef}
+          contentContainerStyle={styles.chatContent}
+        >
+          {chatHistory.map(message => (
+            <View
+              key={message.id}
+              style={[
+                styles.messageBubble,
+                message.sender === 'user'
+                  ? styles.userBubble
+                  : styles.botBubble,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.messageText,
+                  message.sender === 'user' && styles.userMessageText,
+                ]}
+              >
+                {message.text}
+              </Text>
+              {message.sender === 'bot' &&
+                message.suggestedQuestions &&
+                message.suggestedQuestions.length > 0 && (
+                  <View style={styles.suggestedContainer}>
+                    {message.suggestedQuestions.map((question, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.suggestedButton}
+                        onPress={() => onSuggestedQuestionPress(question)}
+                      >
+                        <Text style={styles.suggestedText}>{question}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+            </View>
+          ))}
+
+          {loading && (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="small" color={AppColors.primary} />
+              <Text style={styles.loadingText}>{t('answering')}</Text>
+            </View>
+          )}
+
+          {error ? (
+            <View style={styles.errorContainer}>
+              <Text style={styles.errorText}>{error}</Text>
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={handleRetry}
+              >
+                <Text style={styles.retryText}>{t('tryAgain')}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          {/* Nếu lượt chat về 0, hiển thị nút ở cuối danh sách chat */}
+          {remainingChats === 0 && (
+            <TouchableOpacity
+              style={styles.outOfChatsContainer}
+              onPress={onResetChatCount}
+            >
+              <Text style={styles.outOfChatsText}>
+                {t('clickToReceiveMoreChat')}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </ScrollView>
+      )}
+
+      {/* Khu vực nhập tin nhắn */}
+      {isSupportChat && (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={styles.inputContainer}>
+            <TextInput
+              style={styles.textInput}
+              placeholder={t('enterQuestion')}
+              value={currentMessage}
+              placeholderTextColor="#999"
+              onChangeText={setCurrentMessage}
+              maxLength={MAX_INPUT_LENGTH}
+              editable={!loading && remainingChats > 0}
+              returnKeyType="send"
+              onSubmitEditing={onSendPress}
+            />
+            <TouchableOpacity
+              style={styles.sendButton}
+              onPress={onSendPress}
+              disabled={loading || remainingChats <= 0}
+            >
+              <Text style={styles.sendButtonText}>{t('send')}</Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
+      )}
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: AppColors.white,
+  },
+  header: {
+    backgroundColor: AppColors.white,
+    height: responsive.heightPixel(64),
+    paddingHorizontal: responsive.widthPixel(16),
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerTitle: {
+    ...Typography.title2,
+    color: AppColors.strong,
+    flex: 1,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerButton: {
+    marginLeft: responsive.spacing(10),
+    paddingVertical: responsive.spacing(6),
+    paddingHorizontal: responsive.spacing(8),
+    backgroundColor: AppColors.primary,
+    borderRadius: 5,
+  },
+  headerButtonText: {
+    ...Typography.bodySmallMedium,
+    color: AppColors.white,
+  },
+  chatContainer: {
+    flex: 1,
+    paddingHorizontal: responsive.spacing(10),
+    backgroundColor: AppColors.light,
+  },
+  chatContent: {
+    paddingVertical: responsive.spacing(10),
+  },
+  messageBubble: {
+    marginBottom: responsive.spacing(10),
+    padding: responsive.spacing(10),
+    borderRadius: 10,
+    maxWidth: '80%',
+  },
+  userBubble: {
+    backgroundColor: AppColors.primary,
+    alignSelf: 'flex-end',
+  },
+  botBubble: {
+    backgroundColor: AppColors.white,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: AppColors.stroke,
+  },
+  messageText: {
+    ...Typography.bodyLargeRegular,
+    color: AppColors.strong,
+  },
+  userMessageText: {
+    color: AppColors.white,
+  },
+  suggestedContainer: {
+    marginTop: responsive.spacing(8),
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  suggestedButton: {
+    backgroundColor: AppColors.secondary,
+    padding: responsive.spacing(6),
+    borderRadius: 5,
+    marginRight: responsive.spacing(6),
+    marginTop: responsive.spacing(6),
+  },
+  suggestedText: {
+    ...Typography.bodySmallRegular,
+    color: AppColors.white,
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: responsive.spacing(10),
+  },
+  loadingText: {
+    marginLeft: responsive.spacing(6),
+    ...Typography.bodySmallMedium,
+    color: AppColors.primary,
+  },
+  errorContainer: {
+    alignItems: 'center',
+    marginVertical: responsive.spacing(10),
+  },
+  errorText: {
+    ...Typography.bodySmallMedium,
+    color: AppColors.danger,
+  },
+  retryButton: {
+    marginTop: responsive.spacing(6),
+    backgroundColor: AppColors.primary,
+    padding: responsive.spacing(8),
+    borderRadius: 5,
+  },
+  retryText: {
+    ...Typography.bodySmallMedium,
+    color: AppColors.white,
+  },
+  outOfChatsContainer: {
+    backgroundColor: AppColors.danger,
+    padding: responsive.spacing(10),
+    alignItems: 'center',
+    marginVertical: responsive.spacing(10),
+    borderRadius: 5,
+  },
+  outOfChatsText: {
+    ...Typography.bodySmallMedium,
+    color: AppColors.white,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    padding: responsive.spacing(10),
+    borderTopWidth: 1,
+    borderColor: AppColors.stroke,
+    backgroundColor: AppColors.white,
+    alignItems: 'center',
+  },
+  textInput: {
+    flex: 1,
+    padding: responsive.spacing(10),
+    borderWidth: 1,
+    borderColor: AppColors.stroke,
+    borderRadius: 5,
+    marginRight: responsive.spacing(10),
+    ...Typography.bodySmallRegular,
+    color: AppColors.strong,
+  },
+  sendButton: {
+    backgroundColor: AppColors.primary,
+    padding: responsive.spacing(10),
+    borderRadius: 5,
+  },
+  sendButtonText: {
+    ...Typography.bodySmallMedium,
+    color: AppColors.white,
+  },
+  containerNoSupport: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    flex: 1,
+    height: '100%',
+    backgroundColor: AppColors.light,
+  },
+  noSupportText: {
+    ...Typography.bodyLargeRead,
+    textAlign: 'center',
+  },
+  contentNoSupport: {
+    backgroundColor: AppColors.white,
+    borderRadius: 16,
+    padding: responsive.widthPixel(24),
+    alignItems: 'center',
+    width: '80%',
+  },
+  lottie: {
+    width: responsive.widthPixel(120),
+    height: responsive.widthPixel(120),
+  },
+});
+
+export default ChatBotScreen;

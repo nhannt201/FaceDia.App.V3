@@ -7,6 +7,7 @@ export const SCREENS = {
   MAIN_TAB: 'MainTab',
   HOME: 'Home',
   // FIND_SPA: 'FindSpa',
+  CHATBOT: 'Chatbot',
   ABOUT: 'About',
 
   CREATE_DIAGNOSIS: 'CreateDiagnosis',
