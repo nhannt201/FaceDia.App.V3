@@ -84,8 +84,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
   const [details, setDetails] = React.useState<any[]>([]);
 
-  const normalizedBoxHeight = 600; // Set the normalized box height
-  const normalizedBoxWidth = 800; // Set the normalized box width
   const viewWidth = responsive.widthPixel(375); // Assuming this is the width of the image
   const viewHeight = responsive.widthPixel(375); // Assuming this is the height of the image
 
@@ -94,6 +92,44 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   const [selectedAcneData, setSelectedAcneData] = React.useState<any | null>(
     null,
   );
+
+  const TARGET_WIDTH = 800;
+  const TARGET_HEIGHT = 600;
+  const DISPLAY_SIZE = responsive.widthPixel(375); // Fixed display size
+
+  const [imageDimensions, setImageDimensions] = React.useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+
+  React.useEffect(() => {
+    Image.getSize(image, (width, height) => {
+      setImageDimensions({ width, height });
+    });
+  }, [image]);
+
+  // Remove previous display calculations and use fixed size
+  const transformCoordinates = (x: number, y: number) => {
+    if (!imageDimensions) return { x: 0, y: 0 };
+
+    const isPortrait = imageDimensions.height > imageDimensions.width;
+    if (isPortrait) {
+      // For portrait images, transform coordinates
+      const normalizedX = y / TARGET_HEIGHT;
+      const normalizedY = 1 - x / TARGET_WIDTH;
+
+      return {
+        x: normalizedX * DISPLAY_SIZE,
+        y: normalizedY * DISPLAY_SIZE,
+      };
+    }
+
+    // For landscape images, direct mapping
+    return {
+      x: (x / TARGET_WIDTH) * DISPLAY_SIZE,
+      y: (y / TARGET_HEIGHT) * DISPLAY_SIZE,
+    };
+  };
 
   useEffect(() => {
     getAcneData();
@@ -256,42 +292,43 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
   const showDetailModal = async (
     detail: any,
-    left: number,
-    top: number,
-    right: number,
-    bottom: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
   ) => {
-    console.log(left, top, right, bottom, 'left, top, right, bottom');
-
     setSelectedAcneData(detail);
 
     const originalImageUri = image;
-
     const originalImageSize = await Image.getSize(originalImageUri);
 
-    const scaleX = originalImageSize.width / viewWidth; // Kích thước gốc / Kích thước hiển thị
-    const scaleY = originalImageSize.height / viewHeight; // Kích thước gốc / Kích thước hiển thị
+    // Calculate scale factors between original image and target dimensions
+    const scaleX = originalImageSize.width / TARGET_WIDTH;
+    const scaleY = originalImageSize.height / TARGET_HEIGHT;
 
-    // Điều chỉnh tọa độ theo tỷ lệ
-    const adjustedLeft = left * scaleX;
-    const adjustedTop = top * scaleY;
-    const adjustedWidth = (right - left) * scaleX;
-    const adjustedHeight = (bottom - top) * scaleY;
+    // Convert coordinates using the same transformation
+    const cropX = x1 * scaleX;
+    const cropY = y1 * scaleY;
+    const cropWidth = Math.abs(x2 - x1) * scaleX;
+    const cropHeight = Math.abs(y2 - y1) * scaleY;
 
-    // Lưu URI của hình ảnh đã cắt
-    const result = await RNPhotoManipulator.crop(
-      originalImageUri,
-      {
-        x: adjustedLeft, // Tọa độ x đã điều chỉnh
-        y: adjustedTop, // Tọa độ y đã điều chỉnh
-        width: adjustedWidth, // Chiều rộng đã điều chỉnh
-        height: adjustedHeight, // Chiều cao đã điều chỉnh
-      },
-      { width: viewWidth, height: viewHeight },
-    );
+    try {
+      const result = await RNPhotoManipulator.crop(
+        originalImageUri,
+        {
+          x: Math.max(0, cropX),
+          y: Math.max(0, cropY),
+          width: Math.min(cropWidth, originalImageSize.width - cropX),
+          height: Math.min(cropHeight, originalImageSize.height - cropY),
+        },
+        { width: viewWidth, height: viewHeight },
+      );
 
-    setCroppedImage(result);
-    setDetailModalVisible(true);
+      setCroppedImage(result);
+      setDetailModalVisible(true);
+    } catch (error) {
+      console.error('Error cropping image:', error);
+    }
   };
 
   return (
@@ -323,33 +360,45 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             />
             {showDiagnosisArea === true &&
               details.map((detail, index) => {
-                const top = (viewHeight * detail.y1) / normalizedBoxHeight;
-                const bottom = (viewHeight * detail.y2) / normalizedBoxHeight;
-                const left = (viewWidth * detail.x1) / normalizedBoxWidth;
-                const right = (viewWidth * detail.x2) / normalizedBoxWidth;
-                const baseLength =
-                  right - left < bottom - top ? right - left : bottom - top;
+                const topLeft = transformCoordinates(detail.x1, detail.y1);
+                const bottomRight = transformCoordinates(detail.x2, detail.y2);
+
+                const boxStyle = {
+                  left: topLeft.x,
+                  top: topLeft.y,
+                  width: Math.abs(bottomRight.x - topLeft.x),
+                  height: Math.abs(bottomRight.y - topLeft.y),
+                };
+
                 const isShowGuide =
                   showGuideText && index === details.length - 1;
+                const baseLength = Math.min(boxStyle.width, boxStyle.height);
+
                 return (
                   <View
                     key={index}
                     style={{
                       position: 'absolute',
-                      left: left,
-                      top: top,
-                      width: right - left,
+                      left: boxStyle.left,
+                      top: boxStyle.top,
+                      width: boxStyle.width,
                       alignItems: 'center',
                     }}
                   >
                     <TouchableOpacity
                       onPress={async () => {
-                        showDetailModal(detail.data, left, top, right, bottom);
+                        showDetailModal(
+                          detail.data,
+                          detail.x1,
+                          detail.y1,
+                          detail.x2,
+                          detail.y2,
+                        );
                         setShowGuideText(false);
                       }}
                       style={{
-                        width: right - left,
-                        height: bottom - top,
+                        width: boxStyle.width,
+                        height: boxStyle.height,
                         justifyContent: 'center',
                         alignItems: 'center',
                       }}
@@ -370,7 +419,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                             {
                               width: baseLength * 0.4,
                               height: baseLength * 0.4,
-                              borderRadius: baseLength / 2,
+                              borderRadius: (baseLength * 0.4) / 2,
                             },
                           ]}
                         />
@@ -557,6 +606,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: responsive.widthPixel(375),
     height: responsive.widthPixel(375),
+    position: 'relative',
   },
   image: {
     width: responsive.widthPixel(375),
