@@ -122,35 +122,50 @@ const InfoModal = (
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.container}>
-        <View style={styles.content}>
+      <TouchableOpacity
+        style={styles.container}
+        activeOpacity={1}
+        onPress={onClose}
+      >
+        <TouchableOpacity
+          style={styles.content}
+          activeOpacity={1}
+          onPress={e => e.stopPropagation()}
+        >
+          <View style={styles.handleBar} />
           <View style={styles.header}>
-            <View style={styles.headerLeft} />
             <Text style={styles.headerTitle}>
               {data?.data?.name?.[t('language')]}
             </Text>
             <TouchableOpacity onPress={onClose}>
-              <Image source={AppImages.ic_close} style={styles.closeButton} />
+              <Image source={AppImages.ic_close} style={styles.closeIcon} />
             </TouchableOpacity>
           </View>
-          <ScrollView>
-            <Image source={{ uri: data?.imageLink }} style={styles.image} />
-            {/* <Image source={AppImages[data?.acneType.toLowerCase() as keyof typeof AppImages]} style={styles.image} /> */}
+
+          <ScrollView
+            style={styles.scrollView}
+            showsVerticalScrollIndicator={false}
+          >
+            <Image
+              source={{ uri: data?.imageLink }}
+              style={styles.image}
+              resizeMode="cover"
+            />
             <View style={styles.guideContainer}>
-              <Text style={styles.title}>{t('reason')}</Text>
+              <Text style={styles.sectionTitle}>{t('reason')}</Text>
               {data?.data.reason[t('language')]?.map((item: string) => {
                 return parseBBCode(item);
               })}
-              <View style={{ height: responsive.heightPixel(24) }} />
-              <Text style={styles.title}>{t('resolve')}</Text>
+              <View style={styles.separator} />
+              <Text style={styles.sectionTitle}>{t('resolve')}</Text>
               {data?.data.resolve[t('language')]?.map((item: string) => {
                 return parseBBCode(item);
               })}
-              <View style={{ height: responsive.heightPixel(20) }} />
+              <View style={styles.bottomPadding} />
             </View>
           </ScrollView>
-        </View>
-      </View>
+        </TouchableOpacity>
+      </TouchableOpacity>
     </Modal>
   );
 };
@@ -159,60 +174,81 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
   },
   content: {
-    backgroundColor: 'white',
-    marginTop: 'auto',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: '70%',
+    backgroundColor: AppColors.white,
+    borderTopLeftRadius: responsive.widthPixel(20),
+    borderTopRightRadius: responsive.widthPixel(20),
+    maxHeight: '80%',
   },
-  guideContainer: {
-    paddingHorizontal: responsive.widthPixel(20),
-  },
-  title: {
-    ...Typography.bodyLargeSemiBold,
-    color: AppColors.strong,
-    marginBottom: responsive.heightPixel(8),
-    marginTop: responsive.heightPixel(12),
-  },
-  item: {
-    ...Typography.bodyLargeRead,
-    color: AppColors.strong,
-    marginBottom: responsive.heightPixel(4),
-    lineHeight: responsive.heightPixel(20),
-  },
-  itemLabel: {
-    ...Typography.bodyLargeMedium,
-    color: AppColors.strong,
-  },
-
-  closeButton: {
-    width: responsive.widthPixel(24),
-    height: responsive.heightPixel(24),
-    padding: responsive.widthPixel(10),
+  handleBar: {
+    width: responsive.widthPixel(32),
+    height: responsive.heightPixel(4),
+    backgroundColor: AppColors.stroke,
+    borderRadius: responsive.widthPixel(2),
+    alignSelf: 'center',
+    marginTop: responsive.heightPixel(8),
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: responsive.heightPixel(16),
+    borderBottomWidth: 1,
+    borderBottomColor: AppColors.stroke,
   },
   headerTitle: {
-    ...Typography.title2,
-    color: AppColors.strong,
     flex: 1,
-    textAlign: 'center',
+    ...Typography.bodyLargeSemiBold,
+    color: AppColors.strong,
   },
-  headerLeft: {
+  closeIcon: {
     width: responsive.widthPixel(24),
-    height: responsive.heightPixel(24),
+    height: responsive.widthPixel(24),
+  },
+  scrollView: {
+    padding: responsive.widthPixel(16),
+  },
+  imageContainer: {
+    padding: responsive.widthPixel(16),
+    alignItems: 'center',
   },
   image: {
     width: responsive.widthPixel(200),
     height: responsive.heightPixel(180),
     alignSelf: 'center',
-    borderRadius: responsive.widthPixel(4),
+    borderRadius: responsive.widthPixel(12),
+    marginBottom: responsive.heightPixel(24),
+  },
+  guideContainer: {
+    paddingHorizontal: responsive.widthPixel(4),
+  },
+  sectionTitle: {
+    ...Typography.bodyLargeSemiBold,
+    color: AppColors.strong,
+    marginBottom: responsive.heightPixel(12),
+  },
+  textSection: {
+    marginBottom: responsive.heightPixel(16),
+  },
+  separator: {
+    height: responsive.heightPixel(24),
+  },
+  bottomPadding: {
+    height: responsive.heightPixel(32),
+  },
+  item: {
+    ...Typography.bodySmallRegular,
+    color: AppColors.strong,
+    marginBottom: responsive.heightPixel(8),
+    lineHeight: responsive.heightPixel(20),
+  },
+  itemLabel: {
+    ...Typography.bodySmallBold,
+    color: AppColors.strong,
+    marginTop: responsive.heightPixel(12),
+    marginBottom: responsive.heightPixel(4),
   },
 });
 

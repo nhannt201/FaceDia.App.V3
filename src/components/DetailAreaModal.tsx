@@ -78,6 +78,12 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
     return 'Unknown';
   };
 
+  const getBarColor = (percent: number) => {
+    if (percent > 75) return AppColors.danger;
+    if (percent > 50) return AppColors.warning;
+    return AppColors.yellow;
+  };
+
   const checkAcneExist = (acne: string) => {
     if (acneDataConfig && acneDataConfig.length > 0) {
       return acneDataConfig?.find(
@@ -105,6 +111,7 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
   const data = acneData
     ?.filter(item => item.percent * 100 > MIN_DETAIL_PERCENT)
     .sort((a, b) => b.percent - a.percent);
+
   return (
     <>
       <Modal
@@ -123,52 +130,68 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
             activeOpacity={1}
             onPress={e => e.stopPropagation()}
           >
+            <View style={styles.handleBar} />
             <View style={styles.header}>
-              <View style={styles.headerLeft} />
+              <Text style={styles.headerTitle}>{t('acnes_info')}</Text>
               <TouchableOpacity onPress={onClose}>
-                <Image source={AppImages.ic_close} style={styles.closeButton} />
+                <Image source={AppImages.ic_close} style={styles.closeIcon} />
               </TouchableOpacity>
             </View>
-            <ScrollView style={styles.guideContainer}>
-              {croppedImage ? (
+
+            <ScrollView
+              style={styles.scrollView}
+              showsVerticalScrollIndicator={false}
+              removeClippedSubviews={true}
+              scrollEventThrottle={16}
+            >
+              {croppedImage && (
                 <Image
                   source={{ uri: croppedImage }}
                   style={styles.croppedImage}
                 />
-              ) : null}
-              <Text style={styles.title}>{t('acnes_info')}</Text>
+              )}
+
               {data && data.length > 0 ? (
-                data.map((item, index) =>
-                  item.percent * 100 > MIN_DETAIL_PERCENT ? (
+                data.map((item, index) => {
+                  const percent = item.percent * 100;
+                  const barColor = getBarColor(percent);
+
+                  return (
                     <View key={index} style={styles.typeRow}>
-                      <View style={styles.typeTextContainer}>
-                        <Text style={styles.conclusionText}>
-                          {getAcneName(item.type)}
-                        </Text>
-                        {checkAcneExist(item.type) && (
+                      <View style={styles.typeContent}>
+                        <View style={styles.typeTextContainer}>
+                          <Text style={styles.conclusionText}>
+                            {getAcneName(item.type)}
+                          </Text>
                           <TouchableOpacity
-                            onPress={() => {
-                              handleOpenModal(item.type);
-                            }}
+                            onPress={() => handleOpenModal(item.type)}
                           >
                             <Image
                               source={AppImages.ic_info_circle}
                               style={styles.infoIcon}
-                              resizeMode="contain"
                             />
                           </TouchableOpacity>
-                        )}
-                      </View>
-                      <View style={styles.percentTextContainer}>
+                        </View>
                         <Text style={styles.percentText}>
-                          {(item.percent * 100).toFixed(2)}%
+                          {percent.toFixed(1)}%
                         </Text>
                       </View>
+                      <View style={styles.progressBarContainer}>
+                        <View
+                          style={[
+                            styles.progressBar,
+                            {
+                              width: `${percent}%`,
+                              backgroundColor: barColor,
+                            },
+                          ]}
+                        />
+                      </View>
                     </View>
-                  ) : null,
-                )
+                  );
+                })
               ) : (
-                <Text style={styles.typeRow}>{t('no_data')}</Text>
+                <Text style={styles.noDataText}>{t('no_data')}</Text>
               )}
             </ScrollView>
           </TouchableOpacity>
@@ -185,95 +208,95 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  infoIcon: {
-    width: responsive.widthPixel(16),
-    height: responsive.widthPixel(16),
-    marginLeft: responsive.widthPixel(4),
-  },
-  typeTextContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    flex: 7,
-    // backgroundColor: 'red',
-  },
-  croppedImage: {
-    width: responsive.widthPixel(96),
-    height: responsive.widthPixel(96),
-    borderRadius: responsive.widthPixel(12),
-    alignSelf: 'center',
-    marginBottom: responsive.heightPixel(32),
-  },
-  percentTextContainer: {
-    flex: 3,
-    alignItems: 'flex-end',
-  },
-  typeRow: {
-    flexDirection: 'row',
-    paddingVertical: responsive.heightPixel(14),
-    borderBottomWidth: 0.5,
-    width: responsive.widthPixel(375 - 42),
-    borderBottomColor: AppColors.stroke,
-  },
-  percentText: {
-    ...Typography.bodySmallBold,
-    color: AppColors.strong,
-    textAlign: 'right',
-  },
   container: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
   },
-  conclusionText: {
-    ...Typography.bodySmallRegular,
-    color: AppColors.strong,
-    // flex: 1,
-  },
-
   content: {
-    backgroundColor: 'white',
-    marginTop: 'auto',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: '70%',
+    backgroundColor: AppColors.white,
+    borderTopLeftRadius: responsive.widthPixel(20),
+    borderTopRightRadius: responsive.widthPixel(20),
+    maxHeight: '80%',
   },
-  guideContainer: {
-    paddingHorizontal: responsive.widthPixel(20),
-  },
-  title: {
-    ...Typography.bodyLargeSemiBold,
-    color: AppColors.strong,
-    marginVertical: responsive.heightPixel(8),
-  },
-  item: {
-    ...Typography.bodyLargeRead,
-    color: AppColors.strong,
-  },
-  itemLabel: {
-    ...Typography.bodyLargeMedium,
-    color: AppColors.strong,
-  },
-
-  closeButton: {
-    width: responsive.widthPixel(24),
-    height: responsive.heightPixel(24),
-    padding: responsive.widthPixel(10),
+  handleBar: {
+    width: responsive.widthPixel(32),
+    height: responsive.heightPixel(4),
+    backgroundColor: AppColors.stroke,
+    borderRadius: responsive.widthPixel(2),
+    alignSelf: 'center',
+    marginTop: responsive.heightPixel(8),
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: responsive.heightPixel(16),
+    borderBottomWidth: 1,
+    borderBottomColor: AppColors.stroke,
   },
   headerTitle: {
-    ...Typography.title2,
+    ...Typography.bodyLargeSemiBold,
     color: AppColors.strong,
-    flex: 1,
-    textAlign: 'center',
   },
-  headerLeft: {
+  closeIcon: {
     width: responsive.widthPixel(24),
-    height: responsive.heightPixel(24),
+    height: responsive.widthPixel(24),
+  },
+  scrollView: {
+    padding: responsive.widthPixel(16),
+    paddingBottom: responsive.heightPixel(32), // Add bottom padding for better scroll experience
+  },
+  croppedImage: {
+    width: responsive.widthPixel(120),
+    height: responsive.widthPixel(120),
+    borderRadius: responsive.widthPixel(12),
+    alignSelf: 'center',
+    marginBottom: responsive.heightPixel(24),
+  },
+  typeRow: {
+    paddingVertical: responsive.heightPixel(14),
+    borderBottomWidth: 0.5,
+    borderBottomColor: AppColors.stroke,
+  },
+  typeContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: responsive.heightPixel(8),
+  },
+  typeTextContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: responsive.widthPixel(8),
+  },
+  conclusionText: {
+    ...Typography.bodySmallRegular,
+    color: AppColors.strong,
+  },
+  percentText: {
+    ...Typography.bodySmallBold,
+    color: AppColors.strong,
+  },
+  infoIcon: {
+    width: responsive.widthPixel(16),
+    height: responsive.widthPixel(16),
+  },
+  progressBarContainer: {
+    height: responsive.heightPixel(6),
+    backgroundColor: AppColors.light,
+    borderRadius: responsive.widthPixel(3),
+    overflow: 'hidden',
+  },
+  progressBar: {
+    height: '100%',
+    borderRadius: responsive.widthPixel(3),
+  },
+  noDataText: {
+    ...Typography.bodyLargeRegular,
+    color: AppColors.strong,
+    textAlign: 'center',
+    marginTop: responsive.heightPixel(16),
   },
 });
 

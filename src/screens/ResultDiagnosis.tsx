@@ -70,8 +70,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
   const [showRateModal, setShowRateModal] = React.useState(false);
 
-  const [showGuideText, setShowGuideText] = React.useState(true);
-
   const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
 
   const [isImageZoomVisible, setIsImageZoomVisible] = React.useState(false);
@@ -193,6 +191,65 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     });
   }, [navigation]);
 
+  useEffect(() => {
+    let backActionHandled = false;
+
+    const backAction = () => {
+      if (backActionHandled) {
+        return true;
+      }
+
+      // First check and close any open modals
+      if (modalVisible) {
+        setModalVisible(false);
+        backActionHandled = true;
+        return true;
+      }
+      if (showRateModal) {
+        setShowRateModal(false);
+        backActionHandled = true;
+        return true;
+      }
+      if (detailModalVisible) {
+        setDetailModalVisible(false);
+        backActionHandled = true;
+        return true;
+      }
+      if (isImageZoomVisible) {
+        setIsImageZoomVisible(false);
+        backActionHandled = true;
+        return true;
+      }
+      if (visible) {
+        hide();
+        backActionHandled = true;
+        return true;
+      }
+
+      // If no modals are open, go back to home
+      backToMain();
+      return true;
+    };
+
+    const backHandler = BackHandler.addEventListener(
+      'hardwareBackPress',
+      backAction,
+    );
+
+    return () => {
+      backHandler.remove();
+    };
+  }, [
+    navigation,
+    modalVisible,
+    showRateModal,
+    visible,
+    detailModalVisible,
+    isImageZoomVisible,
+    hide,
+    backToMain,
+  ]);
+
   const handleShare = async () => {
     try {
       const uri = await captureRef(viewRef, {
@@ -274,22 +331,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     }
   };
 
-  useEffect(() => {
-    const backAction = () => {
-      backToMain();
-      return true;
-    };
-
-    const subscription = BackHandler.addEventListener(
-      'hardwareBackPress',
-      backAction,
-    );
-
-    return () => {
-      subscription.remove(); // Dọn dẹp listener khi component unmount
-    };
-  }, [backToMain]);
-
   const showDetailModal = async (
     detail: any,
     x1: number,
@@ -370,8 +411,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                   height: Math.abs(bottomRight.y - topLeft.y),
                 };
 
-                const isShowGuide =
-                  showGuideText && index === details.length - 1;
                 const baseLength = Math.min(boxStyle.width, boxStyle.height);
 
                 return (
@@ -394,7 +433,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                           detail.x2,
                           detail.y2,
                         );
-                        setShowGuideText(false);
                       }}
                       style={{
                         width: boxStyle.width,
@@ -425,15 +463,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                         />
                       </View>
                     </TouchableOpacity>
-
-                    {isShowGuide && (
-                      <>
-                        <View style={styles.arrow} />
-                        <Text style={styles.guideText}>
-                          {t('clickToSeeDetail')}
-                        </Text>
-                      </>
-                    )}
                   </View>
                 );
               })}
@@ -523,29 +552,52 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 if (acneInfo?.imageLink) {
                   Image.prefetch(acneInfo.imageLink);
                 }
+                const percent = item.percent * 100;
+
+                // Điều chỉnh lại logic màu sắc theo thứ tự mức độ giảm dần
+                let barColor = AppColors.yellow; // Màu vàng cho mức thấp (<50%)
+                if (percent > 75) {
+                  barColor = AppColors.danger; // Màu đỏ cho mức nghiêm trọng (>75%)
+                } else if (percent > 50) {
+                  barColor = AppColors.warning; // Màu cam cho mức trung bình (50-75%)
+                }
+
                 return (
                   <View key={index} style={styles.typeRow}>
-                    <View style={styles.typeTextContainer}>
-                      <Text style={styles.conclusionText}>
-                        {getAcneName(item.type) || ''}
+                    <View style={styles.typeContent}>
+                      <View style={styles.typeTextContainer}>
+                        <Text style={styles.conclusionText}>
+                          {getAcneName(item.type) || ''}
+                        </Text>
+                        {checkAcneExist(item.type) && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              handleOpenModal(item.type);
+                            }}
+                          >
+                            <Image
+                              source={AppImages.ic_info_circle}
+                              style={styles.infoIcon}
+                              resizeMode="contain"
+                            />
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                      <Text style={styles.percentText}>
+                        {percent.toFixed(1)}%
                       </Text>
-                      {checkAcneExist(item.type) && (
-                        <TouchableOpacity
-                          onPress={() => {
-                            handleOpenModal(item.type);
-                          }}
-                        >
-                          <Image
-                            source={AppImages.ic_info_circle}
-                            style={styles.infoIcon}
-                            resizeMode="contain"
-                          />
-                        </TouchableOpacity>
-                      )}
                     </View>
-                    <Text style={styles.percentText}>
-                      {(item.percent * 100).toFixed(1)}%
-                    </Text>
+                    <View style={styles.progressBarContainer}>
+                      <View
+                        style={[
+                          styles.progressBar,
+                          {
+                            width: `${percent}%`,
+                            backgroundColor: barColor,
+                          },
+                        ]}
+                      />
+                    </View>
                   </View>
                 );
               })}
@@ -664,11 +716,25 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   typeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     paddingVertical: responsive.heightPixel(14),
     borderBottomWidth: 0.5,
     borderBottomColor: AppColors.stroke,
+  },
+  typeContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: responsive.heightPixel(8),
+  },
+  progressBarContainer: {
+    height: responsive.heightPixel(6),
+    backgroundColor: AppColors.light,
+    borderRadius: responsive.widthPixel(3),
+    overflow: 'hidden',
+  },
+  progressBar: {
+    height: '100%',
+    borderRadius: responsive.widthPixel(3),
   },
   buttonContainer: {
     flexDirection: 'row',
@@ -760,28 +826,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  guideText: {
-    ...Typography.bodySmallRegular,
-    color: AppColors.white,
-    fontSize: 10,
-    width: 80,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)', // Đậm hơn để dễ đọc
-    paddingVertical: 4, // Thêm padding trên/dưới cho thoáng
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    textAlign: 'center', // Căn giữa text
-  },
-  arrow: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderBottomWidth: 6,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: 'rgba(0, 0, 0, 0.7)',
-    marginBottom: -1,
   },
 });
 
