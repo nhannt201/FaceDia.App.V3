@@ -70,6 +70,8 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
   const [showRateModal, setShowRateModal] = React.useState(false);
 
+  const [showGuideText, setShowGuideText] = React.useState(true);
+
   const { visible, show, hide, handleConfirm, message } = useDeleteConfirm();
 
   const [isImageZoomVisible, setIsImageZoomVisible] = React.useState(false);
@@ -411,6 +413,8 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                   height: Math.abs(bottomRight.y - topLeft.y),
                 };
 
+                const isShowGuide =
+                  showGuideText && index === details.length - 1;
                 const baseLength = Math.min(boxStyle.width, boxStyle.height);
 
                 return (
@@ -433,6 +437,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                           detail.x2,
                           detail.y2,
                         );
+                        setShowGuideText(false);
                       }}
                       style={{
                         width: boxStyle.width,
@@ -463,6 +468,15 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                         />
                       </View>
                     </TouchableOpacity>
+
+                    {isShowGuide && (
+                      <>
+                        <View style={styles.arrow} />
+                        <Text style={styles.guideText}>
+                          {t('clickToSeeDetail')}
+                        </Text>
+                      </>
+                    )}
                   </View>
                 );
               })}
@@ -826,6 +840,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  guideText: {
+    ...Typography.bodySmallRegular,
+    color: AppColors.white,
+    fontSize: 10,
+    width: 80,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)', // Đậm hơn để dễ đọc
+    paddingVertical: 4, // Thêm padding trên/dưới cho thoáng
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    textAlign: 'center', // Căn giữa text
+  },
+  arrow: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderBottomWidth: 6,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: 'rgba(0, 0, 0, 0.7)',
+    marginBottom: -1,
   },
 });
 
