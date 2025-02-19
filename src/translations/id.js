@@ -1,5 +1,5 @@
 export default {
-  language: 'in',
+  language: 'id',
   appTitle: 'Pindai Diagnosis Jerawat',
   history: {
     title: 'Riwayat Diagnosis',

@@ -15,7 +15,6 @@ interface SplashScreenProps {
 
 const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
   useEffect(() => {
-    setLanguage();
     const timer = setTimeout(() => {
       navigation.replace(SCREENS.MAIN_TAB);
     }, 1000);
@@ -23,14 +22,6 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
     return () => clearTimeout(timer);
   }, [navigation]);
 
-  const setLanguage = () => {
-    const deviceLanguage = RNLocalize.getLocales()[0].languageCode;
-    const supportedLanguages = AppConfig.languages;
-    const finalLanguage = supportedLanguages.includes(deviceLanguage)
-      ? deviceLanguage
-      : AppConfig.defaultLanguage;
-    changeLanguage(finalLanguage);
-  };
   return (
     <View style={styles.container}>
       <View style={styles.logoContainer}>
