@@ -144,4 +144,8 @@ export default {
   enterQuestion: 'अपना प्रश्न दर्ज करें',
   send: 'भेजें',
   remaining: 'शेष',
+  newVersionAvailable: 'नया संस्करण उपलब्ध',
+  pleaseUpdateToLatestVersion:
+    'बेहतर अनुभव और नई सुविधाओं के लिए कृपया नवीनतम संस्करण में अपडेट करें।',
+  updateNow: 'अभी अपडेट करें',
 };

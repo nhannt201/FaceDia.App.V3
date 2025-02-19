@@ -143,4 +143,8 @@ export default {
   enterQuestion: 'Nhập câu hỏi của bạn',
   send: 'Gửi',
   remaining: 'Còn lại',
+  newVersionAvailable: 'Đã Có Phiên Bản Mới',
+  pleaseUpdateToLatestVersion:
+    'Vui lòng cập nhật phiên bản mới nhất để có trải nghiệm tốt hơn và các tính năng mới.',
+  updateNow: 'Cập Nhật Ngay',
 };

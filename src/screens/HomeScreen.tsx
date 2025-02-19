@@ -1,13 +1,30 @@
-import React, { useEffect, useRef } from 'react';
-import { StyleSheet, View, BackHandler, ToastAndroid } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  StyleSheet,
+  View,
+  BackHandler,
+  ToastAndroid,
+  Linking,
+} from 'react-native';
 import { DiagnosisList } from '../components/DiagnosisList';
 import { HeaderHome } from '../components/HeaderHome';
 import { NewDiagnosisButton } from '../components/NewDiagnosisButton';
+import UpdateModal from '../components/UpdateModal';
 
 import { StackNavigationProp } from '@react-navigation/stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppColors from '../constants/colors';
 import { useTranslation } from 'react-i18next';
+import {
+  getRemoteConfig,
+  setConfigSettings,
+  getValue,
+  fetchAndActivate,
+} from '@react-native-firebase/remote-config';
+import { getApp } from '@react-native-firebase/app';
+import DeviceInfo from 'react-native-device-info';
+import InAppReview from 'react-native-in-app-review';
+import AppConfig from '../constants/appConfig';
 
 interface HomeScreenProps {
   navigation: StackNavigationProp<any>;
@@ -16,6 +33,20 @@ interface HomeScreenProps {
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { t } = useTranslation();
   const backPressCount = useRef(0);
+  const currentVersion = DeviceInfo.getVersion();
+
+  const [isNewVersion, setIsNewVersion] = useState(false);
+  const [loadingRate, setLoadingRate] = useState(false);
+
+  useEffect(() => {
+    const remoteConfig = getRemoteConfig(getApp());
+    // Set minimum fetch interval to 0 to fetch every time
+    setConfigSettings(remoteConfig, {
+      minimumFetchIntervalMillis: 0,
+    });
+    const newVersion = getValue(remoteConfig, 'version').asString();
+    setIsNewVersion(newVersion !== currentVersion);
+  }, []);
 
   useEffect(() => {
     const backAction = () => {
@@ -41,13 +72,52 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     return () => backHandler.remove(); // Clean up the event listener
   }, [t]);
 
+  const handleRateApp = async () => {
+    const isAvailable = await InAppReview.isAvailable();
+
+    if (isAvailable) {
+      setLoadingRate(true);
+      setTimeout(() => {
+        InAppReview.RequestInAppReview()
+          .then(hasFlowFinishedSuccessfully => {
+            console.log('InAppReview in android', hasFlowFinishedSuccessfully);
+            if (hasFlowFinishedSuccessfully) {
+              Linking.openURL(AppConfig.playStoreUrl);
+            }
+            setLoadingRate(false);
+          })
+          .catch(error => {
+            console.log(error);
+            setLoadingRate(false);
+          });
+      }, 1000);
+    } else {
+      Linking.openURL(AppConfig.playStoreUrl);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <HeaderHome />
+      <HeaderHome onRateApp={handleRateApp} isLoading={loadingRate} />
       <View style={styles.body}>
         <NewDiagnosisButton navigation={navigation} />
         <DiagnosisList navigation={navigation} />
       </View>
+      <UpdateModal
+        visible={isNewVersion}
+        onUpdate={async () => {
+          const remoteConfig = getRemoteConfig();
+          // Clear cache and fetch new values
+          try {
+            await fetchAndActivate(remoteConfig);
+            const newVersion = getValue(remoteConfig, 'version').asString();
+            setIsNewVersion(newVersion !== currentVersion);
+          } catch (error) {
+            console.error('Error fetching remote config:', error);
+          }
+          handleRateApp();
+        }}
+      />
     </SafeAreaView>
   );
 };

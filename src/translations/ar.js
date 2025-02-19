@@ -138,4 +138,8 @@ export default {
   enterQuestion: 'أدخل سؤالك',
   send: 'إرسال',
   remaining: 'المتبقي',
+  newVersionAvailable: 'إصدار جديد متاح',
+  pleaseUpdateToLatestVersion:
+    'يرجى التحديث إلى أحدث إصدار للحصول على تجربة أفضل وميزات جديدة.',
+  updateNow: 'التحديث الآن',
 };

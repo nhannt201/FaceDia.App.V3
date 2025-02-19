@@ -141,4 +141,8 @@ export default {
   enterQuestion: 'បញ្ចូលសំណួររបស់អ្នក',
   send: 'ផ្ញើ',
   remaining: 'នៅសល់',
+  newVersionAvailable: 'មានកំណែថ្មី',
+  pleaseUpdateToLatestVersion:
+    'សូមធ្វើបច្ចុប្បន្នភាពទៅកំណែចុងក្រោយបំផុតសម្រាប់បទពិសោធន៍ល្អប្រសើរនិងមុខងារថ្មីៗ។',
+  updateNow: 'ធ្វើបច្ចុប្បន្នភាពឥឡូវនេះ',
 };

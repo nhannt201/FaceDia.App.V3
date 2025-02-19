@@ -146,4 +146,8 @@ export default {
   enterQuestion: 'Masukkan pertanyaan Anda',
   send: 'Kirim',
   remaining: 'Tersisa',
+  newVersionAvailable: 'Versi Baru Tersedia',
+  pleaseUpdateToLatestVersion:
+    'Silakan perbarui ke versi terbaru untuk pengalaman yang lebih baik dan fitur baru.',
+  updateNow: 'Perbarui Sekarang',
 };

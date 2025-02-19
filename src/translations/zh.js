@@ -133,4 +133,7 @@ export default {
   enterQuestion: '请输入您的问题',
   send: '发送',
   remaining: '剩余',
+  newVersionAvailable: '新版本可用',
+  pleaseUpdateToLatestVersion: '请更新到最新版本以获得更好的体验和新功能。',
+  updateNow: '立即更新',
 };

@@ -143,4 +143,8 @@ export default {
   enterQuestion: 'Enter your question',
   send: 'Send',
   remaining: 'Remaining',
+  newVersionAvailable: 'New Version Available',
+  pleaseUpdateToLatestVersion:
+    'Please update to the latest version for better experience and new features.',
+  updateNow: 'Update Now',
 };

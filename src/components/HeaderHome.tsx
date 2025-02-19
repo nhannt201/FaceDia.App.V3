@@ -12,49 +12,19 @@ import {
 import AppImages from '../assets/images';
 import { responsive } from '../utils/responsive';
 import { Typography } from '../constants/typography';
-import AppConfig from '../constants/appConfig';
-import InAppReview from 'react-native-in-app-review';
 import AppColors from '../constants/colors';
 
-export const HeaderHome: React.FC = () => {
+interface HeaderHomeProps {
+  onRateApp: () => void;
+  isLoading: boolean;
+}
+
+export const HeaderHome: React.FC<HeaderHomeProps> = ({
+  onRateApp,
+  isLoading,
+}) => {
   const { t } = useTranslation();
 
-  const [loadingRate, setLoadingRate] = useState(false);
-
-  const handleRateApp = async () => {
-    const isAvailable = await InAppReview.isAvailable();
-
-    if (isAvailable) {
-      setLoadingRate(true);
-      setTimeout(() => {
-        InAppReview.RequestInAppReview()
-          .then(hasFlowFinishedSuccessfully => {
-            // when return true in android it means user finished or close review flow
-            console.log('InAppReview in android', hasFlowFinishedSuccessfully);
-
-            // when return true in ios it means review flow lanuched to user.
-            console.log(
-              'InAppReview in ios has launched successfully',
-              hasFlowFinishedSuccessfully,
-            );
-            if (hasFlowFinishedSuccessfully) {
-              Linking.openURL(AppConfig.playStoreUrl);
-            }
-            setLoadingRate(false);
-          })
-          .catch(error => {
-            //we continue our app flow.
-            // we have some error could happen while lanuching InAppReview,
-            // Check table for errors and code number that can return in catch.
-            console.log(error);
-            setLoadingRate(false);
-          });
-      }, 1000);
-      console.log('RequestInAppReview success');
-    } else {
-      Linking.openURL(AppConfig.playStoreUrl);
-    }
-  };
   return (
     <View style={styles.header}>
       <Image source={AppImages.logo} style={styles.avatar} />
@@ -63,11 +33,11 @@ export const HeaderHome: React.FC = () => {
         <Text style={Typography.bodySmall}>{t('appTitle')}</Text>
       </View>
       <TouchableOpacity
-        onPress={handleRateApp}
-        disabled={loadingRate}
+        onPress={onRateApp}
+        disabled={isLoading}
         style={styles.rateAppButton}
       >
-        {loadingRate ? (
+        {isLoading ? (
           <ActivityIndicator size="small" color={AppColors.primary} />
         ) : (
           <Image
