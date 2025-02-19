@@ -27,6 +27,11 @@ import {
   TestIds,
 } from 'react-native-google-mobile-ads';
 import AppConfig from '../constants/appConfig';
+import {
+  getRemoteConfig,
+  getValue,
+} from '@react-native-firebase/remote-config';
+import { getApp } from '@react-native-firebase/app';
 
 interface ChatMessage {
   id: string;
@@ -38,7 +43,6 @@ interface ChatMessage {
 const MAX_CHAT_COUNT = 10;
 const CHAT_COUNT_KEY = 'CHAT_COUNT';
 const MAX_INPUT_LENGTH = 200;
-const LIST_SUPPORT_CHAT = ['vi', 'en'];
 
 const adUnitId = __DEV__
   ? TestIds.REWARDED
@@ -62,8 +66,15 @@ const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
 const ChatBotScreen: React.FC = () => {
   const { t } = useTranslation();
 
+  const [isSupportChat, setIsSupportChat] = useState<boolean>(false);
   const language = t('language');
-  const isSupportChat = LIST_SUPPORT_CHAT.includes(language);
+
+  useEffect(() => {
+    const remoteConfig = getRemoteConfig(getApp());
+    const langData = getValue(remoteConfig, 'lang_support').asString();
+    const parsedData = JSON.parse(langData);
+    setIsSupportChat(parsedData.lang.includes(language));
+  }, []);
 
   const initialMessage: ChatMessage = {
     id: Date.now().toString(),
@@ -264,11 +275,6 @@ const ChatBotScreen: React.FC = () => {
     }
   };
 
-  // Tạo cuộc trò chuyện mới: reset lịch sử chat và lượt chat
-  const onNewChat = async (): Promise<void> => {
-    setChatHistory([initialMessage]);
-  };
-
   // Nhận thêm lượt chat (reset về 20) – sau này có thể tích hợp quảng cáo
   const onResetChatCount = (): void => {
     showRewardedAd();
@@ -281,9 +287,6 @@ const ChatBotScreen: React.FC = () => {
         <Text style={styles.headerTitle}>{t('chatbot')}</Text>
         {isSupportChat && (
           <View style={styles.headerActions}>
-            <TouchableOpacity style={styles.headerButton} onPress={onNewChat}>
-              <Text style={styles.headerButtonText}>{t('createNew')}</Text>
-            </TouchableOpacity>
             <View style={styles.headerButton}>
               <Text style={styles.headerButtonText}>
                 {t('remaining')}: {remainingChats}
@@ -384,7 +387,7 @@ const ChatBotScreen: React.FC = () => {
       )}
 
       {/* Khu vực nhập tin nhắn */}
-      {isSupportChat && (
+      {isSupportChat && remainingChats > 0 && (
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
