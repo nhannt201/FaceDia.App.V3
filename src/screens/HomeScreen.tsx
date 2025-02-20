@@ -45,7 +45,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       minimumFetchIntervalMillis: 0,
     });
     const newVersion = getValue(remoteConfig, 'version').asString();
-    setIsNewVersion(newVersion !== currentVersion);
+    // Only update state if newVersion exists, else assume no new version
+    if (newVersion) {
+      setIsNewVersion(newVersion !== currentVersion);
+    } else {
+      setIsNewVersion(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -117,6 +122,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           }
           handleRateApp();
         }}
+        onClose={() => setIsNewVersion(false)}
       />
     </SafeAreaView>
   );

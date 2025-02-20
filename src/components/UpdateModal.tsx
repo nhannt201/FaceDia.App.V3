@@ -10,9 +10,14 @@ import Button from './Button';
 interface UpdateModalProps {
   visible: boolean;
   onUpdate: () => void;
+  onClose?: () => void; // added optional onClose prop
 }
 
-const UpdateModal: React.FC<UpdateModalProps> = ({ visible, onUpdate }) => {
+const UpdateModal: React.FC<UpdateModalProps> = ({
+  visible,
+  onUpdate,
+  onClose,
+}) => {
   const { t } = useTranslation();
 
   return (
@@ -30,6 +35,14 @@ const UpdateModal: React.FC<UpdateModalProps> = ({ visible, onUpdate }) => {
             onPress={onUpdate}
             style={styles.button}
           />
+          {onClose && (
+            <Button
+              variant="secondary"
+              title={t('close')}
+              onPress={onClose}
+              style={styles.button}
+            />
+          )}
         </View>
       </View>
     </Modal>
@@ -69,6 +82,7 @@ const styles = StyleSheet.create({
   },
   button: {
     width: '100%',
+    marginTop: responsive.heightPixel(8),
   },
 });
 

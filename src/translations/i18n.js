@@ -8,6 +8,7 @@ import hi from './hi.js';
 import ind from './id.js';
 import km from './km.js';
 import zh from './zh.js';
+import es from './es.js'; // Added Spanish translation
 
 const languageDetector = {
   type: 'languageDetector',
@@ -26,12 +27,37 @@ const languageDetector = {
       'id-ID': 'id',
       in: 'id',
       'vi-VN': 'vi',
+      'es-ES': 'es', // Spain
+      'es-MX': 'es', // Mexico
+      'es-AR': 'es', // Argentina
+      'es-BO': 'es', // Bolivia
+      'es-CL': 'es', // Chile
+      'es-CO': 'es', // Colombia
+      'es-CR': 'es', // Costa Rica
+      'es-DO': 'es', // Dominican Republic
+      'es-EC': 'es', // Ecuador
+      'es-GT': 'es', // Guatemala
+      'es-HN': 'es', // Honduras
+      'es-NI': 'es', // Nicaragua
+      'es-PA': 'es', // Panama
+      'es-PE': 'es', // Peru
+      'es-PR': 'es', // Puerto Rico
+      'es-PY': 'es', // Paraguay
+      'es-SV': 'es', // El Salvador
+      'es-UY': 'es', // Uruguay
+      'es-VE': 'es', // Venezuela
+      'es-419': 'es', // Latin American Spanish
     };
 
-    const languageCode =
+    let languageCode =
       languageMap[locale.languageTag] ||
       languageMap[locale.languageCode] ||
       locale.languageCode;
+
+    // Ensure all Spanish variants map to 'es'
+    if (languageCode.startsWith('es')) {
+      languageCode = 'es';
+    }
 
     callback(languageCode);
   },
@@ -73,6 +99,9 @@ i18n
       },
       'zh-HK': {
         translation: zh,
+      },
+      es: {
+        translation: es,
       },
     },
     lng: undefined,
