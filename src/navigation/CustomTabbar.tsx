@@ -21,6 +21,10 @@ const CustomTabBar = ({
         return isFocused
           ? AppImages.tab_home_active
           : AppImages.tab_home_inactive;
+      case SCREENS.ANALYSIS:
+        return isFocused
+          ? AppImages.tab_analysis_active
+          : AppImages.tab_analysis;
       case SCREENS.CHATBOT:
         return isFocused ? AppImages.tab_chat_active : AppImages.tab_chat;
       case SCREENS.ABOUT:
@@ -34,6 +38,8 @@ const CustomTabBar = ({
     switch (routeName) {
       case SCREENS.HOME:
         return t('home');
+      case SCREENS.ANALYSIS:
+        return t('analysis.name');
       case SCREENS.CHATBOT:
         return t('chatbot');
       case SCREENS.ABOUT:
@@ -76,7 +82,11 @@ const CustomTabBar = ({
               source={getIcon(isFocused, route.name)}
               style={styles.tabIcon}
             />
-            <Text style={[styles.tabText, isFocused && styles.tabTextFocused]}>
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={[styles.tabText, isFocused && styles.tabTextFocused]}
+            >
               {getLabel(route.name)}
             </Text>
           </TouchableOpacity>
@@ -98,9 +108,12 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     alignItems: 'center',
+    paddingHorizontal: responsive.widthPixel(4),
   },
   tabText: {
     ...Typography.tabBarLabel,
+    width: '100%',
+    textAlign: 'center',
   },
   tabTextFocused: {
     color: AppColors.primary,

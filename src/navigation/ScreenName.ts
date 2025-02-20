@@ -13,6 +13,7 @@ export const SCREENS = {
   CREATE_DIAGNOSIS: 'CreateDiagnosis',
   PREVIEW_IMAGE: 'PreviewImage',
   RESULT_DIAGNOSIS: 'ResultDiagnosis',
+  ANALYSIS: 'Analysis', // Thêm định danh cho màn hình phân tích
 } as const;
 
 export type ScreenNames = (typeof SCREENS)[keyof typeof SCREENS];

@@ -131,13 +131,15 @@ export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={styles.historyContainer}>
-      <HistoryHeader
-        isSelectionMode={isSelectionMode}
-        selectedCount={selectedItems.length}
-        onCancel={handleCancel}
-        onDateRangeSelect={handleDateRangeSelect}
-        dateRange={dateRange}
-      />
+      <View style={styles.historyHeaderContainer}>
+        <HistoryHeader
+          isSelectionMode={isSelectionMode}
+          selectedCount={selectedItems.length}
+          onCancel={handleCancel}
+          onDateRangeSelect={handleDateRangeSelect}
+          dateRange={dateRange}
+        />
+      </View>
       <FlatList
         data={diagnosisHistory}
         renderItem={({ item }) => (
@@ -189,6 +191,9 @@ const styles = StyleSheet.create({
   historyContainer: {
     flex: 1,
     marginHorizontal: responsive.widthPixel(16),
+  },
+  historyHeaderContainer: {
+    marginBottom: 16,
   },
   emptyContainer: {
     flex: 1,

@@ -147,4 +147,38 @@ export default {
   pleaseUpdateToLatestVersion:
     'Vui lòng cập nhật phiên bản mới nhất để có trải nghiệm tốt hơn và các tính năng mới.',
   updateNow: 'Cập Nhật Ngay',
+  analysis: {
+    name: 'Phân tích',
+    title: 'Thống kê và phân tích',
+    averageAcneRatio: 'Tỷ lệ trung bình các loại mụn (%)',
+    totalAcneDistribution: 'Phân bố tổng thể các loại mụn (%)',
+    highestTypeNeedsFocus:
+      'Loại mụn {{type}} chiếm tỷ lệ cao nhất ({{value}}%), cần được ưu tiên điều trị.',
+    unevenDistribution:
+      'Có sự chênh lệch lớn giữa các loại mụn, cần có phương pháp điều trị phù hợp cho từng loại.',
+    multipleTypes:
+      'Da đang có nhiều loại mụn với tỷ lệ tương đương nhau, nên áp dụng phương pháp điều trị tổng thể.',
+    evenDistribution:
+      'Các loại mụn phân bố khá đồng đều, có thể duy trì phương pháp điều trị hiện tại.',
+    highAverageDistribution:
+      'Tỷ lệ phân bố mụn cao (>30%), cần có phương pháp điều trị tích cực.',
+    mediumAverageDistribution:
+      'Tỷ lệ phân bố mụn ở mức trung bình (15-30%), cần duy trì và cải thiện điều trị.',
+    lowAverageDistribution:
+      'Tỷ lệ phân bố mụn thấp (<15%), tiếp tục duy trì phương pháp điều trị hiện tại.',
+    detailedAnalysisTitle: 'ĐÁNH GIÁ CHI TIẾT',
+    treatmentRecommendation: 'KHUYẾN NGHỊ ĐIỀU TRỊ',
+    highestType: 'Loại mụn {{type}} chiếm tỷ lệ cao nhất ({{value}}%)',
+    lowestType: 'Loại mụn {{type}} có tỷ lệ thấp nhất ({{value}}%)',
+    focusTreatment: 'Tập trung điều trị loại mụn {{type}}',
+    maintainPrevention:
+      'Duy trì các biện pháp phòng ngừa cho các loại mụn khác',
+    regularCheckup: 'Tái khám định kỳ để theo dõi tiến triển',
+    total: 'Tổng',
+    noData: 'Không có dữ liệu',
+    recentTrend: 'Xu hướng gần đây: {{trend}}',
+    stableTrend: 'Tình trạng mụn khá ổn định, không có thay đổi đáng kể.',
+    increase: 'tăng',
+    decrease: 'giảm',
+  },
 };

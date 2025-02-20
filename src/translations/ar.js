@@ -142,4 +142,37 @@ export default {
   pleaseUpdateToLatestVersion:
     'يرجى التحديث إلى أحدث إصدار للحصول على تجربة أفضل وميزات جديدة.',
   updateNow: 'التحديث الآن',
+  analysis: {
+    name: 'تحليل',
+    title: 'الإحصائيات والتحليل',
+    averageAcneRatio: 'متوسط نسبة أنواع حب الشباب (%)',
+    totalAcneDistribution: 'التوزيع الكلي لحب الشباب (%)',
+    highestTypeNeedsFocus:
+      '{{type}} لديه أعلى نسبة ({{value}}%)، يحتاج إلى علاج ذو أولوية.',
+    unevenDistribution:
+      'هناك تفاوت كبير بين أنواع حب الشباب، مما يتطلب علاجاً محدداً لكل نوع.',
+    multipleTypes:
+      'البشرة لديها أنواع متعددة من حب الشباب بنسب متشابهة، ينبغي تطبيق علاج شامل.',
+    evenDistribution:
+      'أنواع حب الشباب موزعة بالتساوي، يمكن الحفاظ على طريقة العلاج الحالية.',
+    highAverageDistribution:
+      'نسبة توزيع حب الشباب مرتفعة (>30%)، تتطلب علاجاً مكثفاً.',
+    mediumAverageDistribution:
+      'نسبة توزيع حب الشباب متوسطة (15-30%)، تحتاج إلى الحفاظ على العلاج وتحسينه.',
+    lowAverageDistribution:
+      'نسبة توزيع حب الشباب منخفضة (<15%)، الاستمرار في الحفاظ على العلاج الحالي.',
+    detailedAnalysisTitle: 'تحليل مفصل',
+    treatmentRecommendation: 'توصيات العلاج',
+    highestType: '{{type}} لديه أعلى نسبة ({{value}}%)',
+    lowestType: '{{type}} لديه أقل نسبة ({{value}}%)',
+    focusTreatment: 'التركيز على علاج {{type}}',
+    maintainPrevention: 'الحفاظ على التدابير الوقائية لأنواع حب الشباب الأخرى',
+    regularCheckup: 'فحوصات منتظمة لمراقبة التقدم',
+    total: 'المجموع',
+    noData: 'لا توجد بيانات',
+    recentTrend: 'الاتجاه الأخير: {{trend}}',
+    stableTrend: 'حالة حب الشباب مستقرة، لا توجد تغييرات ملحوظة.',
+    increase: 'زاد',
+    decrease: 'انخفض',
+  },
 };

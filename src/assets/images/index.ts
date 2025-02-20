@@ -7,6 +7,8 @@ const AppImages = {
   tab_find_spa: require('./tab_spa.png'),
   tab_chat: require('./tab_chat.png'),
   tab_chat_active: require('./tab_chat_active.png'),
+  tab_analysis: require('./tab_analysis.png'),
+  tab_analysis_active: require('./tab_analysis_active.png'),
   tab_info_active: require('./tab_infor_active.png'),
   tab_info: require('./tab_infor.png'),
   rate_app: require('./rate_app.png'),

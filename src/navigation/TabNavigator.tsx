@@ -5,6 +5,7 @@ import AppColors from '../constants/colors';
 import { FONTS } from '../constants/typography';
 import AboutScreen from '../screens/AboutScreen';
 import HomeScreen from '../screens/HomeScreen';
+import AnalysisScreen from '../screens/AnalysisScreen'; // Nhập màn hình phân tích
 import { responsive } from '../utils/responsive';
 import CustomTabBar from './CustomTabbar';
 import { SCREENS } from './ScreenName';
@@ -18,9 +19,14 @@ const TAB_SCREENS = [
     component: HomeScreen,
   },
   {
+    name: SCREENS.ANALYSIS,
+    component: AnalysisScreen,
+  },
+  {
     name: SCREENS.CHATBOT,
     component: ChatBotScreen,
   },
+
   {
     name: SCREENS.ABOUT,
     component: AboutScreen,

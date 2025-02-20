@@ -158,4 +158,38 @@ export default {
   pleaseUpdateToLatestVersion:
     'Por favor, actualiza a la última versión para una mejor experiencia y nuevas funciones.',
   updateNow: 'Actualizar ahora',
+  analysis: {
+    name: 'Análisis',
+    title: 'Estadísticas y Análisis',
+    averageAcneRatio: 'Proporción Promedio de Tipos de Acné (%)',
+    totalAcneDistribution: 'Distribución Total del Acné (%)',
+    highestTypeNeedsFocus:
+      '{{type}} tiene la proporción más alta ({{value}}%), necesita tratamiento prioritario.',
+    unevenDistribution:
+      'Hay una gran disparidad entre los tipos de acné, requiriendo tratamiento específico para cada tipo.',
+    multipleTypes:
+      'La piel tiene múltiples tipos de acné con proporciones similares, se debe aplicar un tratamiento integral.',
+    evenDistribution:
+      'Los tipos de acné están distribuidos uniformemente, se puede mantener el método de tratamiento actual.',
+    highAverageDistribution:
+      'Alta proporción de distribución de acné (>30%), requiere tratamiento intensivo.',
+    mediumAverageDistribution:
+      'Proporción media de distribución de acné (15-30%), necesita mantener y mejorar el tratamiento.',
+    lowAverageDistribution:
+      'Baja proporción de distribución de acné (<15%), continuar manteniendo el tratamiento actual.',
+    detailedAnalysisTitle: 'ANÁLISIS DETALLADO',
+    treatmentRecommendation: 'RECOMENDACIONES DE TRATAMIENTO',
+    highestType: '{{type}} tiene la proporción más alta ({{value}}%)',
+    lowestType: '{{type}} tiene la proporción más baja ({{value}}%)',
+    focusTreatment: 'Enfocar el tratamiento en {{type}}',
+    maintainPrevention: 'Mantener medidas preventivas para otros tipos de acné',
+    regularCheckup: 'Chequeos regulares para monitorear el progreso',
+    total: 'Total',
+    noData: 'Sin datos',
+    recentTrend: 'Tendencia reciente: {{trend}}',
+    stableTrend:
+      'La condición del acné es estable, sin cambios significativos.',
+    increase: 'aumentó',
+    decrease: 'disminuyó',
+  },
 };

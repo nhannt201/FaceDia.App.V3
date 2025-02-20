@@ -150,4 +150,38 @@ export default {
   pleaseUpdateToLatestVersion:
     'Silakan perbarui ke versi terbaru untuk pengalaman yang lebih baik dan fitur baru.',
   updateNow: 'Perbarui Sekarang',
+  analysis: {
+    name: 'Analisis',
+    title: 'Statistik dan Analisis',
+    averageAcneRatio: 'Rata-rata Rasio Jenis Jerawat (%)',
+    totalAcneDistribution: 'Distribusi Total Jerawat (%)',
+    highestTypeNeedsFocus:
+      '{{type}} memiliki rasio tertinggi ({{value}}%), membutuhkan perawatan prioritas.',
+    unevenDistribution:
+      'Ada perbedaan besar antar jenis jerawat, memerlukan perawatan khusus untuk setiap jenis.',
+    multipleTypes:
+      'Kulit memiliki beberapa jenis jerawat dengan rasio serupa, sebaiknya menerapkan perawatan menyeluruh.',
+    evenDistribution:
+      'Jenis jerawat terdistribusi merata, dapat mempertahankan metode perawatan saat ini.',
+    highAverageDistribution:
+      'Rasio distribusi jerawat tinggi (>30%), memerlukan perawatan intensif.',
+    mediumAverageDistribution:
+      'Rasio distribusi jerawat sedang (15-30%), perlu mempertahankan dan meningkatkan perawatan.',
+    lowAverageDistribution:
+      'Rasio distribusi jerawat rendah (<15%), lanjutkan mempertahankan perawatan saat ini.',
+    detailedAnalysisTitle: 'ANALISIS RINCI',
+    treatmentRecommendation: 'REKOMENDASI PERAWATAN',
+    highestType: '{{type}} memiliki rasio tertinggi ({{value}}%)',
+    lowestType: '{{type}} memiliki rasio terendah ({{value}}%)',
+    focusTreatment: 'Fokus perawatan pada {{type}}',
+    maintainPrevention:
+      'Pertahankan tindakan pencegahan untuk jenis jerawat lainnya',
+    regularCheckup: 'Pemeriksaan rutin untuk memantau perkembangan',
+    total: 'Total',
+    noData: 'Tidak ada data',
+    recentTrend: 'Tren terkini: {{trend}}',
+    stableTrend: 'Kondisi jerawat stabil, tidak ada perubahan signifikan.',
+    increase: 'meningkat',
+    decrease: 'menurun',
+  },
 };

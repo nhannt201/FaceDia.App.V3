@@ -147,4 +147,37 @@ export default {
   pleaseUpdateToLatestVersion:
     'Please update to the latest version for better experience and new features.',
   updateNow: 'Update Now',
+  analysis: {
+    name: 'Analysis',
+    title: 'Statistics and Analysis',
+    averageAcneRatio: 'Average Acne Type Ratio (%)',
+    totalAcneDistribution: 'Total Acne Distribution (%)',
+    highestTypeNeedsFocus:
+      '{{type}} has the highest ratio ({{value}}%), needs prioritized treatment.',
+    unevenDistribution:
+      'There is a large disparity between acne types, requiring specific treatment for each type.',
+    multipleTypes:
+      'Skin has multiple acne types with similar ratios, should apply comprehensive treatment.',
+    evenDistribution:
+      'Acne types are evenly distributed, can maintain current treatment method.',
+    highAverageDistribution:
+      'High acne distribution ratio (>30%), requires intensive treatment.',
+    mediumAverageDistribution:
+      'Medium acne distribution ratio (15-30%), need to maintain and improve treatment.',
+    lowAverageDistribution:
+      'Low acne distribution ratio (<15%), continue maintaining current treatment.',
+    detailedAnalysisTitle: 'DETAILED ANALYSIS',
+    treatmentRecommendation: 'TREATMENT RECOMMENDATIONS',
+    highestType: '{{type}} has the highest ratio ({{value}}%)',
+    lowestType: '{{type}} has the lowest ratio ({{value}}%)',
+    focusTreatment: 'Focus treatment on {{type}}',
+    maintainPrevention: 'Maintain preventive measures for other acne types',
+    regularCheckup: 'Regular check-ups to monitor progress',
+    total: 'Total',
+    noData: 'No data',
+    recentTrend: 'Recent trend: {{trend}}',
+    stableTrend: 'Acne condition is stable, no significant changes.',
+    increase: 'increased',
+    decrease: 'decreased',
+  },
 };
