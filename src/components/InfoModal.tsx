@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import ImageView from 'react-native-image-viewing'; // new import
 
 import AppImages from '../assets/images';
 import AppColors from '../constants/colors';
@@ -92,6 +93,7 @@ const InfoModal = (
 ) => {
   const { t } = useTranslation();
   const [data, setData] = useState<AcneItemConfig | null>(null);
+  const [zoomVisible, setZoomVisible] = useState(false); // new state
 
   React.useEffect(() => {
     const backAction = () => {
@@ -148,11 +150,13 @@ const InfoModal = (
             showsVerticalScrollIndicator={false}
           >
             <View onStartShouldSetResponder={() => true}>
-              <Image
-                source={{ uri: data?.imageLink }}
-                style={styles.image}
-                resizeMode="cover"
-              />
+              <TouchableOpacity onPress={() => setZoomVisible(true)}>
+                <Image
+                  source={{ uri: data?.imageLink }}
+                  style={styles.image}
+                  resizeMode="cover"
+                />
+              </TouchableOpacity>
               <View style={styles.guideContainer}>
                 <Text style={styles.sectionTitle}>{t('reason')}</Text>
                 {data?.data.reason[t('language')]?.map((item: string) =>
@@ -169,6 +173,13 @@ const InfoModal = (
           </ScrollView>
         </TouchableOpacity>
       </TouchableOpacity>
+      {/* New Image zoom viewer */}
+      <ImageView
+        images={[{ uri: data?.imageLink || '' }]}
+        imageIndex={0}
+        visible={zoomVisible}
+        onRequestClose={() => setZoomVisible(false)}
+      />
     </Modal>
   );
 };

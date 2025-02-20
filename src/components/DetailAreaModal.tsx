@@ -22,6 +22,7 @@ import {
 import { getApp } from '@react-native-firebase/app';
 import InfoModal, { InfoModalRef } from './InfoModal';
 import { MIN_DETAIL_PERCENT } from '../constants/displayConfig';
+import ImageView from 'react-native-image-viewing'; // new import
 
 interface DetailAreaModalProps {
   visible: boolean;
@@ -42,6 +43,7 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
   >(null);
   const [isInfoModalVisible, setIsInfoModalVisible] = React.useState(false);
   const modalRef = React.useRef<InfoModalRef>(null);
+  const [zoomVisible, setZoomVisible] = React.useState(false); // new state
 
   useEffect(() => {
     getAcneData();
@@ -145,10 +147,12 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
               scrollEventThrottle={16}
             >
               {croppedImage && (
-                <Image
-                  source={{ uri: croppedImage }}
-                  style={styles.croppedImage}
-                />
+                <TouchableOpacity onPress={() => setZoomVisible(true)}>
+                  <Image
+                    source={{ uri: croppedImage }}
+                    style={styles.croppedImage}
+                  />
+                </TouchableOpacity>
               )}
 
               {data && data.length > 0 ? (
@@ -197,7 +201,13 @@ const DetailAreaModal: React.FC<DetailAreaModalProps> = ({
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
-
+      {/* New Image zoom viewer */}
+      <ImageView
+        images={[{ uri: croppedImage || '' }]}
+        imageIndex={0}
+        visible={zoomVisible}
+        onRequestClose={() => setZoomVisible(false)}
+      />
       <InfoModal
         ref={modalRef}
         visible={isInfoModalVisible}
