@@ -143,25 +143,28 @@ const InfoModal = (
           </View>
 
           <ScrollView
-            style={styles.scrollView}
+            style={[styles.scrollView, { flex: 1 }]}
+            contentContainerStyle={{ flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
           >
-            <Image
-              source={{ uri: data?.imageLink }}
-              style={styles.image}
-              resizeMode="cover"
-            />
-            <View style={styles.guideContainer}>
-              <Text style={styles.sectionTitle}>{t('reason')}</Text>
-              {data?.data.reason[t('language')]?.map((item: string) => {
-                return parseBBCode(item);
-              })}
-              <View style={styles.separator} />
-              <Text style={styles.sectionTitle}>{t('resolve')}</Text>
-              {data?.data.resolve[t('language')]?.map((item: string) => {
-                return parseBBCode(item);
-              })}
-              <View style={styles.bottomPadding} />
+            <View onStartShouldSetResponder={() => true}>
+              <Image
+                source={{ uri: data?.imageLink }}
+                style={styles.image}
+                resizeMode="cover"
+              />
+              <View style={styles.guideContainer}>
+                <Text style={styles.sectionTitle}>{t('reason')}</Text>
+                {data?.data.reason[t('language')]?.map((item: string) =>
+                  parseBBCode(item),
+                )}
+                <View style={styles.separator} />
+                <Text style={styles.sectionTitle}>{t('resolve')}</Text>
+                {data?.data.resolve[t('language')]?.map((item: string) =>
+                  parseBBCode(item),
+                )}
+                <View style={styles.bottomPadding} />
+              </View>
             </View>
           </ScrollView>
         </TouchableOpacity>
@@ -178,9 +181,11 @@ const styles = StyleSheet.create({
   },
   content: {
     backgroundColor: AppColors.white,
-    borderTopLeftRadius: responsive.widthPixel(20),
-    borderTopRightRadius: responsive.widthPixel(20),
-    maxHeight: '80%',
+    borderTopLeftRadius: 0, // Loại bỏ bo tròn
+    borderTopRightRadius: 0, // Loại bỏ bo tròn
+    minHeight: '100%', // Full màn hình
+    maxHeight: '100%', // Full màn hình
+    flex: 1,
   },
   handleBar: {
     width: responsive.widthPixel(32),
