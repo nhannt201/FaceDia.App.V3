@@ -8,7 +8,10 @@ import hi from './hi.js';
 import ind from './id.js';
 import km from './km.js';
 import zh from './zh.js';
-import es from './es.js'; // Added Spanish translation
+import es from './es.js';
+import tr from './tr.js';
+import ne from './ne.js';
+import fr from './fr.js'; // Import French translations
 
 const languageDetector = {
   type: 'languageDetector',
@@ -47,6 +50,16 @@ const languageDetector = {
       'es-UY': 'es', // Uruguay
       'es-VE': 'es', // Venezuela
       'es-419': 'es', // Latin American Spanish
+      'tr-TR': 'tr', // Turkey
+      tr: 'tr',
+      'ne-NP': 'ne', // Nepal
+      ne: 'ne',
+      'fr-FR': 'fr', // France
+      'fr-BE': 'fr', // Belgium
+      'fr-CA': 'fr', // Canada
+      'fr-CH': 'fr', // Switzerland
+      'fr-LU': 'fr', // Luxembourg
+      fr: 'fr',
     };
 
     let languageCode =
@@ -57,6 +70,11 @@ const languageDetector = {
     // Ensure all Spanish variants map to 'es'
     if (languageCode.startsWith('es')) {
       languageCode = 'es';
+    }
+
+    // Ensure all French variants map to 'fr'
+    if (languageCode.startsWith('fr')) {
+      languageCode = 'fr';
     }
 
     callback(languageCode);
@@ -103,6 +121,15 @@ i18n
       es: {
         translation: es,
       },
+      tr: {
+        translation: tr,
+      },
+      ne: {
+        translation: ne,
+      },
+      fr: {
+        translation: fr,
+      },
     },
     lng: undefined,
     fallbackLng: {
@@ -111,6 +138,12 @@ i18n
       'zh-CN': ['en-US'],
       'en-GB': ['en-US'],
       id: ['en-US'], // Add specific fallback for Indonesian
+      'tr-TR': ['tr', 'en-US'],
+      'ne-NP': ['ne', 'en-US'],
+      'fr-BE': ['fr', 'en-US'],
+      'fr-CA': ['fr', 'en-US'],
+      'fr-CH': ['fr', 'en-US'],
+      'fr-LU': ['fr', 'en-US'],
       default: ['en-US'],
     },
 
