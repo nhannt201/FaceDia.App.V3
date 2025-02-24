@@ -1,0 +1,1418 @@
+[
+  {
+    "acneType": "MunTrungCa",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/trungca.png",
+    "data": {
+      "name": {
+        "vi": "Mụn trứng cá",
+        "en": "Acne vulgaris",
+        "ar": "حب الشباب",
+        "hi": "मुंहासे",
+        "id": "Jerawat",
+        "km": "មុន",
+        "zh": "痤疮",
+        "es": "Acné vulgar",
+        "fr": "Acné vulgaire",
+        "ne": "मुहाँसे",
+        "tr": "Akne vulgaris"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Tăng sản xuất dầu:[/b]",
+          "[t]Sự tăng sản xuất dầu từ tuyến dầu là một trong những nguyên nhân chính gây mụn trứng cá. Dầu thừa có thể kết hợp với tế bào chết và gây tắc nghẽn lỗ chân lông.[/t]",
+          "[b]2. Thay đổi nội tiết tố:[/b]",
+          "[t]Sự thay đổi hormone trong tuổi dậy thì, kỳ kinh nguyệt hoặc mang thai.[/t]",
+          "[b]3. Di truyền:[/b]",
+          "[t]Yếu tố di truyền có thể ảnh hưởng đến xu hướng bị mụn trứng cá.[/t]",
+          "[b]4. Chế độ ăn uống và căng thẳng:[/b]",
+          "[t]Ăn đồ nhiều dầu mỡ, căng thẳng có thể làm tình trạng mụn nặng hơn.[/t]"
+        ],
+        "en": [
+          "[b]1. Increased oil production:[/b]",
+          "[t]Excessive oil production by sebaceous glands can lead to acne by clogging pores.[/t]",
+          "[b]2. Hormonal changes:[/b]",
+          "[t]Hormonal fluctuations during puberty, menstruation, or pregnancy.[/t]",
+          "[b]3. Genetics:[/b]",
+          "[t]Genetic factors may predispose individuals to acne.[/t]",
+          "[b]4. Diet and stress:[/b]",
+          "[t]High-fat foods and stress can exacerbate acne conditions.[/t]"
+        ],
+        "ar": [
+          "[b]1. زيادة إنتاج الزيوت:[/b]",
+          "[t]يمكن أن يؤدي الإفراط في إنتاج الزيوت بواسطة الغدد الدهنية إلى حب الشباب من خلال انسداد المسام.[/t]",
+          "[b]2. التغيرات الهرمونية:[/b]",
+          "[t]التقلبات الهرمونية أثناء فترة البلوغ أو الحيض أو الحمل.[/t]",
+          "[b]3. الوراثة:[/b]",
+          "[t]العوامل الوراثية قد تجعل الأفراد أكثر عرضة لحب الشباب.[/t]",
+          "[b]4. النظام الغذائي والتوتر:[/b]",
+          "[t]يمكن أن تؤدي الأطعمة الدهنية والتوتر إلى تفاقم حالة حب الشباب.[/t]"
+        ],
+        "hi": [
+          "[b]1. बढ़ी हुई तेल उत्पादन:[/b]",
+          "[t]अत्यधिक तेल उत्पादन से पोर्स बंद हो सकते हैं, जिससे मुंहासे हो सकते हैं।[/t]",
+          "[b]2. हार्मोनल परिवर्तन:[/b]",
+          "[t]किशोरावस्था, मासिक धर्म या गर्भावस्था के दौरान हार्मोनल उतार-चढ़ाव।[/t]",
+          "[b]3. अनुवांशिकता:[/b]",
+          "[t]अनुवांशिक कारक व्यक्ति को मुंहासे के प्रति संवेदनशील बना सकते हैं।[/t]",
+          "[b]4. आहार और तनाव:[/b]",
+          "[t]अधिक वसा वाले खाद्य पदार्थ और तनाव मुंहासे की स्थिति को बिगाड़ सकते हैं।[/t]"
+        ],
+        "id": [
+          "[b]1. Produksi minyak berlebih:[/b]",
+          "[t]Produksi minyak berlebih dari kelenjar sebaceous dapat menyebabkan jerawat dengan menyumbat pori-pori.[/t]",
+          "[b]2. Perubahan hormonal:[/b]",
+          "[t]Fluktuasi hormon selama masa pubertas, menstruasi, atau kehamilan.[/t]",
+          "[b]3. Genetika:[/b]",
+          "[t]Faktor genetik dapat memengaruhi kecenderungan seseorang terhadap jerawat.[/t]",
+          "[b]4. Diet dan stres:[/b]",
+          "[t]Makanan berlemak dan stres dapat memperburuk kondisi jerawat.[/t]"
+        ],
+        "km": [
+          "[b]1. ការកើនឡើងនៃការផលិតប្រេង:[/b]",
+          "[t]ការកើនឡើងនៃការផលិតប្រេងពីសរីរាង្គប្រេង គឺជាមូលហេតុសំខាន់មួយនៃការកើតមានជំងឺ acne។ ប្រេងលើសអាចរួមបញ្ចូលជាមួយកោសិកាមរណភាព ហើយបង្កើតការរាំងស្ទាក់រន្ធរោម។[/t]",
+          "[b]2. ការប្រែប្រួលហូម៉ូន:[/b]",
+          "[t]ការប្រែប្រួលហូម៉ូននៅក្នុងវ័យជំទង់, ពេលមានរដូវស្ត្រី ឬពេលមានផ្ទៃពោះ។[/t]",
+          "[b]3. កត្តាបន្តពូជ:[/b]",
+          "[t]កត្តាបន្តពូជអាចប៉ះពាល់ដល់និន្នាការកើតមានជំងឺ acne។[/t]",
+          "[b]4. របៀបអាហារនិងភាពតានតឹង:[/b]",
+          "[t]ការបរិច្ឆេទអាហារដែលមានប្រេង និងជាតិខ្លាញ់ច្រើន ជាមួយភាពតានតឹងអាចធ្វើឲ្យស្ថានភាព acne កាន់តែធ្ងន់ធ្ងរឡើង។[/t]"
+        ],
+        "zh": [
+          "[b]1. 皮脂分泌过多:[/b]",
+          "[t]皮脂腺分泌过多的油脂会堵塞毛孔，引发痤疮。[t]",
+          "[b]2. 激素变化:[/b]",
+          "[t]青春期、月经或怀孕期间的激素波动。[t]",
+          "[b]3. 遗传因素:[/b]",
+          "[t]遗传因素可能使个人更易患痤疮。[t]",
+          "[b]4. 饮食和压力:[/b]",
+          "[t]高脂饮食和压力可能会加重痤疮情况。[t]"
+        ],
+        "es": [
+          "[b]1. Aumento de la producción de grasa:[/b]",
+          "[t]La producción excesiva de sebo puede obstruir los poros, provocando acné.[/t]",
+          "[b]2. Cambios hormonales:[/b]",
+          "[t]Fluctuaciones hormonales durante la pubertad, menstruación o embarazo.[/t]",
+          "[b]3. Genética:[/b]",
+          "[t]Los factores genéticos pueden predisponer al acné.[/t]",
+          "[b]4. Dieta y estrés:[/b]",
+          "[t]Alimentos grasos y el estrés pueden empeorar la condición.[/t]"
+        ],
+        "fr": [
+          "[b]1. Augmentation de la production de sébum:[/b]",
+          "[t]Une production excessive de sébum peut boucher les pores et provoquer l'acné.[/t]",
+          "[b]2. Changements hormonaux:[/b]",
+          "[t]Fluctuations hormonales pendant la puberté, les menstruations ou la grossesse.[/t]",
+          "[b]3. Génétique:[/b]",
+          "[t]Les facteurs génétiques peuvent prédisposer à l'acné.[/t]",
+          "[b]4. Alimentation et stress:[/b]",
+          "[t]Une alimentation grasse et le stress peuvent aggraver l'acné.[/t]"
+        ],
+        "ne": [
+          "[b]1. तेल उत्पादनमा वृद्धि:[/b]",
+          "[t]सेबमको अत्यधिक उत्पादनले छिद्रहरू बन्द गराउन सक्छ, जसका कारण मुहाँसे हुन्छन्।[/t]",
+          "[b]2. हर्मोनल परिवर्तनहरू:[/b]",
+          "[t]यौवन, मासिक धर्म वा गर्भावस्थामा हर्मोनमा उतार-चढाव।[/t]",
+          "[b]3. आनुवंशिकता:[/b]",
+          "[t]आनुवंशिक कारणहरूले मुहाँसेका लागि प्रवणता बढाउन सक्छन्।[/t]",
+          "[b]4. आहार र तनाव:[/b]",
+          "[t]तेलयुक्त खाना र तनावले अवस्थालाई बिगार्न सक्छ।[/t]"
+        ],
+        "tr": [
+          "[b]1. Yağ üretiminde artış:[/b]",
+          "[t]Aşırı sebum üretimi gözenekleri tıkayarak akneye neden olabilir.[/t]",
+          "[b]2. Hormonal değişiklikler:[/b]",
+          "[t]Ergenlik, adet dönemi veya hamilelik sırasında hormonal dalgalanmalar.[/t]",
+          "[b]3. Genetik:[/b]",
+          "[t]Genetik faktörler akneye yatkınlığa neden olabilir.[/t]",
+          "[b]4. Diyet ve stres:[/b]",
+          "[t]Yağlı yiyecekler ve stres akneyi kötüleştirebilir.[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Sử dụng sản phẩm làm sạch phù hợp:[/b]",
+          "[t]Chọn sữa rửa mặt dịu nhẹ và không gây kích ứng.[/t]",
+          "[b]2. Trị liệu y tế:[/b]",
+          "[t]Sử dụng thuốc trị mụn chứa benzoyl peroxide, salicylic acid hoặc theo kê đơn bác sĩ.[/t]",
+          "[b]3. Chăm sóc da đúng cách:[/b]",
+          "[t]Không tự ý nặn mụn và duy trì chế độ ăn lành mạnh.[/t]"
+        ],
+        "en": [
+          "[b]1. Use appropriate cleansers:[/b]",
+          "[t]Choose gentle, non-irritating facial cleansers.[/t]",
+          "[b]2. Medical treatments:[/b]",
+          "[t]Use acne treatments containing benzoyl peroxide, salicylic acid, or prescribed medication.[/t]",
+          "[b]3. Proper skincare:[/b]",
+          "[t]Avoid popping pimples and maintain a healthy diet.[/t]"
+        ],
+        "ar": [
+          "[b]1. استخدام منظفات مناسبة:[/b]",
+          "[t]اختر منظفات وجه لطيفة وغير مهيجة.[/t]",
+          "[b]2. العلاجات الطبية:[/b]",
+          "[t]استخدام علاجات حب الشباب التي تحتوي على بنزويل بيروكسايد أو حمض الساليسيليك أو الأدوية الموصوفة.[/t]",
+          "[b]3. العناية الصحيحة بالبشرة:[/b]",
+          "[t]تجنب فقع الحبوب والحفاظ على نظام غذائي صحي.[/t]"
+        ],
+        "hi": [
+          "[b]1. उपयुक्त क्लींजर का उपयोग करें:[/b]",
+          "[t]मुलायम, गैर-प्रेरक चेहरे के क्लींजर का चयन करें।[/t]",
+          "[b]2. चिकित्सा उपचार:[/b]",
+          "[t]बेंज़ॉयल पेरोक्साइड, सैलिसिलिक एसिड युक्त मुंहासे उपचार का उपयोग करें या डॉक्टर द्वारा निर्धारित दवाएं।[/t]",
+          "[b]3. उचित त्वचा देखभाल:[/b]",
+          "[t]मुंहासों को फोड़ने से बचें और स्वस्थ आहार बनाए रखें।[/t]"
+        ],
+        "id": [
+          "[b]1. Gunakan pembersih yang sesuai:[/b]",
+          "[t]Pilih pembersih wajah yang lembut dan tidak menyebabkan iritasi.[/t]",
+          "[b]2. Perawatan medis:[/b]",
+          "[t]Gunakan perawatan jerawat yang mengandung benzoyl peroxide, salicylic acid, atau obat yang diresepkan.[/t]",
+          "[b]3. Perawatan kulit yang benar:[/b]",
+          "[t]Hindari memencet jerawat dan jaga pola makan sehat.[/t]"
+        ],
+        "km": [
+          "[b]1. ប្រើផលិតផលសំអាតសមស្រប:[/b]",
+          "[t]ជ្រើសរើសសាប៊ូលាងមុខដែលទន់ភ្លន់ និងមិនធ្វើអោយរំខាន។[/t]",
+          "[b]2. ការព្យាបាលវេជ្ជសាស្ត្រ:[/b]",
+          "[t]ប្រើថ្នាំព្យាបាលមុនដែលមាន benzoyl peroxide, salicylic acid ឬតាមការកំណត់របស់វេជ្ជបណ្ឌិត។[/t]",
+          "[b]3. ការថែទាំស្បែកត្រឹមត្រូវ:[/b]",
+          "[t]កុំច្របល់មុនដោយខ្លួនឯង ហើយរក្សារបៀបអាហារដែលមានសុខភាពល្អ។[/t]"
+        ],
+        "zh": [
+          "[b]1. 使用适合的清洁产品:[/b]",
+          "[t]选择温和且不刺激的面部清洁产品。[t]",
+          "[b]2. 医学治疗:[/b]",
+          "[t]使用含有过氧化苯甲酰、水杨酸或处方药物的痤疮治疗产品。[t]",
+          "[b]3. 正确的皮肤护理:[/b]",
+          "[t]避免挤痘痘并保持健康饮食。[t]"
+        ],
+        "es": [
+          "[b]1. Usar limpiadores apropiados:[/b]",
+          "[t]Elige limpiadores faciales suaves y sin irritación.[/t]",
+          "[b]2. Tratamientos médicos:[/b]",
+          "[t]Utiliza tratamientos con peróxido de benzoilo, ácido salicílico o medicación recetada.[/t]",
+          "[b]3. Cuidado adecuado de la piel:[/b]",
+          "[t]Evita exprimir los granos y mantén una dieta saludable.[/t]"
+        ],
+        "fr": [
+          "[b]1. Utiliser des nettoyants appropriés:[/b]",
+          "[t]Choisissez des nettoyants doux et non irritants pour le visage.[/t]",
+          "[b]2. Traitements médicaux:[/b]",
+          "[t]Utilisez des traitements contenant du peroxyde de benzoyle, de l'acide salicylique ou des médicaments prescrits.[/t]",
+          "[b]3. Soin de la peau adéquat:[/b]",
+          "[t]Évitez de percer les boutons et adoptez une alimentation saine.[/t]"
+        ],
+        "ne": [
+          "[b]1. उपयुक्त क्लिनजरको प्रयोग गर्नुहोस्:[/b]",
+          "[t]नरम र गैर-जलनशील फेस क्लिनजर छनौट गर्नुहोस्।[/t]",
+          "[b]2. चिकित्सकीय उपचार:[/b]",
+          "[t]बेन्जोइल पेरोक्साइड, स्यालिसिलिक एसिड वा निर्धारित औषधिहरूको प्रयोग गर्नुहोस्।[/t]",
+          "[b]3. उचित स्किनकेयर:[/b]",
+          "[t]ग्रानहरू नफोरिने र स्वस्थ आहार अपनाउने।[/t]"
+        ],
+        "tr": [
+          "[b]1. Uygun temizleyiciler kullanın:[/b]",
+          "[t]Nazik ve tahriş etmeyen yüz temizleyicileri seçin.[/t]",
+          "[b]2. Tıbbi tedaviler:[/b]",
+          "[t]Benzoil peroksit, salisilik asit veya reçeteli ilaçlar kullanın.[/t]",
+          "[b]3. Doğru cilt bakımı:[/b]",
+          "[t]Sivilceleri sıkmaktan kaçının ve sağlıklı bir diyet uygulayın.[/t]"
+        ]
+      }
+    }
+  },
+  {
+    "acneType": "MunDauDen",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/dauden.png",
+    "data": {
+      "name": {
+        "vi": "Mụn đầu đen",
+        "en": "Blackheads",
+        "ar": "الرؤوس السوداء",
+        "hi": "ब्लैकहेड्स",
+        "id": "Komedo Hitam",
+        "km": "មុនក្បាលខ្មៅ",
+        "zh": "黑头",
+        "es": "Puntos negros",
+        "fr": "Points noirs",
+        "ne": "कालो ढुंगा",
+        "tr": "Siyah Noktalar"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Tắc nghẽn lỗ chân lông:[/b]",
+          "[t]Bã nhờn và tế bào chết tích tụ trong lỗ chân lông.[/t]",
+          "[b]2. Oxy hóa:[/b]",
+          "[t]Tiếp xúc với không khí làm bã nhờn chuyển thành màu đen.[/t]",
+          "[b]3. Thiếu làm sạch da:[/b]",
+          "[t]Không tẩy trang hoặc rửa mặt đúng cách.[/t]"
+        ],
+        "en": [
+          "[b]1. Clogged pores:[/b]",
+          "[t]Sebum and dead skin cells accumulate in pores.[/t]",
+          "[b]2. Oxidation:[/b]",
+          "[t]Exposure to air turns sebum black.[/t]",
+          "[b]3. Poor skin cleansing:[/b]",
+          "[t]Failure to properly remove makeup or cleanse skin.[/t]"
+        ],
+        "ar": [
+          "[b]1. انسداد المسام:[/b]",
+          "[t]تراكم الزهم وخلايا الجلد الميتة في المسام.[/t]",
+          "[b]2. الأكسدة:[/b]",
+          "[t]تعرض الزهم للهواء يجعله يتحول إلى اللون الأسود.[/t]",
+          "[b]3. قلة تنظيف البشرة:[/b]",
+          "[t]عدم إزالة المكياج أو تنظيف البشرة بشكل صحيح.[/t]"
+        ],
+        "hi": [
+          "[b]1. रोमछिद्रों का अवरोधन:[/b]",
+          "[t]सीबम और मृत त्वचा कोशिकाएँ रोमछिद्रों में जमा हो जाती हैं।[/t]",
+          "[b]2. ऑक्सीकरण:[/b]",
+          "[t]हवा के संपर्क में आने से सीबम काला हो जाता है।[/t]",
+          "[b]3. त्वचा की सफाई में कमी:[/b]",
+          "[t]सही तरीके से मेकअप नहीं हटाने या सफाई नहीं करने से समस्या होती है।[/t]"
+        ],
+        "id": [
+          "[b]1. Pori tersumbat:[/b]",
+          "[t]Sebum dan sel kulit mati menumpuk di pori-pori.[/t]",
+          "[b]2. Oksidasi:[/b]",
+          "[t]Paparan udara membuat sebum menjadi hitam.[/t]",
+          "[b]3. Kurangnya pembersihan kulit:[/b]",
+          "[t]Gagal membersihkan makeup atau kulit dengan benar.[/t]"
+        ],
+        "km": [
+          "[b]1. ការរុំស្ទះរន្ធរោម:[/b]",
+          "[t]ប្រេងធម្មជាតិ និងកោសិកាមរណភាពជុំគ្នានៅក្នុងរន្ធរោម។[/t]",
+          "[b]2. ការកុះករ:[/b]",
+          "[t]ការប៉ះពាល់នឹងខ្យល់ធ្វើអោយប្រេងធម្មជាតិផ្លាស់ប្តូរពណ៌ជាខ្មៅ។[/t]",
+          "[b]3. ការខ្វះការសម្អាតស្បែក:[/b]",
+          "[t]មិនលាងសម្អាតម៉ាកអាប់ ឬមុខដោយត្រឹមត្រូវ។[/t]"
+        ],
+        "zh": [
+          "[b]1. 毛孔堵塞:[/b]",
+          "[t]皮脂和死皮细胞积聚在毛孔中。[t]",
+          "[b]2. 氧化:[/b]",
+          "[t]皮脂接触空气后变黑。[t]",
+          "[b]3. 清洁不足:[/b]",
+          "[t]未能彻底卸妆或清洁皮肤。[t]"
+        ],
+        "es": [
+          "[b]1. Poros obstruidos:[/b]",
+          "[t]La acumulación de sebo y células muertas obstruye los poros.[/t]",
+          "[b]2. Oxidación:[/b]",
+          "[t]La exposición al aire provoca que el sebo se oscurezca.[/t]",
+          "[b]3. Limpieza inadecuada:[/b]",
+          "[t]No remover adecuadamente el maquillaje o limpiar la piel.[/t]"
+        ],
+        "fr": [
+          "[b]1. Poros obstrués:[/b]",
+          "[t]Le sébum et les cellules mortes obstruent les pores.[/t]",
+          "[b]2. Oxydation:[/b]",
+          "[t]L'exposition à l'air assombrit le sébum.[/t]",
+          "[b]3. Mauvaise hygiène de la peau:[/b]",
+          "[t]Un nettoyage insuffisant du maquillage ou de la peau.[/t]"
+        ],
+        "ne": [
+          "[b]1. छिद्रहरू बन्द:[/b]",
+          "[t]सेबम र मृत कोषहरूले छिद्रहरू बन्द गर्न सक्छन्।[/t]",
+          "[b]2. अक्सिडेसन:[/b]",
+          "[t]हावासँग सम्पर्क हुँदा सेबम कालो बन्न सक्छ।[/t]",
+          "[b]3. अनुचित सफाई:[/b]",
+          "[t]मेकअप नहटाउनु वा असमान्य सफाइको कारणले।[/t]"
+        ],
+        "tr": [
+          "[b]1. Tıkalı gözenekler:[/b]",
+          "[t]Sebum ve ölü deri hücreleri gözenekleri tıkayabilir.[/t]",
+          "[b]2. Oksidasyon:[/b]",
+          "[t]Havayla temas sebumun siyahlaşmasına neden olur.[/t]",
+          "[b]3. Yetersiz temizlik:[/b]",
+          "[t]Makyajın doğru temizlenmemesi veya cilt temizliğinde yetersizlik.[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Tẩy tế bào chết nhẹ nhàng:[/b]",
+          "[t]Sử dụng sản phẩm chứa AHA/BHA để làm sạch lỗ chân lông.[/t]",
+          "[b]2. Rửa mặt đều đặn:[/b]",
+          "[t]Dùng sữa rửa mặt phù hợp cho loại da của bạn.[/t]"
+        ],
+        "en": [
+          "[b]1. Gentle exfoliation:[/b]",
+          "[t]Use products with AHA/BHA to clean clogged pores.[/t]",
+          "[b]2. Regular cleansing:[/b]",
+          "[t]Use facial cleansers suitable for your skin type.[/t]"
+        ],
+        "ar": [
+          "[b]1. تقشير لطيف:[/b]",
+          "[t]استخدام منتجات تحتوي على AHA/BHA لتنظيف المسام.[/t]",
+          "[b]2. تنظيف منتظم:[/b]",
+          "[t]استخدام منظفات مناسبة لنوع بشرتك.[/t]"
+        ],
+        "hi": [
+          "[b]1. सौम्य एक्सफोलिएशन:[/b]",
+          "[t]AHA/BHA युक्त उत्पादों का उपयोग करें।[/t]",
+          "[b]2. नियमित सफाई:[/b]",
+          "[t]अपनी त्वचा के प्रकार के लिए उपयुक्त क्लींजर का उपयोग करें।[/t]"
+        ],
+        "id": [
+          "[b]1. Eksfoliasi lembut:[/b]",
+          "[t]Gunakan produk dengan AHA/BHA untuk membersihkan pori-pori.[/t]",
+          "[b]2. Pembersihan rutin:[/b]",
+          "[t]Gunakan pembersih wajah yang cocok untuk jenis kulit Anda.[/t]"
+        ],
+        "km": [
+          "[b]1. ការលើកកោសិកាស្បែកដែលស្លាប់ចេញដោយស្រទន់:[/b]",
+          "[t]ប្រើផលិតផលដែលមាន AHA/BHA ដើម្បីសម្អាតរន្ធរោម។[/t]",
+          "[b]2. លាងមុខជាប្រចាំ:[/b]",
+          "[t]ប្រើសាប៊ូលាងមុខដែលសមស្របសម្រាប់ប្រភេទស្បែករបស់អ្នក។[/t]"
+        ],
+        "zh": [
+          "[b]1. 温和去角质:[/b]",
+          "[t]使用含有 AHA/BHA 的产品清洁毛孔。[t]",
+          "[b]2. 定期清洁:[/b]",
+          "[t]选择适合自己肤质的洗面奶。[t]"
+        ],
+        "es": [
+          "[b]1. Exfoliación suave:[/b]",
+          "[t]Usa productos con AHA/BHA para limpiar los poros.[/t]",
+          "[b]2. Limpieza regular:[/b]",
+          "[t]Utiliza limpiadores faciales adecuados para tu tipo de piel.[/t]"
+        ],
+        "fr": [
+          "[b]1. Exfoliation douce:[/b]",
+          "[t]Utilisez des produits à base d'AHA/BHA pour déboucher les pores.[/t]",
+          "[b]2. Nettoyage régulier:[/b]",
+          "[t]Choisissez un nettoyant adapté à votre type de peau.[/t]"
+        ],
+        "ne": [
+          "[b]1. हल्का एक्सफोलिएशन:[/b]",
+          "[t]AHA/BHA आधारित उत्पादन प्रयोग गरेर छिद्र सफा गर्नुहोस्।[/t]",
+          "[b]2. नियमित सफाइ:[/b]",
+          "[t]तपाईंको छालाको प्रकार अनुसारको फेस क्लिनजर प्रयोग गर्नुहोस्।[/t]"
+        ],
+        "tr": [
+          "[b]1. Nazik eksfoliasyon:[/b]",
+          "[t]Tıkalı gözenekleri temizlemek için AHA/BHA içeren ürünler kullanın.[/t]",
+          "[b]2. Düzenli temizlik:[/b]",
+          "[t]Cilt tipinize uygun yüz temizleyicileri tercih edin.[/t]"
+        ]
+      }
+    }
+  },
+  {
+    "acneType": "MunDauTrang",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/dautrang.png",
+    "data": {
+      "name": {
+        "vi": "Mụn đầu trắng",
+        "en": "Whiteheads",
+        "ar": "الرؤوس البيضاء",
+        "hi": "सफेद धब्बे",
+        "id": "Titik Putih",
+        "km": "មូលត្នោតស",
+        "zh": "白头",
+        "es": "Puntos blancos",
+        "fr": "Points blancs",
+        "ne": "सेतो ढुंगा",
+        "tr": "Beyaz Noktalar"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Lỗ chân lông bị bít kín:[/b]",
+          "[t]Bã nhờn và tế bào chết bị giữ lại dưới da và không tiếp xúc với không khí.[/t]",
+          "[b]2. Rối loạn hormone:[/b]",
+          "[t]Hormone tăng cao kích thích tuyến dầu hoạt động mạnh.[/t]"
+        ],
+        "en": [
+          "[b]1. Clogged pores:[/b]",
+          "[t]Sebum and dead skin cells trapped under the skin, not exposed to air.[/t]",
+          "[b]2. Hormonal imbalance:[/b]",
+          "[t]Increased hormone levels stimulate excessive oil production.[/t]"
+        ],
+        "ar": [
+          "[b]1. انسداد المسام:[/b]",
+          "[t]الزيوت والخلايا الميتة محاصرة تحت الجلد ولا تتعرض للهواء.[/t]",
+          "[b]2. خلل هرموني:[/b]",
+          "[t]ارتفاع مستويات الهرمونات يحفز الغدد الدهنية على النشاط المفرط.[/t]"
+        ],
+        "hi": [
+          "[b]1. बंद छिद्र:[/b]",
+          "[t]सीबम और मृत त्वचा कोशिकाएँ त्वचा के नीचे फंसी हुई हैं और हवा से संपर्क नहीं करती हैं।[/t]",
+          "[b]2. हार्मोनल असंतुलन:[/b]",
+          "[t]हार्मोन का बढ़ना तेल उत्पादन को अत्यधिक उत्तेजित करता है।[/t]"
+        ],
+        "id": [
+          "[b]1. Tersumbatnya pori-pori:[/b]",
+          "[t]Minyak dan sel kulit mati terperangkap di bawah kulit dan tidak terpapar udara.[/t]",
+          "[b]2. Gangguan hormon:[/b]",
+          "[t]Kadar hormon yang tinggi merangsang produksi minyak berlebih.[/t]"
+        ],
+        "km": [
+          "[b]1. រន្ធរោមត្រូវបានរាំងស្ទះ:[/b]",
+          "[t]ប្រេងធម្មជាតិ និងកោសិកាស្បែកស្លាប់ត្រូវបានកកស្ទះនៅក្រោមស្បែក ហើយមិនប៉ះពាល់នឹងខ្យល់។[/t]",
+          "[b]2. ភាពមិនប្រក្រតីនៃហូម៉ូន:[/b]",
+          "[t]ការកើនឡើងនៃហូម៉ូនជំរុញឲ្យសរីរាង្គប្រេងធ្វើការខ្លាំង។[/t]"
+        ],
+        "zh": [
+          "[b]1. 毛孔堵塞:[/b]",
+          "[t]皮脂和死皮细胞被困在皮肤下，无法接触空气。[/t]",
+          "[b]2. 激素失衡:[/b]",
+          "[t]激素水平升高刺激过度的油脂分泌。[/t]"
+        ],
+        "es": [
+          "[b]1. Poros cerrados:[/b]",
+          "[t]El sebo y las células muertas quedan atrapados bajo la piel sin exposición al aire.[/t]",
+          "[b]2. Desequilibrio hormonal:[/b]",
+          "[t]El aumento de hormonas estimula la producción excesiva de sebo.[/t]"
+        ],
+        "fr": [
+          "[b]1. Poros obstrués:[/b]",
+          "[t]Le sébum et les cellules mortes restent sous la peau sans contact avec l'air.[/t]",
+          "[b]2. Déséquilibre hormonal:[/b]",
+          "[t]Un excès d'hormones stimule une production excessive de sébum.[/t]"
+        ],
+        "ne": [
+          "[b]1. छिद्रहरू बन्द:[/b]",
+          "[t]सेबम र मृत कोषहरू छालामा फस्छन् र हावासँग सम्पर्कमा आउँदैनन्।[/t]",
+          "[b]2. हर्मोनको असन्तुलन:[/b]",
+          "[t]अतिरिक्त हर्मोनले सेबमको उत्पादनलाई बढी गर्दछ।[/t]"
+        ],
+        "tr": [
+          "[b]1. Tıkalı gözenekler:[/b]",
+          "[t]Yağ ve ölü deri hücreleri cilt altında kalır, havayla temas etmez.[/t]",
+          "[b]2. Hormonal dengesizlik:[/b]",
+          "[t]Yüksek hormon seviyeleri aşırı yağ üretimini tetikler.[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Tẩy tế bào chết đều đặn:[/b]",
+          "[t]Giúp loại bỏ tế bào chết tích tụ trên bề mặt da.[/t]",
+          "[b]2. Dùng sản phẩm kiểm soát dầu:[/b]",
+          "[t]Chọn các loại kem hoặc serum không gây bít tắc lỗ chân lông.[/t]"
+        ],
+        "en": [
+          "[b]1. Regular exfoliation:[/b]",
+          "[t]Removes accumulated dead skin cells on the surface.[/t]",
+          "[b]2. Use oil-controlling products:[/b]",
+          "[t]Choose creams or serums that do not clog pores.[/t]"
+        ],
+        "ar": [
+          "[b]1. تقشير منتظم:[/b]",
+          "[t]يتم إزالة خلايا الجلد الميتة المتراكمة على السطح.[/t]",
+          "[b]2. استخدم منتجات للتحكم في الزيوت:[/b]",
+          "[t]اختر الكريمات أو الأمصال التي لا تسد المسام.[/t]"
+        ],
+        "hi": [
+          "[b]1. नियमित एक्सफोलिएशन:[/b]",
+          "[t]सतह पर जमा मृत त्वचा कोशिकाओं को हटाता है।[/t]",
+          "[b]2. तेल नियंत्रण उत्पादों का उपयोग करें:[/b]",
+          "[t]क्रीम या सीरम चुनें जो छिद्रों को बंद न करें।[/t]"
+        ],
+        "id": [
+          "[b]1. Pengelupasan secara teratur:[/b]",
+          "[t]Menghilangkan sel-sel kulit mati yang menumpuk di permukaan.[/t]",
+          "[b]2. Gunakan produk pengontrol minyak:[/b]",
+          "[t]Pilih krim atau serum yang tidak menyumbat pori-pori.[/t]"
+        ],
+        "km": [
+          "[b]1. លើកកោសិកាស្បែកស្លាប់ចេញជាប្រចាំ:[/b]",
+          "[t]ជួយបដិសាធកោសិកាស្បែកស្លាប់ដែលកកស្ទះលើផ្ទៃស្បែក។[/t]",
+          "[b]2. ប្រើផលិតផលត្រួតពិនិត្យប្រេង:[/b]",
+          "[t]ជ្រើសរើសក្រែម ឬសេរ៉ូមដែលមិនធ្វើអោយរន្ធរោមកកស្ទះ។[/t]"
+        ],
+        "zh": [
+          "[b]1. 定期去角质:[/b]",
+          "[t]去除表面上积累的死皮细胞。[/t]",
+          "[b]2. 使用控油产品:[/b]",
+          "[t]选择不会堵塞毛孔的面霜或精华。[/t]"
+        ],
+        "es": [
+          "[b]1. Exfoliación regular:[/b]",
+          "[t]Elimina las células muertas de la superficie de la piel.[/t]",
+          "[b]2. Usar productos anti–sebo:[/b]",
+          "[t]Elige cremas o sueros que no obstruyan los poros.[/t]"
+        ],
+        "fr": [
+          "[b]1. Exfoliation régulière:[/b]",
+          "[t]Éliminez les cellules mortes de la peau en surface.[/t]",
+          "[b]2. Utiliser des produits anti-sébum:[/b]",
+          "[t]Choisissez des crèmes ou sérums non comédogènes.[/t]"
+        ],
+        "ne": [
+          "[b]1. नियमित एक्सफोलिएशन:[/b]",
+          "[t]छालाको सतहमा फसिएका मृत कोषहरू हटाउनुहोस्।[/t]",
+          "[b]2. तेल नियन्त्रण उत्पादन प्रयोग गर्नुहोस्:[/b]",
+          "[t]छिद्र नबन्द हुने उत्पादनहरू छनौट गर्नुहोस्।[/t]"
+        ],
+        "tr": [
+          "[b]1. Düzenli eksfoliasyon:[/b]",
+          "[t]Yüzeydeki ölü deri hücrelerini temizler.[/t]",
+          "[b]2. Yağ kontrol ürünleri kullanın:[/b]",
+          "[t]Gözenekleri tıkamayan kremler veya serumlar tercih edin.[/t]"
+        ]
+      }
+    }
+  },
+  {
+    "acneType": "MunThit",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/munthit.png",
+    "data": {
+      "name": {
+        "vi": "Mụn thịt",
+        "en": "Milia",
+        "ar": "الميليا",
+        "hi": "मिलिया",
+        "id": "Milia",
+        "km": "មូលដង្ហែ",
+        "zh": "粟丘疹",
+        "es": "Milia",
+        "fr": "Milia",
+        "ne": "मिलिया",
+        "tr": "Milia"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Tích tụ keratin:[/b]",
+          "[t]Sự tích tụ của keratin dưới da là nguyên nhân chính dẫn đến mụn thịt.[/t]",
+          "[b]2. Da không thoáng khí:[/b]",
+          "[t]Lỗ chân lông bị bít kín do dầu và tế bào chết.[/t]"
+        ],
+        "en": [
+          "[b]1. Keratin buildup:[/b]",
+          "[t]The accumulation of keratin under the skin is the main cause of milia.[/t]",
+          "[b]2. Poor skin ventilation:[/b]",
+          "[t]Clogged pores due to oil and dead skin cells.[/t]"
+        ],
+        "ar": [
+          "[b]1. تراكم الكيراتين:[/b]",
+          "[t]تراكم الكيراتين تحت الجلد هو السبب الرئيسي لظهور الميليا.[/t]",
+          "[b]2. ضعف التهوية الجلدية:[/b]",
+          "[t]المسام المسدودة بسبب الزيت وخلايا الجلد الميتة.[/t]"
+        ],
+        "hi": [
+          "[b]1. केराटिन का संचय:[/b]",
+          "[t]त्वचा के नीचे केराटिन का संचय मिलिया का मुख्य कारण है।[/t]",
+          "[b]2. खराब त्वचा वेंटिलेशन:[/b]",
+          "[t]तेल और मृत त्वचा कोशिकाओं के कारण बंद पोर्स।[/t]"
+        ],
+        "id": [
+          "[b]1. Penumpukan keratin:[/b]",
+          "[t]Penumpukan keratin di bawah kulit adalah penyebab utama milia.[/t]",
+          "[b]2. Ventilasi kulit buruk:[/b]",
+          "[t]Pori-pori tersumbat karena minyak dan sel kulit mati.[/t]"
+        ],
+        "km": [
+          "[b]1. ការបង្គុំគេរ៉ាទីន:[/b]",
+          "[t]ការបង្គុំគេរ៉ាទីននៅក្រោមស្បែកគឺជាមូលហេតុចម្បងនៃការកើតមុនសាច់។[/t]",
+          "[b]2. ស្បែកមិនអាចដកដង្ហើមបានល្អ:[/b]",
+          "[t]រន្ធរោមត្រូវបានរាំងស្ទះដោយប្រេង និងកោសិកាស្បែកស្លាប់។[/t]"
+        ],
+        "zh": [
+          "[b]1. 角蛋白积聚:[/b]",
+          "[t]角蛋白在皮肤下积聚是形成粟丘疹的主要原因。[/t]",
+          "[b]2. 皮肤通气差:[/b]",
+          "[t]由于油脂和死皮细胞堵塞毛孔。[/t]"
+        ],
+        "es": [
+          "[b]1. Acumulación de queratina:[/b]",
+          "[t]La acumulación de queratina debajo de la piel es la causa principal de milia.[/t]",
+          "[b]2. Mala ventilación de la piel:[/b]",
+          "[t]Los poros obstruidos por sebo y células muertas.[/t]"
+        ],
+        "fr": [
+          "[b]1. Accumulation de kératine:[/b]",
+          "[t]L'accumulation de kératine sous la peau est la principale cause de milia.[/t]",
+          "[b]2. Mauvaise ventilation cutanée:[/b]",
+          "[t]Des pores obstrués par le sébum et les cellules mortes.[/t]"
+        ],
+        "ne": [
+          "[b]1. केराटिनको जम्मा:[/b]",
+          "[t]छालामुनि केराटिन जम्मा हुनु नै मिलियाको मुख्य कारण हो।[/t]",
+          "[b]2. छालाको खराब वातावरण:[/b]",
+          "[t]सेबम र मृत कोषहरूको जमावटले छिद्र बन्द गर्छ।[/t]"
+        ],
+        "tr": [
+          "[b]1. Keratin birikimi:[/b]",
+          "[t]Cilt altındaki keratin birikimi milianın başlıca nedenidir.[/t]",
+          "[b]2. Zayıf cilt havalandırması:[/b]",
+          "[t]Yağ ve ölü deri hücrelerinin gözenekleri tıkaması.[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Duy trì vệ sinh da:[/b]",
+          "[t]Rửa mặt sạch sẽ và tẩy tế bào chết định kỳ để giữ lỗ chân lông thông thoáng.[/t]",
+          "[b]2. Sử dụng sản phẩm chứa retinol:[/b]",
+          "[t]Giúp loại bỏ lớp da chết và ngăn ngừa mụn thịt hình thành.[/t]"
+        ],
+        "en": [
+          "[b]1. Maintain skin hygiene:[/b]",
+          "[t]Cleanse your face regularly and exfoliate to keep pores clear.[/t]",
+          "[b]2. Use retinol-based products:[/b]",
+          "[t]Helps remove dead skin layers and prevent milia formation.[/t]"
+        ],
+        "ar": [
+          "[b]1. الحفاظ على نظافة البشرة:[/b]",
+          "[t]قم بتنظيف وجهك بانتظام وتقشير البشرة للحفاظ على المسام خالية.[/t]",
+          "[b]2. استخدم منتجات تحتوي على الريتينول:[/b]",
+          "[t]يساعد في إزالة طبقات الجلد الميتة ومنع تكوين الميليا.[/t]"
+        ],
+        "hi": [
+          "[b]1. त्वचा की स्वच्छता बनाए रखें:[/b]",
+          "[t]अपने चेहरे को नियमित रूप से साफ करें और छिद्रों को साफ रखने के लिए एक्सफोलिएट करें।[/t]",
+          "[b]2. रेटिनोल-आधारित उत्पादों का उपयोग करें:[/b]",
+          "[t]मृत त्वचा की परतों को हटाने में मदद करता है और मिलिया के निर्माण को रोकता है।[/t]"
+        ],
+        "id": [
+          "[b]1. Jaga kebersihan kulit:[/b]",
+          "[t]Cuci wajah secara teratur dan eksfoliasi untuk menjaga pori-pori tetap bersih.[/t]",
+          "[b]2. Gunakan produk berbahan retinol:[/b]",
+          "[t]Membantu menghilangkan lapisan kulit mati dan mencegah pembentukan milia.[/t]"
+        ],
+        "km": [
+          "[b]1. រក្សាគុណភាពសំរាប់ស្បែក៖[/b]",
+          "[t]ជួយសម្អាតផ្ទៃមុខ និងពិនិត្យការប៉ះពាល់រយៈពេលមួយ។[/t]",
+          "[b]2. ការប្រើបញ្ចូលប្រេងមានរ៉េតិនល៖[/b]",
+          "[t]វាប្រសើរឡើងវិញដើម្បីបញ្ចេញនូវត្រជាក់បែបពណ៌ដូចជា២។[/t]"
+        ],
+        "zh": [
+          "[b]1. 保持皮肤卫生:[/b]",
+          "[t]定期清洁脸部并进行去角质，以保持毛孔畅通。[/t]",
+          "[b]2. 使用含有视黄醇的产品:[/b]",
+          "[t]有助于去除死皮层并防止形成粟丘疹。[/t]"
+        ],
+        "es": [
+          "[b]1. Mantener higiene facial:[/b]",
+          "[t]Lava tu cara regularmente y exfolia para mantener los poros despejados.[/t]",
+          "[b]2. Usar productos con retinol:[/b]",
+          "[t]Ayudan a eliminar las capas muertas de la piel y prevenir milia.[/t]"
+        ],
+        "fr": [
+          "[b]1. Maintenir une bonne hygiène faciale:[/b]",
+          "[t]Nettoyez votre visage régulièrement et exfoliez pour garder les pores dégagés.[/t]",
+          "[b]2. Utiliser des produits au rétinol:[/b]",
+          "[t]Ils aident à éliminer les cellules mortes et à prévenir les milia.[/t]"
+        ],
+        "ne": [
+          "[b]1. अनुहार सफा राख्नुहोस्:[/b]",
+          "[t]नियमित रूपमा अनुहार धोएर र एक्सफोलिएट गरेर छिद्र सफा राख्नुहोस्।[/t]",
+          "[b]2. रेटिनोल आधारित उत्पादन प्रयोग गर्नुहोस्:[/b]",
+          "[t]मृत कोष हटाउन र मिलिया रोक्न मद्दत गर्दछ।[/t]"
+        ],
+        "tr": [
+          "[b]1. Cilt hijyenini koruyun:[/b]",
+          "[t]Yüzünüzü düzenli temizleyin ve gözenekleri açık tutmak için eksfoliye edin.[/t]",
+          "[b]2. Retinol içeren ürünler kullanın:[/b]",
+          "[t]Ölü deri tabakasını temizleyip milianın oluşumunu engeller.[/t]"
+        ]
+      }
+    }
+  },
+  {
+    "acneType": "MunMu",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/munmu.png",
+    "data": {
+      "name": {
+        "vi": "Mụn mủ",
+        "en": "Pustules",
+        "ar": "البثور القيحية",
+        "hi": "पुरुलेंट मुँहासे",
+        "id": "Pustula",
+        "km": "មូលរលាក",
+        "zh": "脓疱",
+        "es": "Pústulas",
+        "fr": "Pustules",
+        "ne": "पुरुलेंट पुस्टुल्स",
+        "tr": "Püstüller"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Nhiễm khuẩn da:[/b]",
+          "[t]Vi khuẩn như P. acnes phát triển mạnh trong môi trường dầu và lỗ chân lông bít tắc.[/t]",
+          "[b]2. Viêm lỗ chân lông:[/b]",
+          "[t]Sự viêm nhiễm làm da sưng đỏ và xuất hiện mụn mủ.[/t]"
+        ],
+        "en": [
+          "[b]1. Bacterial infection:[/b]",
+          "[t]Bacteria like P. acnes thrive in oily and clogged environments.[/t]",
+          "[b]2. Inflamed pores:[/b]",
+          "[t]Inflammation causes redness and pustules on the skin.[/t]"
+        ],
+        "ar": [
+          "[b]1. العدوى البكتيرية:[/b]",
+          "[t]البكتيريا مثل P. acnes تزدهر في البيئات الزيتية والمسامات المسدودة.[/t]",
+          "[b]2. التهاب المسام:[/b]",
+          "[t]التهابات تسبب الاحمرار وظهور البثور القيحية على الجلد.[/t]"
+        ],
+        "hi": [
+          "[b]1. बैक्टीरियल संक्रमण:[/b]",
+          "[t]P. acnes जैसे बैक्टीरिया तैलीय और बंद छिद्रों वाले वातावरण में पनपते हैं।[/t]",
+          "[b]2. सूजे हुए रोमकूप:[/b]",
+          "[t]सूजन त्वचा पर लाली और पुरुलेंट मुँहासे का कारण बनती है।[/t]"
+        ],
+        "id": [
+          "[b]1. Infeksi bakteri:[/b]",
+          "[t]Bakteri seperti P. acnes berkembang biak dalam lingkungan berminyak dan pori-pori yang tersumbat.[/t]",
+          "[b]2. Pori-pori meradang:[/b]",
+          "[t]Peradangan menyebabkan kemerahan dan pustula pada kulit.[/t]"
+        ],
+        "km": [
+          "[b]1. ការឆ្លងមេរោគលើស្បែក:[/b]",
+          "[t]មេរោគដូចជា P. acnes អាចលូតលាស់ខ្លាំងនៅក្នុងបរិស្ថានដែលមានប្រេង និងរន្ធរោមដែលត្រូវបានរាំងស្ទះ។[/t]",
+          "[b]2. ការរលាករន្ធរោម:[/b]",
+          "[t]ការរលាកអាចបណ្ដាលឲ្យស្បែកបណ្តើរក្រហម និងមានមុនដែលមានទឹកខ្យង។[/t]"
+        ],
+        "zh": [
+          "[b]1. 细菌感染:[/b]",
+          "[t]如 P. acnes 的细菌在油腻和堵塞的环境中繁殖。[/t]",
+          "[b]2. 炎症性毛孔:[/b]",
+          "[t]炎症引起皮肤的发红并出现脓疱。[/t]"
+        ],
+        "es": [
+          "[b]1. Infección bacteriana:[/b]",
+          "[t]Bacterias como P. acnes se desarrollan en ambientes aceitosos y obstruidos.[/t]",
+          "[b]2. Poros inflamados:[/b]",
+          "[t]La inflamación causa enrojecimiento y pústulas en la piel.[/t]"
+        ],
+        "fr": [
+          "[b]1. Infection bactérienne:[/b]",
+          "[t]Des bactéries comme P. acnes se multiplient dans un environnement huileux et obstrué.[/t]",
+          "[b]2. Poros enflammés:[/b]",
+          "[t]L'inflammation provoque des rougeurs et des pustules sur la peau.[/t]"
+        ],
+        "ne": [
+          "[b]1. ब्याक्टेरियल संक्रमण:[/b]",
+          "[t]P. acnes जस्ता ब्याक्टेरिया तैलीय र बन्द छिद्रहरूमा बढ्छन्।[/t]",
+          "[b]2. फुलेका छिद्र:[/b]",
+          "[t]सूजनले छालामा रातोपन र पुस्टुल्स बनाउँछ।[/t]"
+        ],
+        "tr": [
+          "[b]1. Bakteriyel enfeksiyon:[/b]",
+          "[t]P. acnes gibi bakteriler yağlı ve tıkalı ortamlarda çoğalır.[/t]",
+          "[b]2. İltihaplı gözenekler:[/b]",
+          "[t]İltihap ciltte kızarıklık ve püstüllere yol açar.[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Sử dụng thuốc trị mụn:[/b]",
+          "[t]Dùng thuốc chứa benzoyl peroxide hoặc kháng sinh theo chỉ định bác sĩ.[/t]",
+          "[b]2. Chăm sóc da nhẹ nhàng:[/b]",
+          "[t]Không tự ý nặn mụn để tránh nhiễm trùng thêm.[/t]"
+        ],
+        "en": [
+          "[b]1. Use acne medication:[/b]",
+          "[t]Apply benzoyl peroxide or antibiotics as prescribed by a doctor.[/t]",
+          "[b]2. Gentle skincare:[/b]",
+          "[t]Avoid popping pustules to prevent further infection.[/t]"
+        ],
+        "ar": [
+          "[b]1. استخدم أدوية لعلاج حب الشباب:[/b]",
+          "[t]استخدم بنزويل بيروكسايد أو المضادات الحيوية كما يصفها الطبيب.[/t]",
+          "[b]2. العناية بالبشرة بلطف:[/b]",
+          "[t]تجنب فقع البثور القيحية لمنع المزيد من العدوى.[/t]"
+        ],
+        "hi": [
+          "[b]1. मुँहासे की दवा का उपयोग करें:[/b]",
+          "[t]चिकित्सक द्वारा निर्धारित बेंजोयल पेरोक्साइड या एंटीबायोटिक्स का उपयोग करें।[/t]",
+          "[b]2. हल्की त्वचा देखभाल:[/b]",
+          "[t]संक्रमण से बचने के लिए मुँहासे को न फोड़ें।[/t]"
+        ],
+        "id": [
+          "[b]1. Gunakan obat jerawat:[/b]",
+          "[t]Gunakan benzoyl peroxide atau antibiotik sesuai resep dokter.[/t]",
+          "[b]2. Perawatan kulit dengan lembut:[/b]",
+          "[t]Hindari memencet pustula untuk mencegah infeksi lebih lanjut.[/t]"
+        ],
+        "km": [
+          "[b]1. ប្រើថ្នាំព្យាបាលមុខមាត់៖[/b]",
+          "[t]អាចប្រើប្រាស់ថ្នាំមាន benzoyl peroxide ឬ antibiotic ដោយសំណើរពីវេជ្ជបណ្ឌិតរបស់អ្នក.[/t]",
+          "[b]2. ការថែរក្សាស្បែកយ៉ាងទន់ភ្លាត់៖[/b]",
+          "[t]ចៀសវាងការពេញចិត្តខាងក្រោយរាងនៃមុខមាត់បានបង្ហោះ។[/t]"
+        ],
+        "zh": [
+          "[b]1. 使用痘痘药物:[/b]",
+          "[t]按照医生的处方使用过氧苯甲酰或抗生素。[/t]",
+          "[b]2. 温和护理皮肤:[/b]",
+          "[t]避免挤压脓疱，以防止进一步感染。[/t]"
+        ],
+        "es": [
+          "[b]1. Usar medicación para el acné:[/b]",
+          "[t]Aplica peróxido de benzoilo o antibióticos según prescripción médica.[/t]",
+          "[b]2. Cuidado facial suave:[/b]",
+          "[t]Evita exprimir las pústulas para prevenir infecciones adicionales.[/t]"
+        ],
+        "fr": [
+          "[b]1. Utiliser une médication contre l'acné:[/b]",
+          "[t]Appliquez du peroxyde de benzoyle ou des antibiotiques selon prescription.[/t]",
+          "[b]2. Soins doux de la peau:[/b]",
+          "[t]Évitez de percer les pustules pour prévenir toute infection.[/t]"
+        ],
+        "ne": [
+          "[b]1. मुहाँसाका लागि औषधि प्रयोग गर्नुहोस्:[/b]",
+          "[t]बेन्जोइल पेरोक्साइड वा ब्याक्टेरिया विरुद्धका औषधि चिकित्सकले भनेअनुसार प्रयोग गर्नुहोस्।[/t]",
+          "[b]2. नरम स्किनकेयर:[/b]",
+          "[t]अतिरिक्त संक्रमण रोक्न पुस्टुल नफोकिनुहोस्।[/t]"
+        ],
+        "tr": [
+          "[b]1. Akne ilacı kullanın:[/b]",
+          "[t]Doktorunuzun reçetesine uygun benzoil peroksit veya antibiyotik uygulayın.[/t]",
+          "[b]2. Nazik cilt bakımı:[/b]",
+          "[t]İlave enfeksiyonu önlemek için püstülleri sıkmayın.[/t]"
+        ]
+      }
+    }
+  },
+  {
+    "acneType": "MunCam_MunBaNhon",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/muncam.png",
+    "data": {
+      "name": {
+        "vi": "Mụn cám/Mụn bã nhờn",
+        "en": "Whiteheads/Oil Acne",
+        "ar": "الرؤوس البيضاء/حب الشباب الزهمي",
+        "hi": "व्हाइटहेड्स/तेल मुँहासे",
+        "id": "Whiteheads/Oil Acne",
+        "km": "មុខឆ្អែត/មុខបារីខ្លាញ់",
+        "zh": "白头粉刺/油性痤疮",
+        "es": "Puntos blancos/Acné graso",
+        "fr": "Points blancs/Acné huileux",
+        "ne": "सेतो ढुंगा/तेलको मुहाँसे",
+        "tr": "Beyaz Noktalar/Yağlı Akne"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Tắc nghẽn lỗ chân lông:[/b]",
+          "[t]Sự tích tụ bã nhờn và tế bào chết gây tắc lỗ chân lông.[/t]",
+          "[b]2. Thay đổi nội tiết tố:[/b]",
+          "[t]Thay đổi hormone kích thích tăng tiết dầu, đặc biệt ở tuổi dậy thì.[/t]",
+          "[b]3. Dùng mỹ phẩm không phù hợp:[/b]",
+          "[t]Sản phẩm chứa dầu hoặc không phù hợp với loại da gây tắc nghẽn.[/t]"
+        ],
+        "en": [
+          "[b]1. Pore blockage:[/b]",
+          "[t]Accumulation of sebum and dead skin cells clogs the pores.[/t]",
+          "[b]2. Hormonal changes:[/b]",
+          "[t]Hormonal fluctuations increase oil secretion, especially during puberty.[/t]",
+          "[b]3. Using unsuitable cosmetics:[/b]",
+          "[t]Oil-based or incompatible products can clog pores.[/t]"
+        ],
+        "ar": [
+          "[b]1. انسداد المسام:[/b]",
+          "[t]تراكم الزهم والخلايا الميتة يسد المسام.[/t]",
+          "[b]2. التغيرات الهرمونية:[/b]",
+          "[t]التغيرات الهرمونية تزيد من إفراز الزهم، خاصة خلال فترة البلوغ.[/t]",
+          "[b]3. استخدام مستحضرات التجميل غير المناسبة:[/b]",
+          "[t]المنتجات الزيتية أو غير المتوافقة يمكن أن تسد المسام.[/t]"
+        ],
+        "hi": [
+          "[b]1. रोम छिद्रों का अवरुद्ध होना:[/b]",
+          "[t]सेबम और मृत त्वचा कोशिकाओं का संचय रोम छिद्रों को बंद कर देता है।[/t]",
+          "[b]2. हार्मोनल परिवर्तन:[/b]",
+          "[t]हार्मोनल उतार-चढ़ाव तेल का स्राव बढ़ाते हैं, विशेष रूप से किशोरावस्था में।[/t]",
+          "[b]3. अनुचित सौंदर्य प्रसाधनों का उपयोग:[/b]",
+          "[t]तेल आधारित या असंगत उत्पाद रोम छिद्रों को बंद कर सकते हैं।[/t]"
+        ],
+        "id": [
+          "[b]1. Penyumbatan pori:[/b]",
+          "[t]Penumpukan sebum dan sel kulit mati menyumbat pori-pori.[/t]",
+          "[b]2. Perubahan hormonal:[/b]",
+          "[t]Fluktuasi hormon meningkatkan sekresi minyak, terutama selama masa pubertas.[/t]",
+          "[b]3. Penggunaan kosmetik yang tidak sesuai:[/b]",
+          "[t]Produk berbasis minyak atau yang tidak kompatibel dapat menyumbat pori-pori.[/t]"
+        ],
+        "km": [
+          "[b]1. រន្ធរោមត្រូវបានរាំងស្ទះ:[/b]",
+          "[t]ការបង្គុំប្រេងធម្មជាតិ និងកោសិកាស្បែកស្លាប់បង្ករឲ្យរន្ធរោមកកស្ទះ។[/t]",
+          "[b]2. ការប្រែប្រួលហូម៉ូន:[/b]",
+          "[t]ការប្រែប្រួលហូម៉ូនជំរុញការបញ្ចេញប្រេងកាន់តែខ្លាំង ជាពិសេសនៅវ័យជំទង់។[/t]",
+          "[b]3. ប្រើគ្រឿងសម្អាងមិនសមស្រប:[/b]",
+          "[t]ផលិតផលមានប្រេង ឬមិនសមស្របនឹងប្រភេទស្បែកអាចធ្វើឲ្យរន្ធរោមកកស្ទះ។[/t]"
+        ],
+        "zh": [
+          "[b]1. 毛孔阻塞:[/b]",
+          "[t]皮脂和死皮细胞的积累阻塞了毛孔。[/t]",
+          "[b]2. 激素变化:[/b]",
+          "[t]激素波动增加油脂分泌，特别是在青春期。[/t]",
+          "[b]3. 使用不适当的化妆品:[/b]",
+          "[t]油性或不兼容的产品可能会堵塞毛孔。[/t]"
+        ],
+        "es": [
+          "[b]1. Obstrucción de poros:[/b]",
+          "[t]La acumulación de sebo y células muertas bloquea los poros.[/t]",
+          "[b]2. Cambios hormonales:[/b]",
+          "[t]Variaciones hormonales que incrementan la secreción de aceite, especialmente en la adolescencia.[/t]",
+          "[b]3. Uso de cosméticos inadecuados:[/b]",
+          "[t]Los productos aceitosos o incompatibles pueden obstruir los poros.[/t]"
+        ],
+        "fr": [
+          "[b]1. Obstruction des pores:[/b]",
+          "[t]L'accumulation de sébum et de cellules mortes bouche les pores.[/t]",
+          "[b]2. Changements hormonaux:[/b]",
+          "[t]Les fluctuations hormonales augmentent la production de sébum, notamment à l'adolescence.[/t]",
+          "[b]3. Utilisation de cosmétiques inadaptés:[/b]",
+          "[t]Les produits à base d'huile ou incompatibles peuvent obstruer les pores.[/t]"
+        ],
+        "ne": [
+          "[b]1. छिद्र बन्द:[/b]",
+          "[t]सेबम र मृत कोषहरूको जमावटले छिद्र बन्द गर्छ।[/t]",
+          "[b]2. हर्मोनल परिवर्तन:[/b]",
+          "[t]विशेष गरी किशोरावस्थामा, हर्मोनका उतार-चढावले तेल उत्पादन बढाउँछ।[/t]",
+          "[b]3. अनुपयुक्त सौन्दर्य प्रसाधनको प्रयोग:[/b]",
+          "[t]तेलयुक्त वा असंगत उत्पादनले छिद्र बन्द गर्न सक्छ।[/t]"
+        ],
+        "tr": [
+          "[b]1. Gözenek tıkanıklığı:[/b]",
+          "[t]Sebum ve ölü deri hücrelerinin birikmesi gözenekleri tıkar.[/t]",
+          "[b]2. Hormonal değişiklikler:[/b]",
+          "[t]Özellikle ergenlik döneminde, hormonal dalgalanmalar yağ salgısını artırır.[/t]",
+          "[b]3. Uygun olmayan kozmetik ürünler:[/b]",
+          "[t]Yağ bazlı veya uyumsuz ürünler gözenekleri tıkayabilir.[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Tẩy tế bào chết định kỳ:[/b]",
+          "[t]Sử dụng sản phẩm chứa AHA/BHA để làm sạch lỗ chân lông.[/t]",
+          "[b]2. Rửa mặt đúng cách:[/b]",
+          "[t]Chọn sữa rửa mặt không chứa dầu và làm sạch kỹ mỗi ngày.[/t]",
+          "[b]3. Hạn chế mỹ phẩm chứa dầu:[/b]",
+          "[t]Chỉ sử dụng mỹ phẩm không gây tắc nghẽn (non-comedogenic).[/t]"
+        ],
+        "en": [
+          "[b]1. Regular exfoliation:[/b]",
+          "[t]Use AHA/BHA-based products to clear pores.[/t]",
+          "[b]2. Proper face washing:[/b]",
+          "[t]Choose oil-free cleansers and clean thoroughly daily.[/t]",
+          "[b]3. Avoid oil-based cosmetics:[/b]",
+          "[t]Use only non-comedogenic products.[/t]"
+        ],
+        "ar": [
+          "[b]1. تقشير منتظم:[/b]",
+          "[t]استخدم المنتجات التي تحتوي على AHA / BHA لتنظيف المسام.[/t]",
+          "[b]2. غسل الوجه بشكل صحيح:[/b]",
+          "[t]اختر منظفات خالية من الزيت واغسل وجهك جيدًا يوميًا.[/t]",
+          "[b]3. تجنب مستحضرات التجميل الزيتية:[/b]",
+          "[t]استخدم فقط المنتجات غير المسببة للرؤوس السوداء.[/t]"
+        ],
+        "hi": [
+          "[b]1. नियमित रूप से एक्सफ़ोलिएट करें:[/b]",
+          "[t]AHA/BHA-आधारित उत्पादों का उपयोग करके रोम छिद्रों को साफ करें।[/t]",
+          "[b]2. सही तरीके से चेहरे को धोना:[/b]",
+          "[t]तेल-मुक्त क्लींजर चुनें और हर दिन अच्छे से धोएं।[/t]",
+          "[b]3. तेल आधारित सौंदर्य प्रसाधनों से बचें:[/b]",
+          "[t]केवल नॉन-कॉमेडोजेनिक उत्पादों का उपयोग करें।[/t]"
+        ],
+        "id": [
+          "[b]1. Eksfoliasi rutin:[/b]",
+          "[t]Gunakan produk berbasis AHA/BHA untuk membersihkan pori-pori.[/t]",
+          "[b]2. Cuci muka dengan benar:[/b]",
+          "[t]Pilih pembersih bebas minyak dan bersihkan dengan baik setiap hari.[/t]",
+          "[b]3. Hindari kosmetik berbasis minyak:[/b]",
+          "[t]Gunakan produk yang non-komedogenik saja.[/t]"
+        ],
+        "km": [
+          "[b]1. លើកកោសិកាស្បែកស្លាប់ចេញជាប្រចាំ:[/b]",
+          "[t]ប្រើផលិតផលដែលមាន AHA/BHA ដើម្បីសម្អាតរន្ធរោម។[/t]",
+          "[b]2. លាងមុខត្រឹមត្រូវ:[/b]",
+          "[t]ជ្រើសរើសសាប៊ូលាងមុខដែលមិនមានប្រេង ហើយសម្អាតយ៉ាងល្អរៀងរាល់ថ្ងៃ។[/t]",
+          "[b]3. ការព limitar  ដល់គ្រឿងសម្អាងមានប្រេង:[/b]",
+          "[t]ប្រើគ្រឿងសម្អាងដែលមិនបង្ករឲ្យរន្ធរោមកកស្ទះ (non-comedogenic)។[/t]"
+        ],
+        "zh": [
+          "[b]1. 定期去角质:[/b]",
+          "[t]使用含有AHA/BHA的产品清洁毛孔。[/t]",
+          "[b]2. 正确洗脸:[/b]",
+          "[t]选择不含油的洁面产品，每天彻底清洁。[/t]",
+          "[b]3. 避免油性化妆品:[/b]",
+          "[t]只使用非粉刺性化妆品。[/t]"
+        ],
+        "es": [
+          "[b]1. Exfoliación periódica:[/b]",
+          "[t]Usa productos con AHA/BHA para limpiar los poros.[/t]",
+          "[b]2. Limpieza facial adecuada:[/b]",
+          "[t]Utiliza limpiadores sin aceite y lava bien tu rostro a diario.[/t]",
+          "[b]3. Evitar cosméticos aceitosos:[/b]",
+          "[t]Emplea solamente productos no comedogénicos.[/t]"
+        ],
+        "fr": [
+          "[b]1. Exfoliation régulière:[/b]",
+          "[t]Utilisez des produits à base d'AHA/BHA pour nettoyer les pores.[/t]",
+          "[b]2. Nettoyage correct du visage:[/b]",
+          "[t]Choisissez des nettoyants sans huile et lavez votre visage quotidiennement.[/t]",
+          "[b]3. Éviter les cosmétiques huileux:[/b]",
+          "[t]Utilisez uniquement des produits non-comédogènes.[/t]"
+        ],
+        "ne": [
+          "[b]1. नियमित एक्सफोलिएशन:[/b]",
+          "[t]छिद्र सफा पार्न AHA/BHA आधारित उत्पादन प्रयोग गर्नुहोस्।[/t]",
+          "[b]2. अनुहारको सही सफाइ:[/b]",
+          "[t]तेल नहुने फेस क्लिनजर रोजेर दैनिक सफा गर्नुहोस्।[/t]",
+          "[b]3. तेलयुक्त सौन्दर्य प्रसाधन टार्नुहोस्:[/b]",
+          "[t]केवल नन-कमेडोजेनिक उत्पादनहरू प्रयोग गर्नुहोस्।[/t]"
+        ],
+        "tr": [
+          "[b]1. Düzenli eksfoliasyon:[/b]",
+          "[t]Gözenekleri temizlemek için AHA/BHA içeren ürünler kullanın.[/t]",
+          "[b]2. Doğru yüz yıkama:[/b]",
+          "[t]Yağsız temizleyiciler kullanarak yüzünüzü her gün iyice yıkayın.[/t]",
+          "[b]3. Yağ bazlı kozmetikten kaçının:[/b]",
+          "[t]Sadece komedojenik olmayan ürünler tercih edin.[/t]"
+        ]
+      }
+    }
+  },
+  {
+    "acneType": "MunNotNang_MunBoc",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/munboc.png",
+    "data": {
+      "name": {
+        "vi": "Mụn nốt nang/Mụn bọc",
+        "en": "Nodules/Cystic Acne",
+        "ar": "الحبوب العقدية/حب الشباب الكيسي",
+        "hi": "नोड्यूल्स/सिस्टिक मुँहासे",
+        "id": "Nodules/Cystic Acne",
+        "km": "ធ្មេញខ្នង/មុខធ្មេញជូតស្លាប់",
+        "zh": "结节/囊性痤疮",
+        "es": "Nódulos/Acné quístico",
+        "fr": "Nodules/Acné kystique",
+        "ne": "नोड्यूल्स/सिस्टिक मुहाँसे",
+        "tr": "Nodüller/Kistik Akne"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Viêm sâu dưới da:[/b]",
+          "[t]Sự viêm nhiễm sâu trong lỗ chân lông gây mụn nặng.[/t]",
+          "[b]2. Nhiễm khuẩn:[/b]",
+          "[t]Vi khuẩn P. acnes xâm nhập gây sưng đỏ và đau.[/t]",
+          "[b]3. Yếu tố di truyền:[/b]",
+          "[t]Mụn bọc có thể liên quan đến yếu tố di truyền từ gia đình.[/t]"
+        ],
+        "en": [
+          "[b]1. Deep skin inflammation:[/b]",
+          "[t]Infection deep within the pores causes severe acne.[/t]",
+          "[b]2. Bacterial infection:[/b]",
+          "[t]P. acnes bacteria invades and causes swelling and pain.[/t]",
+          "[b]3. Genetic factors:[/b]",
+          "[t]Cystic acne may be influenced by family genetics.[/t]"
+        ],
+        "ar": [
+          "[b]1. التهاب عميق في الجلد:[/b]",
+          "[t]العدوى العميقة داخل المسام تسبب حب الشباب الشديد.[/t]",
+          "[b]2. العدوى البكتيرية:[/b]",
+          "[t]تغزو بكتيريا P. acnes وتسبب التورم والألم.[/t]",
+          "[b]3. العوامل الوراثية:[/b]",
+          "[t]قد يكون لحب الشباب الكيسي علاقة بالعوامل الوراثية في العائلة.[/t]"
+        ],
+        "hi": [
+          "[b]1. गहरी त्वचा में सूजन:[/b]",
+          "[t]रोम छिद्रों में गहरी संक्रमण से गंभीर मुँहासे होते हैं।[/t]",
+          "[b]2. बैक्टीरियल संक्रमण:[/b]",
+          "[t]P. acnes बैक्टीरिया आक्रमण करके सूजन और दर्द का कारण बनता है।[/t]",
+          "[b]3. आनुवंशिक कारक:[/b]",
+          "[t]सिस्टिक मुँहासे परिवार के आनुवंशिकता से प्रभावित हो सकते हैं।[/t]"
+        ],
+        "id": [
+          "[b]1. Peradangan kulit yang dalam:[/b]",
+          "[t]Infeksi dalam pori menyebabkan jerawat parah.[/t]",
+          "[b]2. Infeksi bakteri:[/b]",
+          "[t]Bakteri P. acnes menyerang dan menyebabkan pembengkakan dan rasa sakit.[/t]",
+          "[b]3. Faktor genetik:[/b]",
+          "[t]Jerawat kistik dapat dipengaruhi oleh faktor genetik keluarga.[/t]"
+        ],
+        "km": [
+          "[b]1. ការរលាកក្រោមស្បែក:[/b]",
+          "[t]ការរលាកនៅក្នុងរន្ធរោមជ្រៅបង្ករឲ្យមានមុនធ្ងន់។[/t]",
+          "[b]2. ការឆ្លងមេរោគ:[/b]",
+          "[t]មេរោគ P. acnes បង្កការប្រឡោះក្រហម និងឈឺចាប់។[/t]",
+          "[b]3. កត្តាបន្តពូជ:[/b]",
+          "[t]មុនបុកអាចពាក់ព័ន្ធនឹងកត្តាបន្តពូជពីគ្រួសារ។[/t]"
+        ],
+        "zh": [
+          "[b]1. 深层皮肤炎症:[/b]",
+          "[t]毛孔内的深层感染导致严重的痤疮。[/t]",
+          "[b]2. 细菌感染:[/b]",
+          "[t]P. acnes 细菌入侵，导致肿胀和疼痛。[/t]",
+          "[b]3. 遗传因素:[/b]",
+          "[t]囊性痤疮可能与家庭遗传有关。[/t]"
+        ],
+        "es": [
+          "[b]1. Inflamación profunda de la piel:[/b]",
+          "[t]La infección profunda en los poros causa acné severo.[/t]",
+          "[b]2. Infección bacteriana:[/b]",
+          "[t]Las bacterias P. acnes invaden causando hinchazón y dolor.[/t]",
+          "[b]3. Factores genéticos:[/b]",
+          "[t]El acné quístico puede estar influenciado por la genética familiar.[/t]"
+        ],
+        "fr": [
+          "[b]1. Inflammation cutanée profonde:[/b]",
+          "[t]Une infection profonde dans les pores cause un acné sévère.[/t]",
+          "[b]2. Infection bactérienne:[/b]",
+          "[t]Les bactéries P. acnes envahissent et provoquent gonflement et douleur.[/t]",
+          "[b]3. Facteurs génétiques:[/b]",
+          "[t]L'acné kystique peut être influencé par la génétique familiale.[/t]"
+        ],
+        "ne": [
+          "[b]1. छालाको गहिरो सूजन:[/b]",
+          "[t]छिद्र भित्रको गहिरो संक्रमणले गम्भीर मुहाँसे निम्त्याउँछ।[/t]",
+          "[b]2. ब्याक्टेरियल संक्रमण:[/b]",
+          "[t]P. acnes ब्याक्टेरियाले आक्रमण गरी सुजन र पीडा उत्पन्न गर्छ।[/t]",
+          "[b]3. आनुवंशिक कारण:[/b]",
+          "[t]सिस्टिक मुहाँसे परिवारको आनुवंशिकतासँग सम्बन्धित हुन सक्छ।[/t]"
+        ],
+        "tr": [
+          "[b]1. Derin cilt iltihabı:[/b]",
+          "[t]Gözenek içindeki derin enfeksiyon şiddetli akneye neden olur.[/t]",
+          "[b]2. Bakteriyel enfeksiyon:[/b]",
+          "[t]P. acnes bakterileri, şişlik ve ağrıya yol açar.[/t]",
+          "[b]3. Genetik faktörler:[/b]",
+          "[t]Kistik akne aile genetiğinden etkilenebilir.[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Tham khảo ý kiến bác sĩ:[/b]",
+          "[t]Sử dụng thuốc kê đơn như isotretinoin hoặc kháng sinh.[/t]",
+          "[b]2. Không tự ý nặn mụn:[/b]",
+          "[t]Việc nặn mụn có thể gây sẹo và nhiễm trùng lan rộng.[/t]",
+          "[b]3. Chăm sóc da đúng cách:[/b]",
+          "[t]Rửa mặt nhẹ nhàng và giữ vùng da sạch sẽ.[/t]"
+        ],
+        "en": [
+          "[b]1. Consult a dermatologist:[/b]",
+          "[t]Use prescribed treatments like isotretinoin or antibiotics.[/t]",
+          "[b]2. Avoid popping acne:[/b]",
+          "[t]Popping nodules can lead to scarring and spreading infection.[/t]",
+          "[b]3. Proper skincare:[/b]",
+          "[t]Gently cleanse and keep the affected area clean.[/t]"
+        ],
+        "ar": [
+          "[b]1. استشارة طبيب الجلدية:[/b]",
+          "[t]استخدم العلاجات الموصوفة مثل الإيزوتريتينوين أو المضادات الحيوية.[/t]",
+          "[b]2. تجنب فقع الحبوب:[/b]",
+          "[t]فقع العقد يمكن أن يؤدي إلى الندوب وانتشار العدوى.[/t]",
+          "[b]3. العناية بالبشرة بشكل صحيح:[/b]",
+          "[t]نظف البشرة بلطف وابق المنطقة المصابة نظيفة.[/t]"
+        ],
+        "hi": [
+          "[b]1. त्वचा विशेषज्ञ से परामर्श लें:[/b]",
+          "[t]निर्दिष्ट उपचार जैसे इसोट्रेटिनोइन या एंटीबायोटिक्स का उपयोग करें।[/t]",
+          "[b]2. मुँहासे फोड़ने से बचें:[/b]",
+          "[t]नोड्यूल्स को फोड़ने से दाग-धब्बे और संक्रमण फैल सकता है।[/t]",
+          "[b]3. उचित त्वचा देखभाल:[/b]",
+          "[t]हलके से साफ करें और प्रभावित क्षेत्र को स्वच्छ रखें।[/t]"
+        ],
+        "id": [
+          "[b]1. Konsultasikan dengan dermatolog:[/b]",
+          "[t]Gunakan perawatan yang diresepkan seperti isotretinoin atau antibiotik.[/t]",
+          "[b]2. Hindari memencet jerawat:[/b]",
+          "[t]Memencet nodul dapat menyebabkan bekas luka dan infeksi yang menyebar.[/t]",
+          "[b]3. Perawatan kulit yang tepat:[/b]",
+          "[t]Bersihkan dengan lembut dan jaga area yang terinfeksi tetap bersih.[/t]"
+        ],
+        "km": [
+          "[b]1. សួរពិគ្រោះជាមួយវេជ្ជបណ្ឌិត:[/b]",
+          "[t]ប្រើថ្នាំដែលមានការកំណត់ដូចជា isotretinoin ឬអង់ទីប៊ីអូតិក។[/t]",
+          "[b]2. កុំច្របល់មុនដោយខ្លួនឯង:[/b]",
+          "[t]ការច្របល់មុនអាចបង្កឲ្យមានស្នាមជ្រួញ និងការឆ្លងមេរោគដែលផ្តាច់បន្ត។[/t]",
+          "[b]3. ការថែទាំស្បែកត្រឹមត្រូវ:[/b]",
+          "[t]លាងមុខយ៉ាងទន់ភ្លន់ ហើយរក្សាប្រភេទស្បែកឲ្យស្អាត។[/t]"
+        ],
+        "zh": [
+          "[b]1. 请咨询皮肤科医生:[/b]",
+          "[t]使用处方药物，如异维A酸或抗生素。[/t]",
+          "[b]2. 避免挤压痘痘:[/b]",
+          "[t]挤压结节可能导致疤痕和感染扩散。[/t]",
+          "[b]3. 正确的皮肤护理:[/b]",
+          "[t]轻柔清洁并保持受影响的区域清洁。[/t]"
+        ],
+        "es": [
+          "[b]1. Consultar a un dermatólogo:[/b]",
+          "[t]Usar tratamientos prescritos como isotretinoína o antibióticos.[/t]",
+          "[b]2. Evitar exprimir el acné:[/b]",
+          "[t]Exprimir los nódulos puede causar cicatrices e infecciones.[/t]",
+          "[b]3. Cuidado adecuado de la piel:[/b]",
+          "[t]Limpia suavemente y mantén el área afectada limpia.[/t]"
+        ],
+        "fr": [
+          "[b]1. Consulter un dermatologue:[/b]",
+          "[t]Utilisez des traitements prescrits comme l'isotrétinoïne ou des antibiotiques.[/t]",
+          "[b]2. Évitez de percer l'acné:[/b]",
+          "[t]Percer les nodules peut entraîner des cicatrices et une infection.[/t]",
+          "[b]3. Soin de la peau approprié:[/b]",
+          "[t]Nettoyez doucement et gardez la zone affectée propre.[/t]"
+        ],
+        "ne": [
+          "[b]1. छाला विशेषज्ञसँग परामर्श गर्नुहोस्:[/b]",
+          "[t]इसोट्रेटिनोइन वा ब्याक्टेरिया विरुद्धका औषधिहरू प्रयोग गर्नुहोस्।[/t]",
+          "[b]2. मुहाँसे नफोकिनुहोस्:[/b]",
+          "[t]नोड्यूल्स फोर्दा दाग र संक्रमण फैलिन सक्छ।[/t]",
+          "[b]3. उचित स्किनकेयर:[/b]",
+          "[t]हल्का सफा गर्नुहोस् र प्रभावित क्षेत्र सफा राख्नुहोस्।[/t]"
+        ],
+        "tr": [
+          "[b]1. Bir dermatoloğa danışın:[/b]",
+          "[t]İsotretinoin veya antibiyotik gibi reçeteli tedaviler kullanın.[/t]",
+          "[b]2. Sivilceleri sıkmaktan kaçının:[/b]",
+          "[t]Nodülleri sıkmak, yara izlerine ve enfeksiyonun yayılmasına neden olabilir.[/t]",
+          "[b]3. Doğru cilt bakımı:[/b]",
+          "[t]Nazikçe temizleyin ve etkilenen bölgeyi temiz tutun.[/t]"
+        ]
+      }
+    }
+  },
+  {
+    "acneType": "MunDinhRau_DauDinh",
+    "imageLink": "https://raw.githubusercontent.com/nhannt201/facedia_raw/refs/heads/main/dinhrau.png",
+    "data": {
+      "name": {
+        "vi": "Mụn đỉnh râu/Đầu đỉnh",
+        "en": "Beard Acne/Head Acne",
+        "ar": "حب الشباب في اللحية/حب الشباب في الرأس",
+        "hi": "दाढ़ी मुँहासे/सिर मुँहासे",
+        "id": "Jerawat Janggut/Jerawat Kepala",
+        "km": "មុនភ្នែកភ្នែក/មុនត្រចៀក",
+        "zh": "胡须痤疮/头部痤疮",
+        "fr": "Acné de la barbe/Acné du cuir chevelu",
+        "es": "Acné de la barba/Acné en la cabeza",
+        "tr": "Sakal aknesi/Baş aknesi",
+        "ne": "दाह्री मुहाँसाहरू/टाउको मुहाँसाहरू"
+      },
+      "reason": {
+        "vi": [
+          "[b]1. Cạo râu không đúng cách:[/b]",
+          "[t]Cạo râu gây kích ứng da và viêm lỗ chân lông.[/t]",
+          "[b]2. Tích tụ bã nhờn và bụi bẩn:[/b]",
+          "[t]Lỗ chân lông bít kín trong vùng da cạo râu hoặc đầu.[/t]"
+        ],
+        "en": [
+          "[b]1. Improper shaving:[/b]",
+          "[t]Shaving irritates the skin and causes follicle inflammation.[/t]",
+          "[b]2. Sebum and dirt buildup:[/b]",
+          "[t]Clogged pores in shaved or head areas.[/t]"
+        ],
+        "ar": [
+          "[b]1. الحلاقة بشكل غير صحيح:[/b]",
+          "[t]الحلاقة تهيج البشرة وتسبب التهاب بصيلات الشعر.[/t]",
+          "[b]2. تراكم الزهم والأوساخ:[/b]",
+          "[t]انسداد المسام في مناطق الحلاقة أو الرأس.[/t]"
+        ],
+        "hi": [
+          "[b]1. गलत शेविंग:[/b]",
+          "[t]शेविंग से त्वचा में जलन होती है और रोमछिद्रों में सूजन होती है।[/t]",
+          "[b]2. सीबम और गंदगी का जमाव:[/b]",
+          "[t]दाढ़ी या सिर के क्षेत्र में बंद रोमछिद्र।[/t]"
+        ],
+        "id": [
+          "[b]1. Teknik mencukur yang tidak benar:[/b]",
+          "[t]Mencukur mengiritasi kulit dan menyebabkan peradangan folikel.[/t]",
+          "[b]2. Penumpukan sebum dan kotoran:[/b]",
+          "[t]Pori yang tersumbat di area cukur atau kepala.[/t]"
+        ],
+        "km": [
+          "[b]1. ការសុទ្ធមុខមិនត្រឹមត្រូវ:[/b]",
+          "[t]ការសុទ្ធមុខអាចបង្កអោយមានការរំខានស្បែក និងការរលាករន្ធរោម។[/t]",
+          "[b]2. ការបង្គុំប្រេងធម្មជាតិ និងកោសិកាស្បែកស្លាប់:[/b]",
+          "[t]រន្ធរោមត្រូវបានរាំងស្ទះនៅតំបន់ស្បែកដែលបានសុទ្ធមុខ ឬក្បាល។[/t]"
+        ],
+        "zh": [
+          "[b]1. 不正确的刮胡子:[/b]",
+          "[t]刮胡子刺激皮肤并导致毛囊发炎。[/t]",
+          "[b]2. 皮脂和污垢积累:[/b]",
+          "[t]刮胡子或头部区域的毛孔被堵塞。[/t]"
+        ],
+        "fr": [
+          "[b]1. Rasage incorrect:[/b]",
+          "[t]Le rasage irrite la peau et provoque une inflammation des follicules.[/t]",
+          "[b]2. Accumulation de sébum et de saletés:[/b]",
+          "[t]Les pores obstrués dans les zones rasées ou sur la tête.[/t]"
+        ],
+        "es": [
+          "[b]1. Afeitado inadecuado:[/b]",
+          "[t]El afeitado irrita la piel y causa inflamación de los folículos.[/t]",
+          "[b]2. Acumulación de sebo y suciedad:[/b]",
+          "[t]Poros obstruidos en áreas afeitadas o en la cabeza.[/t]"
+        ],
+        "tr": [
+          "[b]1. Yanlış tıraş:[/b]",
+          "[t]Tıraş, cildi tahriş eder ve kıl kökü iltihabına neden olur.[/t]",
+          "[b]2. Sebum ve kir birikimi:[/b]",
+          "[t]Tıraş edilen bölgelerde veya kafa bölgesinde tıkanmış gözenekler.[/t]"
+        ],
+        "ne": [
+          "[b]1. गलत दाह्री मुण्डा काट्ने तरिका:[/b]",
+          "[t]दाह्री काट्दा छाला चिडचिडिने र रोमछिद्रमा सूजन हुन्छ।[/t]",
+          "[b]2. सेबम र फोहोरको जम्मा हुनु:[/b]",
+          "[t]दाह्री काटिएको वा टाउको क्षेत्रका रोमछिद्रहरू बन्द हुने।[/t]"
+        ]
+      },
+      "resolve": {
+        "vi": [
+          "[b]1. Thay đổi cách cạo râu:[/b]",
+          "[t]Sử dụng dao cạo sạch và kỹ thuật đúng để tránh kích ứng.[/t]",
+          "[b]2. Rửa mặt và da đầu thường xuyên:[/b]",
+          "[t]Giữ vùng da sạch để ngăn ngừa mụn.[/t]"
+        ],
+        "en": [
+          "[b]1. Change shaving habits:[/b]",
+          "[t]Use clean razors and proper techniques to avoid irritation.[/t]",
+          "[b]2. Wash face and scalp regularly:[/b]",
+          "[t]Keep the area clean to prevent acne.[/t]"
+        ],
+        "ar": [
+          "[b]1. تغيير عادات الحلاقة:[/b]",
+          "[t]استخدم شفرات حلاقة نظيفة وتقنيات صحيحة لتجنب التهيج.[/t]",
+          "[b]2. غسل الوجه وفروة الرأس بانتظام:[/b]",
+          "[t]احتفظ بالمناطق نظيفة لمنع حب الشباب.[/t]"
+        ],
+        "hi": [
+          "[b]1. शेविंग की आदतें बदलें:[/b]",
+          "[t]जलन से बचने के लिए साफ रेज़र और उचित तकनीक का उपयोग करें।[/t]",
+          "[b]2. चेहरे और सिर की नियमित सफाई करें:[/b]",
+          "[t]मुँहासे को रोकने के लिए क्षेत्र को साफ रखें।[/t]"
+        ],
+        "id": [
+          "[b]1. Ubah kebiasaan mencukur:[/b]",
+          "[t]Gunakan pisau cukur bersih dan teknik yang tepat untuk menghindari iritasi.[/t]",
+          "[b]2. Cuci wajah dan kulit kepala secara teratur:[/b]",
+          "[t]Jaga kebersihan area tersebut untuk mencegah jerawat.[/t]"
+        ],
+        "km": [
+          "[b]1. ប្រែប្រួលវិធីសុទ្ធមុខ:[/b]",
+          "[t]ប្រើកាំបិតសុទ្ធមុខដែលស្អាត និងបច្ចេកទេសត្រឹមត្រូវដើម្បីជៀសវាងការរំខាន។[/t]",
+          "[b]2. លាងមុខ និងស្បែកក្បាលជាប្រចាំ:[/b]",
+          "[t]រក្សាតំបន់ស្បែកឲ្យស្អាតដើម្បីទប់ស្កាត់មុន។[/t]"
+        ],
+        "zh": [
+          "[b]1. 改变刮胡子方式:[/b]",
+          "[t]使用干净的剃须刀和正确的技术以避免刺激皮肤.[/t]",
+          "[b]2. 定期清洗面部和头皮:[/b]",
+          "[t]保持区域清洁以预防痤疮.[/t]"
+        ],
+        "fr": [
+          "[b]1. Modifier vos habitudes de rasage:[/b]",
+          "[t]Utilisez des rasoirs propres et des techniques appropriées pour éviter l'irritation.[/t]",
+          "[b]2. Lavez régulièrement votre visage et votre cuir chevelu:[/b]",
+          "[t]Gardez la zone propre pour prévenir l'acné.[/t]"
+        ],
+        "es": [
+          "[b]1. Cambia tus hábitos de afeitado:[/b]",
+          "[t]Utiliza maquinillas limpias y técnicas adecuadas para evitar la irritación.[/t]",
+          "[b]2. Lava tu cara y cuero cabelludo regularmente:[/b]",
+          "[t]Mantén la zona limpia para prevenir el acné.[/t]"
+        ],
+        "tr": [
+          "[b]1. Tıraş alışkanlıklarınızı değiştirin:[/b]",
+          "[t]Tahrişi önlemek için temiz tıraş makineleri ve uygun teknikler kullanın.[/t]",
+          "[b]2. Yüzünüzü ve saç derinizi düzenli olarak yıkayın:[/b]",
+          "[t]Akne oluşumunu önlemek için bölgeyi temiz tutun.[/t]"
+        ],
+        "ne": [
+          "[b]1. दाह्री काट्ने तरिका परिवर्तन गर्नुहोस्:[/b]",
+          "[t]छाला चिडचिडिन नदिनको लागि सफा रेजर र उपयुक्त तरिका प्रयोग गर्नुहोस्।[/t]",
+          "[b]2. अनुहार र टाउको सफा गर्नुहोस्:[/b]",
+          "[t]मुहाँसा रोक्नको लागि क्षेत्र सफा राख्नुहोस्।[/t]"
+        ]
+      }
+    }
+  }
+]
