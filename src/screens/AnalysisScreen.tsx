@@ -32,6 +32,7 @@ import {
   getValue,
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
+import useScreenTracking from '../hooks/useScreenTracking';
 
 interface AcneData {
   type: string;
@@ -80,6 +81,8 @@ const AnalysisScreen: React.FC = () => {
     null,
   );
 
+  useScreenTracking();
+
   // Load data từ storage
   React.useEffect(() => {
     loadDiagnosisData();
@@ -88,7 +91,10 @@ const AnalysisScreen: React.FC = () => {
   const loadDiagnosisData = async () => {
     try {
       const results = await diagnosisStorage.getAll();
-      const records = Object.values(results);
+      // Filter out records with empty average arrays
+      const records = Object.values(results).filter(
+        record => record.result?.average && record.result.average.length > 0,
+      );
       setLocalDiagnosisData(records);
       filterDataByDateRange(records, dateRange.start, dateRange.end);
     } catch (error) {
@@ -135,7 +141,11 @@ const AnalysisScreen: React.FC = () => {
 
   // Tính toán average từ filtered data với xử lý trường hợp không có data
   const calculateAverages = (): AcneData[] => {
-    if (!filteredData || filteredData.length === 0) {
+    if (
+      !filteredData ||
+      filteredData.length === 0 ||
+      !filteredData.some(item => item.result?.average?.length > 0)
+    ) {
       return [
         {
           type: 'no_data',
@@ -213,7 +223,7 @@ const AnalysisScreen: React.FC = () => {
     const maxItem = sortedData[sortedData.length - 1];
     const minPercent = sortedData[0].value;
     const types = data.length;
-    console.log(maxItem, 'maxItem');
+
     if (maxItem.value > 75) {
       // Đảm bảo truyền string thay vì React element
       return t('analysis.highestTypeNeedsFocus', {
@@ -479,13 +489,19 @@ const AnalysisScreen: React.FC = () => {
             />
           </View>
 
-          {/* Bar Chart Section */}
-          <View style={styles.chartWrapper}>
-            <Text style={styles.chartTitle}>
-              {t('analysis.averageAcneRatio')}
-            </Text>
-            {barData.length > 0 ? (
-              <>
+          {filteredData.length === 0 ? (
+            <View style={styles.chartWrapper}>
+              <View style={styles.noDataContainer}>
+                <Text style={styles.noDataText}>{t('analysis.noData')}</Text>
+              </View>
+            </View>
+          ) : (
+            <>
+              {/* Bar Chart Section */}
+              <View style={styles.chartWrapper}>
+                <Text style={styles.chartTitle}>
+                  {t('analysis.averageAcneRatio')}
+                </Text>
                 <BarChart {...barChartConfig} />
                 {renderChartLegend(averageData, barData)}
                 {barData.some(item => item.value > 0) && (
@@ -493,12 +509,7 @@ const AnalysisScreen: React.FC = () => {
                     <Text style={styles.analysisText}>
                       {getBarChartAnalysis(barData)}
                     </Text>
-                    <Text
-                      style={[
-                        styles.detailedAnalysis,
-                        { lineHeight: responsive.heightPixel(24) },
-                      ]}
-                    >
+                    <Text style={styles.detailedAnalysis}>
                       {getDetailedAnalysis(
                         pieDataWithLegend.map(item => ({
                           ...item,
@@ -513,21 +524,13 @@ const AnalysisScreen: React.FC = () => {
                     )}
                   </>
                 )}
-              </>
-            ) : (
-              <View style={styles.noDataContainer}>
-                <Text style={styles.noDataText}>{t('analysis.noData')}</Text>
               </View>
-            )}
-          </View>
 
-          {/* Pie Chart Section */}
-          <View style={styles.chartWrapper}>
-            <Text style={styles.chartTitle}>
-              {t('analysis.totalAcneDistribution')}
-            </Text>
-            {pieDataWithLegend.length > 0 ? (
-              <>
+              {/* Pie Chart Section */}
+              <View style={styles.chartWrapper}>
+                <Text style={styles.chartTitle}>
+                  {t('analysis.totalAcneDistribution')}
+                </Text>
                 <View style={styles.pieChartWrapper}>
                   <PieChart {...pieChartConfig} />
                 </View>
@@ -537,13 +540,9 @@ const AnalysisScreen: React.FC = () => {
                     {getPieChartAnalysis(pieDataWithLegend)}
                   </Text>
                 )}
-              </>
-            ) : (
-              <View style={styles.noDataContainer}>
-                <Text style={styles.noDataText}>Không có dữ liệu</Text>
               </View>
-            )}
-          </View>
+            </>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>

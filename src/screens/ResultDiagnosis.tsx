@@ -46,6 +46,7 @@ import { responsive } from '../utils/responsive';
 import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
 import { MIN_AVG_PERCENT } from '../constants/displayConfig';
+import useScreenTracking from '../hooks/useScreenTracking';
 
 interface ResultDiagnosisProps {
   route: {
@@ -59,6 +60,7 @@ interface ResultDiagnosisProps {
 
 const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   const { t } = useTranslation();
+  useScreenTracking();
   const viewRef = useRef<View>(null);
   const { image, diagnosisResult } = route.params;
 

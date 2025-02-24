@@ -16,9 +16,13 @@ import { useTranslation } from 'react-i18next';
 import DeviceInfo from 'react-native-device-info';
 import AppConfig from '../constants/appConfig';
 import Share from 'react-native-share';
+import useScreenTracking from '../hooks/useScreenTracking';
 
 const AboutScreen = () => {
   const { t } = useTranslation();
+
+  useScreenTracking();
+
   const version = DeviceInfo.getVersion();
 
   return (

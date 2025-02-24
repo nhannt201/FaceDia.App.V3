@@ -32,6 +32,7 @@ import {
   getValue,
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
+import useScreenTracking from '../hooks/useScreenTracking';
 
 interface ChatMessage {
   id: string;
@@ -40,9 +41,9 @@ interface ChatMessage {
   suggestedQuestions?: string[];
 }
 
-const MAX_CHAT_COUNT = 20;
+const MAX_CHAT_COUNT = 30;
 const CHAT_COUNT_KEY = 'CHAT_COUNT';
-const MAX_INPUT_LENGTH = 200;
+const MAX_INPUT_LENGTH = 256;
 
 const adUnitId = __DEV__
   ? TestIds.REWARDED
@@ -68,6 +69,8 @@ const ChatBotScreen: React.FC = () => {
 
   const [isSupportChat, setIsSupportChat] = useState<boolean>(false);
   const language = t('language');
+
+  useScreenTracking();
 
   useEffect(() => {
     const remoteConfig = getRemoteConfig(getApp());

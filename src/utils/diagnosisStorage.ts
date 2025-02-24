@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DiagnosisRecord, DiagnosisStorage } from '../types';
+import { imageStorage } from './imageStorage';
 
 // Constants
 const STORAGE_KEY = 'diagnosisResults';
@@ -36,6 +37,9 @@ export const diagnosisStorage = {
       const storage: DiagnosisStorage = JSON.parse(existingData);
       if (!storage[refId]) return false;
 
+      // Delete associated image
+      await imageStorage.deleteImage(storage[refId].imageUri);
+
       delete storage[refId];
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
       return true;
@@ -54,7 +58,21 @@ export const diagnosisStorage = {
       if (!existingData) return null;
 
       const storage: DiagnosisStorage = JSON.parse(existingData);
-      return storage[refId] || null;
+      const record = storage[refId];
+
+      if (record) {
+        // Validate and get correct image URI
+        try {
+          record.imageUri = await imageStorage.getValidImageUri(
+            record.imageUri,
+          );
+        } catch (error) {
+          console.error('Image not found for record:', refId);
+          return null;
+        }
+      }
+
+      return record || null;
     } catch (error) {
       console.error('Error getting diagnosis:', error);
       throw error;
@@ -67,7 +85,23 @@ export const diagnosisStorage = {
   getAll: async (): Promise<DiagnosisStorage> => {
     try {
       const existingData = await AsyncStorage.getItem(STORAGE_KEY);
-      return existingData ? JSON.parse(existingData) : {};
+      const storage: DiagnosisStorage = existingData
+        ? JSON.parse(existingData)
+        : {};
+
+      // Validate all image URIs
+      for (const key of Object.keys(storage)) {
+        try {
+          storage[key].imageUri = await imageStorage.getValidImageUri(
+            storage[key].imageUri,
+          );
+        } catch (error) {
+          console.error('Image not found for record:', key);
+          delete storage[key]; // Remove records with missing images
+        }
+      }
+
+      return storage;
     } catch (error) {
       console.error('Error getting all diagnoses:', error);
       throw error;
@@ -99,12 +133,15 @@ export const diagnosisStorage = {
 
       const storage: DiagnosisStorage = JSON.parse(existingData);
       let deletedCount = 0;
-      refIds.forEach(refId => {
+
+      for (const refId of refIds) {
         if (storage[refId]) {
+          // Delete associated image
+          await imageStorage.deleteImage(storage[refId].imageUri);
           delete storage[refId];
           deletedCount++;
         }
-      });
+      }
 
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
       return { success: true, deletedCount };

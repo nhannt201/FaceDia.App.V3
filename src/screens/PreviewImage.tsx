@@ -33,6 +33,8 @@ import {
   TestIds,
 } from 'react-native-google-mobile-ads';
 import AppConfig from '../constants/appConfig';
+import { imageStorage } from '../utils/imageStorage';
+import useScreenTracking from '../hooks/useScreenTracking';
 
 // Test ID (dùng ID thực khi deploy)
 const adUnitId = __DEV__
@@ -73,6 +75,7 @@ type PreviewImageProps = {
 
 const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const dispatch = useDispatch<AppDispatch>();
+  useScreenTracking();
   const { t } = useTranslation();
   const { image } = route.params;
   const [showGuide, setShowGuide] = React.useState(false);
@@ -248,68 +251,76 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     setRetryAttempt(0);
     abortControllerRef.current = new AbortController();
 
-    let result: any;
-    const maxRetry = 5;
-    let attempt = 0;
+    try {
+      // Save image to permanent storage first
+      const permanentUri = await imageStorage.saveImage(image);
 
-    while (attempt <= maxRetry) {
-      try {
-        result = await dispatch(
-          performDiagnosis({
-            imageFile: {
-              uri: image,
-              type: 'image/jpeg',
-              name: 'image.jpg',
-            },
-            signal: abortControllerRef.current.signal,
-          }),
-        ).unwrap();
-        // Nếu thành công, thoát vòng lặp
-        break;
-      } catch (error: any) {
-        if (error === 'ERR_CANCELED') {
+      let result: any;
+      const maxRetry = 5;
+      let attempt = 0;
+
+      while (attempt <= maxRetry) {
+        try {
+          result = await dispatch(
+            performDiagnosis({
+              imageFile: {
+                uri: permanentUri,
+                type: 'image/jpeg',
+                name: 'image.jpg',
+              },
+              signal: abortControllerRef.current.signal,
+            }),
+          ).unwrap();
+          // Nếu thành công, thoát vòng lặp
+          break;
+        } catch (error: any) {
+          if (error === 'ERR_CANCELED') {
+            setIsLoading(false);
+            return;
+          }
+          attempt++;
+          setRetryAttempt(attempt);
+          if (attempt < maxRetry) {
+            // Chờ 3 giây trước khi thử lại
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          } else {
+            Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
+              { text: t('ok'), onPress: () => {} },
+            ]);
+            setIsLoading(false);
+            abortControllerRef.current = null;
+            return;
+          }
+        }
+      }
+
+      if (result && result.refId) {
+        if (result?.imageQuality?.isBright === true) {
+          setMessageError(t('imageNotBright'));
           setIsLoading(false);
           return;
         }
-        attempt++;
-        setRetryAttempt(attempt);
-        if (attempt < maxRetry) {
-          // Chờ 3 giây trước khi thử lại
-          await new Promise(resolve => setTimeout(resolve, 3000));
-        } else {
-          Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
-            { text: t('ok'), onPress: () => {} },
-          ]);
+        if (result?.imageQuality?.isSharp === true) {
+          setMessageError(t('imageNotSharp'));
           setIsLoading(false);
-          abortControllerRef.current = null;
           return;
         }
-      }
-    }
+        // Lưu kết quả với URI mới
+        await diagnosisStorage.save(result.refId, {
+          timestamp: new Date().toISOString(),
+          imageUri: permanentUri,
+          result,
+        });
 
-    if (result && result.refId) {
-      if (result?.imageQuality?.isBright === true) {
-        setMessageError(t('imageNotBright'));
-        setIsLoading(false);
-        return;
-      }
-      if (result?.imageQuality?.isSharp === true) {
-        setMessageError(t('imageNotSharp'));
-        setIsLoading(false);
-        return;
-      }
-      // Lưu kết quả
-      await diagnosisStorage.save(result.refId, {
-        timestamp: new Date().toISOString(),
-        imageUri: image,
-        result,
-      });
+        setResultData(result);
 
-      setResultData(result);
-
-      showAds(result);
-    } else {
-      setMessageError(result?.toString() ?? t('diagnosisFailed'));
+        showAds(result);
+      } else {
+        setMessageError(result?.toString() ?? t('diagnosisFailed'));
+      }
+    } catch (error) {
+      console.error('Error in diagnosis process:', error);
+      setMessageError(t('diagnosisFailed'));
     }
     setIsLoading(false);
     abortControllerRef.current = null;

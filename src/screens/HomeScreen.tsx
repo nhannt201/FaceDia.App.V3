@@ -25,6 +25,7 @@ import { getApp } from '@react-native-firebase/app';
 import DeviceInfo from 'react-native-device-info';
 import InAppReview from 'react-native-in-app-review';
 import AppConfig from '../constants/appConfig';
+import useScreenTracking from '../hooks/useScreenTracking';
 
 interface HomeScreenProps {
   navigation: StackNavigationProp<any>;
@@ -32,6 +33,7 @@ interface HomeScreenProps {
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { t } = useTranslation();
+  useScreenTracking();
   const backPressCount = useRef(0);
   const currentVersion = DeviceInfo.getVersion();
 

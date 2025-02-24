@@ -20,6 +20,7 @@ import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
 import { SCREENS } from '../navigation/ScreenName';
 import { responsive } from '../utils/responsive';
+import useScreenTracking from '../hooks/useScreenTracking';
 
 const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   const { t } = useTranslation();
@@ -48,6 +49,8 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     null,
   );
   const [showGuide, setShowGuide] = React.useState(false);
+
+  useScreenTracking();
 
   React.useEffect(() => {
     checkPermission();
