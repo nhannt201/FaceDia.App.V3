@@ -134,7 +134,6 @@ const InfoModal = (
           activeOpacity={1}
           onPress={e => e.stopPropagation()}
         >
-          <View style={styles.handleBar} />
           <View style={styles.header}>
             <Text style={styles.headerTitle}>
               {data?.data?.name?.[t('language')]}
@@ -197,14 +196,6 @@ const styles = StyleSheet.create({
     minHeight: '100%', // Full màn hình
     maxHeight: '100%', // Full màn hình
     flex: 1,
-  },
-  handleBar: {
-    width: responsive.widthPixel(32),
-    height: responsive.heightPixel(4),
-    backgroundColor: AppColors.stroke,
-    borderRadius: responsive.widthPixel(2),
-    alignSelf: 'center',
-    marginTop: responsive.heightPixel(8),
   },
   header: {
     flexDirection: 'row',

@@ -8,7 +8,7 @@ import {
   getValue,
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BackHandler,
@@ -17,6 +17,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import ImageView from 'react-native-image-viewing';
@@ -28,7 +29,6 @@ import { AcneAreasIcon } from '../components/AcneAreasIcon';
 import Button from '../components/Button';
 import CustomSwitch from '../components/CustomSwitch';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
-import DetailAreaModal from '../components/DetailAreaModal';
 import Header from '../components/Header';
 import InfoModal, { InfoModalRef } from '../components/InfoModal';
 import RateModal from '../components/RateModal';
@@ -44,15 +44,15 @@ import {
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import { responsive } from '../utils/responsive';
 import Share from 'react-native-share';
-import RNPhotoManipulator from 'react-native-photo-manipulator';
+
 import { MIN_AVG_PERCENT } from '../constants/displayConfig';
 import useScreenTracking from '../hooks/useScreenTracking';
 import { cropImageToFace } from '../utils/imageCropping';
-import {
-  transformCoordinates,
-  TARGET_WIDTH,
-  TARGET_HEIGHT,
-} from '../utils/coordinateTransform';
+import { transformCoordinates } from '../utils/coordinateTransform';
+import DetailArea from '../components/DetailArea';
+import LottieView from 'lottie-react-native';
+
+const ZOOM_LEVEL = 4; // Customize this value to change zoom level (e.g., 2 = 2x zoom, 4 = 4x zoom)
 
 interface ResultDiagnosisProps {
   route: {
@@ -70,16 +70,20 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   const viewRef = useRef<View>(null);
   const { image, diagnosisResult } = route.params;
 
-  const [displayImage, setDisplayImage] = React.useState<string>('');
+  const [displayImage, setDisplayImage] = useState<string>('');
+  const [zoomed, setZoomed] = useState(false);
+  const [zoomStyle, setZoomStyle] = useState({});
+  const [isImageLoading, setIsImageLoading] = useState(true);
 
   useEffect(() => {
     const processImageForDisplay = async () => {
+      setIsImageLoading(true);
       const croppedImage = await cropImageToFace(image);
       Image.getSize(croppedImage, (width, height) => {
-        console.log('Image dimensions:', width, height);
         setOriginalImageDimensions({ width, height });
+        setDisplayImage(croppedImage);
+        setIsImageLoading(false);
       });
-      setDisplayImage(croppedImage);
     };
 
     processImageForDisplay();
@@ -116,7 +120,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   const viewHeight = responsive.widthPixel(375); // Assuming this is the height of the image
 
   const [detailModalVisible, setDetailModalVisible] = React.useState(false);
-  const [croppedImage, setCroppedImage] = React.useState<string | null>(null);
   const [selectedAcneData, setSelectedAcneData] = React.useState<any | null>(
     null,
   );
@@ -319,45 +322,39 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     }
   };
 
-  const showDetailModal = async (
-    detail: any,
-    x1: number,
-    y1: number,
-    x2: number,
-    y2: number,
-  ) => {
-    setSelectedAcneData(detail);
+  const handleZoom = (boxStyle: {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  }) => {
+    const containerSize = responsive.widthPixel(375);
 
-    const originalImageUri = image;
-    const originalImageSize = await Image.getSize(originalImageUri);
+    // Calculate the center points
+    const containerCenterX = containerSize / 2;
+    const containerCenterY = containerSize / 2;
+    const detailCenterX = boxStyle.left + boxStyle.width / 2;
+    const detailCenterY = boxStyle.top + boxStyle.height / 2;
 
-    // Calculate scale factors between original image and target dimensions
-    const scaleX = originalImageSize.width / TARGET_WIDTH;
-    const scaleY = originalImageSize.height / TARGET_HEIGHT;
+    // Calculate the translation needed to center the point
+    const deltaX = containerCenterX - detailCenterX;
+    const deltaY = containerCenterY - detailCenterY;
 
-    // Convert coordinates using the same transformation
-    const cropX = x1 * scaleX;
-    const cropY = y1 * scaleY;
-    const cropWidth = Math.abs(x2 - x1) * scaleX;
-    const cropHeight = Math.abs(y2 - y1) * scaleY;
+    // Calculate additional offset to ensure the zoomed area remains visible
+    const zoomedWidth = containerSize * ZOOM_LEVEL;
+    const zoomedHeight = containerSize * ZOOM_LEVEL;
 
-    try {
-      const result = await RNPhotoManipulator.crop(
-        originalImageUri,
-        {
-          x: Math.max(0, cropX),
-          y: Math.max(0, cropY),
-          width: Math.min(cropWidth, originalImageSize.width - cropX),
-          height: Math.min(cropHeight, originalImageSize.height - cropY),
-        },
-        { width: viewWidth, height: viewHeight },
-      );
-
-      setCroppedImage(result);
-      setDetailModalVisible(true);
-    } catch (error) {
-      console.error('Error cropping image:', error);
-    }
+    // Apply zoom transformation
+    setZoomStyle({
+      transform: [
+        { translateX: deltaX * ZOOM_LEVEL },
+        { translateY: deltaY * ZOOM_LEVEL },
+        { scale: ZOOM_LEVEL },
+      ],
+      width: containerSize,
+      height: containerSize,
+    });
+    setZoomed(true);
   };
 
   return (
@@ -379,15 +376,36 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
           </TouchableOpacity>
         }
       />
-      <ScrollView style={styles.container}>
+      <ScrollView
+        style={styles.container}
+        scrollEnabled={!zoomed} // Disable main scroll when zoomed
+      >
         <View style={styles.imageContainer}>
           <ViewShot ref={viewRef} style={styles.imageContainer}>
-            <Image
-              source={{ uri: displayImage }}
-              resizeMode="cover"
-              style={styles.image}
-            />
+            <TouchableWithoutFeedback
+              onPress={() => zoomed && setZoomed(false)}
+            >
+              <View style={{ flex: 1 }}>
+                <Image
+                  source={{ uri: displayImage }}
+                  resizeMode="cover"
+                  style={[styles.image, zoomed ? zoomStyle : null]}
+                />
+                {isImageLoading && (
+                  <View style={styles.loadingContainer}>
+                    <LottieView
+                      source={require('../assets/animations/loading-image.json')}
+                      autoPlay
+                      loop
+                      style={styles.lottie}
+                    />
+                  </View>
+                )}
+              </View>
+            </TouchableWithoutFeedback>
             {showDiagnosisArea === true &&
+              zoomed !== true &&
+              !isImageLoading && // Only show markers when image is loaded
               details.map((detail, index) => {
                 const topLeft = transformCoordinates(
                   detail.x1,
@@ -426,14 +444,9 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                   >
                     <TouchableOpacity
                       onPress={async () => {
-                        showDetailModal(
-                          detail.data,
-                          detail.x1,
-                          detail.y1,
-                          detail.x2,
-                          detail.y2,
-                        );
+                        handleZoom(boxStyle);
                         setShowGuideText(false);
+                        setSelectedAcneData(detail.data); // Add this line to set the data
                       }}
                       style={{
                         width: boxStyle.width,
@@ -465,164 +478,185 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                       </View>
                     </TouchableOpacity>
 
-                    {isShowGuide && (
+                    {isShowGuide && !isImageLoading && (
                       <>
-                        {/* <View style={styles.arrow} />
+                        <View style={styles.arrow} />
                         <Text style={styles.guideText}>
                           {t('clickToSeeDetail')}
-                        </Text> */}
+                        </Text>
                       </>
                     )}
                   </View>
                 );
               })}
           </ViewShot>
-          <TouchableOpacity
-            onPress={() => setIsImageZoomVisible(true)}
-            style={styles.zoomButtonContainer}
-          >
-            <Image
-              source={AppImages.ic_zoom_image}
-              resizeMode="contain"
-              style={styles.zoomButton}
-            />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.contentContainer}>
-          {sortedAverage.length > 0 && (
-            <View style={styles.switchContainer}>
-              <Text style={styles.resultTitle}>{t('showDiagnosisArea')} </Text>
-              <CustomSwitch
-                value={showDiagnosisArea}
-                onValueChange={setShowDiagnosisArea}
-                trackColor={{
-                  false: AppColors.stroke,
-                  true: AppColors.primary,
-                }}
-                thumbColor={AppColors.white}
+          {!zoomed && (
+            <TouchableOpacity
+              onPress={() => setIsImageZoomVisible(true)}
+              style={styles.zoomButtonContainer}
+            >
+              <Image
+                source={AppImages.ic_zoom_image}
+                resizeMode="contain"
+                style={styles.zoomButton}
               />
-            </View>
-          )}
-
-          <View style={styles.resultContainer}>
-            <Text style={styles.resultTitle}>{t('result')}</Text>
-            <View style={styles.resultTextContainer}>
-              <AcneAreasIcon numberAreas={details.length} />
-              <Text style={styles.affectedText}>
-                {details.length} {t('acneAreas')}
-              </Text>
-            </View>
-          </View>
-          {firstAcne ? (
-            <Text>
-              <Text style={styles.conclusionText}>{t('imageShowMatch')}</Text>
-              <Text style={styles.percentText}>100%</Text>
-              <Text style={styles.conclusionText}>{t('maybeYouHave')}</Text>
-              <Text style={styles.percentText}>
-                {getAcneName(firstAcne?.type) || ''} (
-                {(firstAcne?.percent * 100).toFixed(1)}%)
-              </Text>
-            </Text>
-          ) : (
-            <Text style={styles.conclusionText}>{t('noAcne')}</Text>
-          )}
-
-          <View style={styles.warningContainer}>
-            <Text style={styles.warningText}>{t('warning')}</Text>
-          </View>
-
-          {firstAcne && (
-            <View style={styles.conclusionContainer}>
-              <Text style={styles.resultTitle}>{t('conclusion')}</Text>
-              <Text>
-                <Text style={styles.conclusionText}>
-                  {t('possibleYouHave')}
-                </Text>
-                <Text style={styles.percentText}>
-                  {getAcneName(firstAcne?.type) || ''}
-                </Text>
-                {secondAcne && (
-                  <Text style={styles.conclusionText}>{t('and')}</Text>
-                )}
-                {secondAcne && (
-                  <Text style={styles.percentText}>
-                    {getAcneName(secondAcne?.type) || ''}
-                  </Text>
-                )}
-              </Text>
-            </View>
-          )}
-
-          {sortedAverage.length > 0 && (
-            <View style={styles.typeContainer}>
-              <Text style={styles.typeTitle}>{t('acneInfo')}</Text>
-              {sortedAverage.map((item: any, index: any) => {
-                const acneInfo = getAnceInfo(item.type);
-                if (acneInfo?.imageLink) {
-                  Image.prefetch(acneInfo.imageLink);
-                }
-                const percent = item.percent * 100;
-
-                // Điều chỉnh lại logic màu sắc theo thứ tự mức độ giảm dần
-                let barColor = AppColors.yellow; // Màu vàng cho mức thấp (<50%)
-                if (percent > 75) {
-                  barColor = AppColors.danger; // Màu đỏ cho mức nghiêm trọng (>75%)
-                } else if (percent > 50) {
-                  barColor = AppColors.warning; // Màu cam cho mức trung bình (50-75%)
-                }
-
-                return (
-                  <View key={index} style={styles.typeRow}>
-                    <View style={styles.typeContent}>
-                      <View style={styles.typeTextContainer}>
-                        <Text style={styles.conclusionText}>
-                          {getAcneName(item.type) || ''}
-                        </Text>
-                        {checkAcneExist(item.type) && (
-                          <TouchableOpacity
-                            onPress={() => {
-                              handleOpenModal(item.type);
-                            }}
-                          >
-                            <Image
-                              source={AppImages.ic_info_circle}
-                              style={styles.infoIcon}
-                              resizeMode="contain"
-                            />
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                      <Text style={styles.percentText}>
-                        {percent.toFixed(1)}%
-                      </Text>
-                    </View>
-                    <View style={styles.progressBarContainer}>
-                      <View
-                        style={[
-                          styles.progressBar,
-                          {
-                            width: `${percent}%`,
-                            backgroundColor: barColor,
-                          },
-                        ]}
-                      />
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
+            </TouchableOpacity>
           )}
         </View>
+
+        {!zoomed ? (
+          <View style={styles.contentContainer}>
+            {sortedAverage.length > 0 && (
+              <View style={styles.switchContainer}>
+                <Text style={styles.resultTitle}>
+                  {t('showDiagnosisArea')}{' '}
+                </Text>
+                <CustomSwitch
+                  value={showDiagnosisArea}
+                  onValueChange={setShowDiagnosisArea}
+                  trackColor={{
+                    false: AppColors.stroke,
+                    true: AppColors.primary,
+                  }}
+                  thumbColor={AppColors.white}
+                />
+              </View>
+            )}
+
+            <View style={styles.resultContainer}>
+              <Text style={styles.resultTitle}>{t('result')}</Text>
+              <View style={styles.resultTextContainer}>
+                <AcneAreasIcon numberAreas={details.length} />
+                <Text style={styles.affectedText}>
+                  {details.length} {t('acneAreas')}
+                </Text>
+              </View>
+            </View>
+            {firstAcne ? (
+              <Text>
+                <Text style={styles.conclusionText}>{t('imageShowMatch')}</Text>
+                <Text style={styles.percentText}>100%</Text>
+                <Text style={styles.conclusionText}>{t('maybeYouHave')}</Text>
+                <Text style={styles.percentText}>
+                  {getAcneName(firstAcne?.type) || ''} (
+                  {(firstAcne?.percent * 100).toFixed(1)}%)
+                </Text>
+              </Text>
+            ) : (
+              <Text style={styles.conclusionText}>{t('noAcne')}</Text>
+            )}
+
+            <View style={styles.warningContainer}>
+              <Text style={styles.warningText}>{t('warning')}</Text>
+            </View>
+
+            {firstAcne && (
+              <View style={styles.conclusionContainer}>
+                <Text style={styles.resultTitle}>{t('conclusion')}</Text>
+                <Text>
+                  <Text style={styles.conclusionText}>
+                    {t('possibleYouHave')}
+                  </Text>
+                  <Text style={styles.percentText}>
+                    {getAcneName(firstAcne?.type) || ''}
+                  </Text>
+                  {secondAcne && (
+                    <Text style={styles.conclusionText}>{t('and')}</Text>
+                  )}
+                  {secondAcne && (
+                    <Text style={styles.percentText}>
+                      {getAcneName(secondAcne?.type) || ''}
+                    </Text>
+                  )}
+                </Text>
+              </View>
+            )}
+
+            {sortedAverage.length > 0 && (
+              <View style={styles.typeContainer}>
+                <Text style={styles.typeTitle}>{t('acneInfo')}</Text>
+                {sortedAverage.map((item: any, index: any) => {
+                  const acneInfo = getAnceInfo(item.type);
+                  if (acneInfo?.imageLink) {
+                    Image.prefetch(acneInfo.imageLink);
+                  }
+                  const percent = item.percent * 100;
+
+                  // Điều chỉnh lại logic màu sắc theo thứ tự mức độ giảm dần
+                  let barColor = AppColors.yellow; // Màu vàng cho mức thấp (<50%)
+                  if (percent > 75) {
+                    barColor = AppColors.danger; // Màu đỏ cho mức nghiêm trọng (>75%)
+                  } else if (percent > 50) {
+                    barColor = AppColors.warning; // Màu cam cho mức trung bình (50-75%)
+                  }
+
+                  return (
+                    <View key={index} style={styles.typeRow}>
+                      <View style={styles.typeContent}>
+                        <View style={styles.typeTextContainer}>
+                          <Text style={styles.conclusionText}>
+                            {getAcneName(item.type) || ''}
+                          </Text>
+                          {checkAcneExist(item.type) && (
+                            <TouchableOpacity
+                              onPress={() => {
+                                handleOpenModal(item.type);
+                              }}
+                            >
+                              <Image
+                                source={AppImages.ic_info_circle}
+                                style={styles.infoIcon}
+                                resizeMode="contain"
+                              />
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                        <Text style={styles.percentText}>
+                          {percent.toFixed(1)}%
+                        </Text>
+                      </View>
+                      <View style={styles.progressBarContainer}>
+                        <View
+                          style={[
+                            styles.progressBar,
+                            {
+                              width: `${percent}%`,
+                              backgroundColor: barColor,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        ) : (
+          <View style={styles.zoomedContentContainer}>
+            <DetailArea
+              acneData={selectedAcneData}
+              onClose={() => setZoomed(false)}
+            />
+          </View>
+        )}
       </ScrollView>
-      <View style={styles.footer}>
-        <Button
-          variant="secondary"
-          title={t('delete')}
-          onPress={() => handleDelete(diagnosisResult.refId)}
-        />
-        <Button variant="primary" title={t('rate')} onPress={handleRate} flex />
-      </View>
+
+      {!zoomed && (
+        <View style={styles.footer}>
+          <Button
+            variant="secondary" // Changed to secondary
+            title={t('delete')}
+            onPress={() => handleDelete(diagnosisResult.refId)}
+          />
+          <Button
+            variant="primary"
+            title={t('rate')}
+            onPress={handleRate}
+            flex
+          />
+        </View>
+      )}
       <InfoModal
         ref={modalRef}
         visible={modalVisible}
@@ -650,12 +684,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         onRequestClose={() => setIsImageZoomVisible(false)}
       />
       <Toast position="bottom" bottomOffset={20} />
-      <DetailAreaModal
-        visible={detailModalVisible}
-        onClose={() => setDetailModalVisible(false)}
-        acneData={selectedAcneData}
-        croppedImage={croppedImage}
-      />
     </SafeAreaView>
   );
 };
@@ -669,6 +697,7 @@ const styles = StyleSheet.create({
     width: responsive.widthPixel(375),
     height: responsive.widthPixel(375),
     position: 'relative',
+    overflow: 'hidden',
   },
   image: {
     width: responsive.widthPixel(375),
@@ -858,6 +887,24 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderTopColor: 'rgba(0, 0, 0, 0.7)',
     marginBottom: -1,
+  },
+  loadingContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: AppColors.white,
+  },
+  lottie: {
+    width: responsive.widthPixel(300),
+    height: responsive.widthPixel(300),
+  },
+  zoomedContentContainer: {
+    flex: 1,
+    height: responsive.heightPixel(300), // Adjust height as needed
   },
 });
 

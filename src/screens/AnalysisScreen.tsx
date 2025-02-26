@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import LottieView from 'lottie-react-native';
 
 interface DiagnosisAverageData {
   type: string;
@@ -70,6 +71,7 @@ const chartWidth = windowWidth - containerPadding - responsive.widthPixel(32);
 
 const AnalysisScreen: React.FC = () => {
   const { t } = useTranslation();
+  const [isLoading, setIsLoading] = useState(true);
 
   const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>({
     start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
@@ -90,6 +92,7 @@ const AnalysisScreen: React.FC = () => {
 
   const loadDiagnosisData = async () => {
     try {
+      setIsLoading(true);
       const results = await diagnosisStorage.getAll();
       // Filter out records with empty average arrays
       const records = Object.values(results).filter(
@@ -99,6 +102,8 @@ const AnalysisScreen: React.FC = () => {
       filterDataByDateRange(records, dateRange.start, dateRange.end);
     } catch (error) {
       console.error('Error loading diagnosis data:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -489,7 +494,16 @@ const AnalysisScreen: React.FC = () => {
             />
           </View>
 
-          {filteredData.length === 0 ? (
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <LottieView
+                source={require('../assets/animations/loading-data.json')}
+                autoPlay
+                loop
+                style={styles.lottie}
+              />
+            </View>
+          ) : filteredData.length === 0 ? (
             <View style={styles.chartWrapper}>
               <View style={styles.noDataContainer}>
                 <Text style={styles.noDataText}>{t('analysis.noData')}</Text>
@@ -775,6 +789,21 @@ const styles = StyleSheet.create({
   },
   highlightText: {
     ...Typography.bodySmallRegular,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: responsive.heightPixel(400),
+  },
+  lottie: {
+    width: responsive.widthPixel(400),
+    height: responsive.heightPixel(400),
+  },
+  loadingText: {
+    ...Typography.bodyLargeRegular,
+    color: AppColors.subText,
+    marginTop: responsive.heightPixel(16),
   },
 });
 
