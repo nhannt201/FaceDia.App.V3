@@ -914,7 +914,7 @@ const styles = StyleSheet.create({
   },
   zoomedContentContainer: {
     flex: 1,
-    height: responsive.heightPixel(300), // Adjust height as needed
+    height: responsive.heightPixel(340),
   },
 });
 

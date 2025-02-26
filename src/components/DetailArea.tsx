@@ -182,7 +182,8 @@ const styles = StyleSheet.create({
   },
   content: {
     backgroundColor: AppColors.white,
-    maxHeight: responsive.heightPixel(375), // Set fixed height for scrollable area
+    maxHeight: '100%',
+    // maxHeight: responsive.heightPixel(340),
   },
   header: {
     flexDirection: 'row',
@@ -198,8 +199,8 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flexGrow: 0, // Prevent scroll view from expanding
-    padding: responsive.widthPixel(16),
-    paddingBottom: responsive.heightPixel(32),
+    paddingLeft: responsive.widthPixel(16),
+    paddingRight: responsive.widthPixel(16),
   },
   typeRow: {
     paddingVertical: responsive.heightPixel(14),
@@ -210,7 +211,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: responsive.heightPixel(8),
   },
   typeTextContainer: {
     flexDirection: 'row',
