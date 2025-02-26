@@ -55,14 +55,14 @@ interface TrendChange {
 }
 
 const ACNE_COLORS: Record<string, string> = {
-  munnotnang_munboc: AppColors.danger,
-  mundautrang: AppColors.warning,
-  munmu: AppColors.info,
-  munthit: AppColors.success,
-  muntrungca: AppColors.primary,
-  muncam_munbanhon: AppColors.secondary,
-  mundauden: AppColors.yellow,
-  munboc: AppColors.warning,
+  munnotnang_munboc: AppColors.primary,
+  mundautrang: AppColors.secondary,
+  munmu: AppColors.success,
+  munthit: AppColors.danger,
+  muntrungca: AppColors.warning,
+  muncam_munbanhon: AppColors.yellow,
+  mundauden: AppColors.info,
+  mundinhrau_daudinh: AppColors.hintText,
 };
 
 const windowWidth = Dimensions.get('window').width;

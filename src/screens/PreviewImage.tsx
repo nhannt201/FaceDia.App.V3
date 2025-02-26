@@ -336,8 +336,8 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           attempt++;
           setRetryAttempt(attempt);
           if (attempt < maxRetry) {
-            // Chờ 3 giây trước khi thử lại
-            await new Promise(resolve => setTimeout(resolve, 3000));
+            // Chờ 5 giây trước khi thử lại
+            await new Promise(resolve => setTimeout(resolve, 5000));
           } else {
             Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
               { text: t('ok'), onPress: () => {} },

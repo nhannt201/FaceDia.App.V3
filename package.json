@@ -1,6 +1,6 @@
 {
   "name": "facedia",
-  "version": "3.2.1",
+  "version": "3.3.0",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -15,7 +15,6 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.1.1",
     "@react-native-community/datetimepicker": "^8.3.0",
-    "@react-native-community/image-editor": "^4.3.0",
     "@react-native-community/netinfo": "^11.4.1",
     "@react-native-firebase/analytics": "^21.10.0",
     "@react-native-firebase/app": "^21.10.0",
@@ -26,7 +25,7 @@
     "@react-navigation/native": "^7.0.14",
     "@react-navigation/stack": "^7.1.1",
     "@reduxjs/toolkit": "^2.5.1",
-    "axios": "^1.7.9",
+    "axios": "^1.8.1",
     "i18next": "^24.2.2",
     "lottie-react-native": "^7.2.2",
     "react": "18.3.1",
@@ -36,9 +35,8 @@
     "react-native-fs": "^2.20.0",
     "react-native-gesture-handler": "^2.24.0",
     "react-native-gifted-charts": "^1.4.57",
-    "react-native-google-mobile-ads": "^14.9.0",
-    "react-native-image-crop-picker": "^0.42.0",
-    "react-native-image-picker": "^8.0.0",
+    "react-native-google-mobile-ads": "^14.9.1",
+    "react-native-image-picker": "^8.1.0",
     "react-native-image-viewing": "^0.2.2",
     "react-native-in-app-review": "^4.3.3",
     "react-native-linear-gradient": "^2.8.3",
