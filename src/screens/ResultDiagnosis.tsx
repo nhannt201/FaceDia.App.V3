@@ -330,25 +330,35 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   }) => {
     const containerSize = responsive.widthPixel(375);
 
-    // Calculate the center points
+    // Calculate the center points of the container and detail box
     const containerCenterX = containerSize / 2;
     const containerCenterY = containerSize / 2;
     const detailCenterX = boxStyle.left + boxStyle.width / 2;
     const detailCenterY = boxStyle.top + boxStyle.height / 2;
 
-    // Calculate the translation needed to center the point
-    const deltaX = containerCenterX - detailCenterX;
-    const deltaY = containerCenterY - detailCenterY;
+    // Calculate initial translation to center the point
+    let deltaX = containerCenterX - detailCenterX;
+    let deltaY = containerCenterY - detailCenterY;
 
-    // Calculate additional offset to ensure the zoomed area remains visible
-    const zoomedWidth = containerSize * ZOOM_LEVEL;
-    const zoomedHeight = containerSize * ZOOM_LEVEL;
+    // Calculate boundaries for the zoomed image
+    const maxTranslateX = (containerSize * (ZOOM_LEVEL - 1)) / 2;
+    const maxTranslateY = (containerSize * (ZOOM_LEVEL - 1)) / 2;
 
-    // Apply zoom transformation
+    // Constrain translation within boundaries
+    deltaX = Math.max(
+      -maxTranslateX,
+      Math.min(maxTranslateX, deltaX * ZOOM_LEVEL),
+    );
+    deltaY = Math.max(
+      -maxTranslateY,
+      Math.min(maxTranslateY, deltaY * ZOOM_LEVEL),
+    );
+
+    // Apply constrained transformation
     setZoomStyle({
       transform: [
-        { translateX: deltaX * ZOOM_LEVEL },
-        { translateY: deltaY * ZOOM_LEVEL },
+        { translateX: deltaX },
+        { translateY: deltaY },
         { scale: ZOOM_LEVEL },
       ],
       width: containerSize,
