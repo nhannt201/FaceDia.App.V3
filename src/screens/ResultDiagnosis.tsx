@@ -48,6 +48,11 @@ import RNPhotoManipulator from 'react-native-photo-manipulator';
 import { MIN_AVG_PERCENT } from '../constants/displayConfig';
 import useScreenTracking from '../hooks/useScreenTracking';
 import { cropImageToFace } from '../utils/imageCropping';
+import {
+  transformCoordinates,
+  TARGET_WIDTH,
+  TARGET_HEIGHT,
+} from '../utils/coordinateTransform';
 
 interface ResultDiagnosisProps {
   route: {
@@ -69,12 +74,12 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
   // Modify useEffect to use the new face-based cropping
   useEffect(() => {
-    const processImageForUpload = async () => {
+    const processImageForDisplay = async () => {
       const croppedImage = await cropImageToFace(image);
       setDisplayImage(croppedImage);
     };
 
-    processImageForUpload();
+    processImageForDisplay();
   }, [image]);
 
   const [sortedAverage, setSortedAverage] = React.useState<AcneData[]>([]);
@@ -108,44 +113,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     null,
   );
 
-  const TARGET_WIDTH = 800;
-  const TARGET_HEIGHT = 600;
-  const DISPLAY_SIZE = responsive.widthPixel(375); // Fixed display size
-
-  const [imageDimensions, setImageDimensions] = React.useState<{
-    width: number;
-    height: number;
-  } | null>(null);
-
-  React.useEffect(() => {
-    Image.getSize(image, (width, height) => {
-      setImageDimensions({ width, height });
-    });
-  }, [image]);
-
   // Remove previous display calculations and use fixed size
-  const transformCoordinates = (x: number, y: number) => {
-    if (!imageDimensions) return { x: 0, y: 0 };
-
-    const isPortrait = imageDimensions.height > imageDimensions.width;
-    if (isPortrait) {
-      // For portrait images, transform coordinates
-      const normalizedX = y / TARGET_HEIGHT;
-      const normalizedY = 1 - x / TARGET_WIDTH;
-
-      return {
-        x: normalizedX * DISPLAY_SIZE,
-        y: normalizedY * DISPLAY_SIZE,
-      };
-    }
-
-    // For landscape images, direct mapping
-    return {
-      x: (x / TARGET_WIDTH) * DISPLAY_SIZE,
-      y: (y / TARGET_HEIGHT) * DISPLAY_SIZE,
-    };
-  };
-
   useEffect(() => {
     getAcneData();
     setDetails(diagnosisResult.details);
@@ -195,10 +163,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         correct: isCorrect,
       });
     }
-
-    // setTimeout(() => {
-    //     backToMain();
-    // }, 1200);
   };
 
   const backToMain = useCallback(() => {
