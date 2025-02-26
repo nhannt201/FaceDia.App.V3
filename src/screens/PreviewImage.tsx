@@ -36,6 +36,10 @@ import AppConfig from '../constants/appConfig';
 import { imageStorage } from '../utils/imageStorage';
 import useScreenTracking from '../hooks/useScreenTracking';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
+import {
+  cropImageToFace,
+  CUSTOM_FACE_DETECION_OPTIONS,
+} from '../utils/imageCropping';
 
 // Test ID (dùng ID thực khi deploy)
 const adUnitId = __DEV__
@@ -59,11 +63,6 @@ const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
   requestNonPersonalizedAdsOnly: true,
   keywords: AppConfig.adKeywords,
 });
-
-const CUSTOM_OPTIONS: FaceDetectionOptions = {
-  landmarkMode: 'none',
-  minFaceSize: 0.75,
-};
 
 type PreviewImageProps = {
   route: {
@@ -92,74 +91,9 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   // Dùng useRef để theo dõi xem người dùng đã nhận thưởng từ Rewarded Ad hay chưa
   const rewardEarnedRef = useRef(false);
 
-  const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [processedImageForUpload, setProcessedImageForUpload] = useState<
     string | null
   >(null);
-
-  // Add new helper function to crop based on face detection
-  const cropImageToFace = async (sourceImage: string) => {
-    try {
-      const faces = await FaceDetection.detect(sourceImage, CUSTOM_OPTIONS);
-      if (faces.length === 1) {
-        const face = faces[0];
-        const frame = face.frame;
-
-        const getSize = () =>
-          new Promise<{ width: number; height: number }>(resolve => {
-            Image.getSize(sourceImage, (width, height) => {
-              resolve({ width, height });
-            });
-          });
-
-        const dimensions = await getSize();
-
-        // Calculate padding around face
-        const paddingFactor = 0.4; // 40% padding
-        const facePadding = frame.width * paddingFactor;
-
-        // Calculate crop dimensions
-        const cropSize = Math.min(
-          frame.width + facePadding * 2,
-          dimensions.width,
-          dimensions.height,
-        );
-
-        // Calculate starting points ensuring they're not negative
-        const startX = Math.max(0, frame.left - facePadding);
-        const startY = Math.max(0, frame.top - facePadding);
-
-        // Ensure we don't exceed image boundaries
-        const finalSize = Math.min(
-          cropSize,
-          dimensions.width - startX,
-          dimensions.height - startY,
-        );
-
-        if (finalSize <= 0) {
-          console.log('Invalid crop size, using original image');
-          return sourceImage;
-        }
-
-        const result = await RNPhotoManipulator.crop(
-          sourceImage,
-          {
-            x: startX,
-            y: startY,
-            width: finalSize,
-            height: finalSize,
-          },
-          { width: finalSize, height: finalSize },
-        );
-
-        return result;
-      }
-      return sourceImage;
-    } catch (error) {
-      console.error('Error cropping image:', error);
-      return sourceImage; // Return original image if crop fails
-    }
-  };
 
   // Modify useEffect to use the new face-based cropping
   useEffect(() => {
@@ -169,43 +103,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     };
 
     processImageForUpload();
-  }, [image]);
-
-  // Add this new useEffect to handle image cropping when component mounts
-  useEffect(() => {
-    const cropImageToSquare = async () => {
-      try {
-        const getSize = () =>
-          new Promise(resolve => {
-            Image.getSize(image, (width, height) => {
-              resolve({ width, height });
-            });
-          });
-
-        const dimensions: any = await getSize();
-        const size = Math.min(dimensions.width, dimensions.height);
-        const x = (dimensions.width - size) / 2;
-        const y = (dimensions.height - size) / 2;
-
-        const result = await RNPhotoManipulator.crop(
-          image,
-          {
-            x,
-            y,
-            width: size,
-            height: size,
-          },
-          { width: size, height: size },
-        );
-
-        setProcessedImage(result);
-      } catch (error) {
-        console.error('Error cropping image:', error);
-        setProcessedImage(image); // Fallback to original if crop fails
-      }
-    };
-
-    cropImageToSquare();
   }, [image]);
 
   // Add silent image processing when component mounts
@@ -352,7 +249,10 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
   React.useEffect(() => {
     const detectFace = async () => {
-      const faces = await FaceDetection.detect(image, CUSTOM_OPTIONS);
+      const faces = await FaceDetection.detect(
+        image,
+        CUSTOM_FACE_DETECION_OPTIONS,
+      );
       if (faces.length > 1) {
         setMessageError(t('multipleFacesDetected'));
       }

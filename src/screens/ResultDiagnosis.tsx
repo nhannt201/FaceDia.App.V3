@@ -47,6 +47,7 @@ import Share from 'react-native-share';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
 import { MIN_AVG_PERCENT } from '../constants/displayConfig';
 import useScreenTracking from '../hooks/useScreenTracking';
+import { cropImageToFace } from '../utils/imageCropping';
 
 interface ResultDiagnosisProps {
   route: {
@@ -63,6 +64,18 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   useScreenTracking();
   const viewRef = useRef<View>(null);
   const { image, diagnosisResult } = route.params;
+
+  const [displayImage, setDisplayImage] = React.useState<string>('');
+
+  // Modify useEffect to use the new face-based cropping
+  useEffect(() => {
+    const processImageForUpload = async () => {
+      const croppedImage = await cropImageToFace(image);
+      setDisplayImage(croppedImage);
+    };
+
+    processImageForUpload();
+  }, [image]);
 
   const [sortedAverage, setSortedAverage] = React.useState<AcneData[]>([]);
   const [showDiagnosisArea, setShowDiagnosisArea] = React.useState(true);
@@ -399,7 +412,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         <View style={styles.imageContainer}>
           <ViewShot ref={viewRef} style={styles.imageContainer}>
             <Image
-              source={{ uri: image }}
+              source={{ uri: displayImage }}
               resizeMode="cover"
               style={styles.image}
             />
