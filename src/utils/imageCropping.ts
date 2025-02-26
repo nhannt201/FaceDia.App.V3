@@ -6,8 +6,7 @@ import RNPhotoManipulator from 'react-native-photo-manipulator';
 
 export const CUSTOM_FACE_DETECION_OPTIONS: FaceDetectionOptions = {
   landmarkMode: 'none',
-  minFaceSize: 0.75, // Giảm để detect được face tốt hơn
-  //   performanceMode: 'accurate',
+  minFaceSize: 0.6,
 };
 
 export const cropImageToFace = async (sourceImage: string) => {

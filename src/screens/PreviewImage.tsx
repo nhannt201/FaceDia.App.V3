@@ -22,9 +22,7 @@ import Button from '../components/Button';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import NetInfo from '@react-native-community/netinfo';
-import FaceDetection, {
-  FaceDetectionOptions,
-} from '@react-native-ml-kit/face-detection';
+import FaceDetection from '@react-native-ml-kit/face-detection';
 import {
   AdEventType,
   InterstitialAd,
@@ -262,7 +260,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       if (faces.length === 1) {
         const widthFace = faces[0].frame.width;
         const widthImage = (await Image.getSize(image)).width;
-        if (widthFace < widthImage * 0.72) {
+        if (widthFace < widthImage * 0.6) {
           setMessageError(t('faceTooSmall'));
         }
       }
