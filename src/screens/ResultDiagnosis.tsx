@@ -72,15 +72,23 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
   const [displayImage, setDisplayImage] = React.useState<string>('');
 
-  // Modify useEffect to use the new face-based cropping
   useEffect(() => {
     const processImageForDisplay = async () => {
       const croppedImage = await cropImageToFace(image);
+      Image.getSize(croppedImage, (width, height) => {
+        console.log('Image dimensions:', width, height);
+        setOriginalImageDimensions({ width, height });
+      });
       setDisplayImage(croppedImage);
     };
 
     processImageForDisplay();
   }, [image]);
+
+  const [originalImageDimensions, setOriginalImageDimensions] = React.useState<{
+    width: number;
+    height: number;
+  }>({ width: 0, height: 0 });
 
   const [sortedAverage, setSortedAverage] = React.useState<AcneData[]>([]);
   const [showDiagnosisArea, setShowDiagnosisArea] = React.useState(true);
@@ -113,7 +121,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     null,
   );
 
-  // Remove previous display calculations and use fixed size
   useEffect(() => {
     getAcneData();
     setDetails(diagnosisResult.details);
@@ -382,8 +389,18 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             />
             {showDiagnosisArea === true &&
               details.map((detail, index) => {
-                const topLeft = transformCoordinates(detail.x1, detail.y1);
-                const bottomRight = transformCoordinates(detail.x2, detail.y2);
+                const topLeft = transformCoordinates(
+                  detail.x1,
+                  detail.y1,
+                  originalImageDimensions.width,
+                  originalImageDimensions.height,
+                );
+                const bottomRight = transformCoordinates(
+                  detail.x2,
+                  detail.y2,
+                  originalImageDimensions.width,
+                  originalImageDimensions.height,
+                );
 
                 const boxStyle = {
                   left: topLeft.x,
@@ -450,10 +467,10 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
                     {isShowGuide && (
                       <>
-                        <View style={styles.arrow} />
+                        {/* <View style={styles.arrow} />
                         <Text style={styles.guideText}>
                           {t('clickToSeeDetail')}
-                        </Text>
+                        </Text> */}
                       </>
                     )}
                   </View>
