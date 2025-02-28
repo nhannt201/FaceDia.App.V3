@@ -74,6 +74,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   const [zoomed, setZoomed] = useState(false);
   const [zoomStyle, setZoomStyle] = useState({});
   const [isImageLoading, setIsImageLoading] = useState(true);
+  const [currentDetailIndex, setCurrentDetailIndex] = useState<number>(-1);
 
   useEffect(() => {
     const processImageForDisplay = async () => {
@@ -367,6 +368,49 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     setZoomed(true);
   };
 
+  const handleNavigateDetail = (direction: 'next' | 'prev') => {
+    if (direction === 'next') {
+      setCurrentDetailIndex(prev =>
+        prev < details.length - 1 ? prev + 1 : prev,
+      );
+    } else {
+      setCurrentDetailIndex(prev => (prev > 0 ? prev - 1 : prev));
+    }
+  };
+
+  useEffect(() => {
+    if (currentDetailIndex >= 0 && details[currentDetailIndex]) {
+      const detail = details[currentDetailIndex];
+      const topLeft = transformCoordinates(
+        detail.x1,
+        detail.y1,
+        originalImageDimensions.width,
+        originalImageDimensions.height,
+      );
+      const bottomRight = transformCoordinates(
+        detail.x2,
+        detail.y2,
+        originalImageDimensions.width,
+        originalImageDimensions.height,
+      );
+
+      const boxStyle = {
+        left: topLeft.x,
+        top: topLeft.y,
+        width: Math.abs(bottomRight.x - topLeft.x),
+        height: Math.abs(bottomRight.y - topLeft.y),
+      };
+
+      handleZoom(boxStyle);
+      setSelectedAcneData(detail.data);
+    }
+  }, [currentDetailIndex, details, originalImageDimensions]);
+
+  const handleDetailPress = (index: number) => {
+    setCurrentDetailIndex(index);
+    setShowGuideText(false);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <Header
@@ -453,11 +497,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                     }}
                   >
                     <TouchableOpacity
-                      onPress={async () => {
-                        handleZoom(boxStyle);
-                        setShowGuideText(false);
-                        setSelectedAcneData(detail.data); // Add this line to set the data
-                      }}
+                      onPress={() => handleDetailPress(index)}
                       style={{
                         width: boxStyle.width,
                         height: boxStyle.height,
@@ -646,7 +686,13 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
           <View style={styles.zoomedContentContainer}>
             <DetailArea
               acneData={selectedAcneData}
-              onClose={() => setZoomed(false)}
+              onClose={() => {
+                setZoomed(false);
+                setCurrentDetailIndex(-1);
+              }}
+              currentIndex={currentDetailIndex}
+              totalDetails={details.length}
+              onNavigate={handleNavigateDetail}
             />
           </View>
         )}

@@ -27,9 +27,18 @@ import LottieView from 'lottie-react-native';
 interface DetailAreaProps {
   acneData: AcneData[] | null;
   onClose: () => void;
+  currentIndex: number;
+  totalDetails: number;
+  onNavigate: (direction: 'next' | 'prev') => void;
 }
 
-const DetailArea: React.FC<DetailAreaProps> = ({ acneData, onClose }) => {
+const DetailArea: React.FC<DetailAreaProps> = ({
+  acneData,
+  onClose,
+  currentIndex,
+  totalDetails,
+  onNavigate,
+}) => {
   const { t } = useTranslation();
   const [acneDataConfig, setAcneDataConfig] = React.useState<
     AcneItemConfig[] | null
@@ -102,10 +111,45 @@ const DetailArea: React.FC<DetailAreaProps> = ({ acneData, onClose }) => {
     <View style={styles.container}>
       <View style={styles.content}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>{t('acnes_info')}</Text>
-          <TouchableOpacity onPress={onClose}>
-            <Image source={AppImages.ic_close} style={styles.closeIcon} />
-          </TouchableOpacity>
+          <Text style={styles.headerTitle}>
+            {t('acnes_info')} ({currentIndex + 1}/{totalDetails})
+          </Text>
+          <View style={styles.headerActions}>
+            {totalDetails > 1 && (
+              <View style={styles.navigationButtons}>
+                <TouchableOpacity
+                  onPress={() => onNavigate('prev')}
+                  disabled={currentIndex === 0}
+                  style={[
+                    styles.navButton,
+                    currentIndex === 0 && styles.navButtonDisabled,
+                  ]}
+                >
+                  <Image
+                    source={AppImages.ic_arrow_left}
+                    style={styles.navIcon}
+                  />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => onNavigate('next')}
+                  disabled={currentIndex === totalDetails - 1}
+                  style={[
+                    styles.navButton,
+                    currentIndex === totalDetails - 1 &&
+                      styles.navButtonDisabled,
+                  ]}
+                >
+                  <Image
+                    source={AppImages.ic_arrow_left}
+                    style={[styles.navIcon, styles.rotateIcon]}
+                  />
+                </TouchableOpacity>
+              </View>
+            )}
+            <TouchableOpacity onPress={onClose}>
+              <Image source={AppImages.ic_close} style={styles.closeIcon} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <ScrollView
@@ -211,6 +255,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: responsive.heightPixel(8),
   },
   typeTextContainer: {
     flexDirection: 'row',
@@ -259,6 +304,28 @@ const styles = StyleSheet.create({
     width: responsive.widthPixel(120),
     height: responsive.widthPixel(120),
     marginBottom: responsive.heightPixel(16),
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: responsive.widthPixel(12),
+  },
+  navigationButtons: {
+    flexDirection: 'row',
+    gap: responsive.widthPixel(8),
+  },
+  navButton: {
+    padding: responsive.widthPixel(4),
+  },
+  navButtonDisabled: {
+    opacity: 0.5,
+  },
+  navIcon: {
+    width: responsive.widthPixel(20),
+    height: responsive.widthPixel(20),
+  },
+  rotateIcon: {
+    transform: [{ rotate: '180deg' }],
   },
 });
 
