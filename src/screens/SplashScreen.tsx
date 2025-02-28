@@ -1,12 +1,9 @@
 import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useEffect } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import * as RNLocalize from 'react-native-localize';
 import AppImages from '../assets/images';
-import AppConfig from '../constants/appConfig';
 import { Typography } from '../constants/typography';
 import { SCREENS } from '../navigation/ScreenName';
-import { changeLanguage } from '../translations/i18n';
 import { responsive } from '../utils/responsive';
 
 interface SplashScreenProps {
