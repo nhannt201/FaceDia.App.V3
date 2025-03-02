@@ -460,7 +460,12 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         style={styles.container}
         scrollEnabled={!zoomed} // Disable main scroll when zoomed
       >
-        <View style={styles.imageContainer}>
+        <View
+          style={[
+            styles.imageContainer,
+            { overflow: currentDetailIndex >= 0 ? 'hidden' : 'visible' },
+          ]}
+        >
           <ViewShot ref={viewRef} style={styles.imageContainer}>
             <TouchableWithoutFeedback
               onPress={() => zoomed && setZoomed(false)}
@@ -785,7 +790,6 @@ const styles = StyleSheet.create({
     width: responsive.widthPixel(375),
     height: responsive.widthPixel(375),
     position: 'relative',
-    overflow: 'hidden',
   },
   image: {
     width: responsive.widthPixel(375),
@@ -963,7 +967,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4, // Thêm padding trên/dưới cho thoáng
     paddingHorizontal: 8,
     borderRadius: 8,
-    textAlign: 'center', // Căn giữa text
+    textAlign: 'center', // Căn giữa
   },
   arrow: {
     width: 0,
