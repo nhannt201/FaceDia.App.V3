@@ -39,6 +39,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   const [isNewVersion, setIsNewVersion] = useState(false);
   const [loadingRate, setLoadingRate] = useState(false);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   useEffect(() => {
     const remoteConfig = getRemoteConfig(getApp());
@@ -57,6 +58,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   useEffect(() => {
     const backAction = () => {
+      if (isSelectionMode) {
+        setIsSelectionMode(false);
+        return true;
+      }
+
       backPressCount.current += 1;
       if (backPressCount.current === 1) {
         ToastAndroid.show(t('backToExit'), ToastAndroid.SHORT);
@@ -77,7 +83,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     );
 
     return () => backHandler.remove(); // Clean up the event listener
-  }, [t]);
+  }, [t, isSelectionMode]);
 
   const handleRateApp = async () => {
     const isAvailable = await InAppReview.isAvailable();
@@ -108,7 +114,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       <HeaderHome onRateApp={handleRateApp} isLoading={loadingRate} />
       <View style={styles.body}>
         <NewDiagnosisButton navigation={navigation} />
-        <DiagnosisList navigation={navigation} />
+        <DiagnosisList
+          navigation={navigation}
+          isSelectionMode={isSelectionMode}
+          setIsSelectionMode={setIsSelectionMode}
+        />
       </View>
       <UpdateModal
         visible={isNewVersion}

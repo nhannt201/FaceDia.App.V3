@@ -23,6 +23,8 @@ import { SCREENS } from '../navigation/ScreenName';
 
 type Props = {
   navigation: StackNavigationProp<any>;
+  isSelectionMode: boolean;
+  setIsSelectionMode: (mode: boolean) => void;
 };
 
 const EmptyListComponent = () => {
@@ -39,11 +41,13 @@ const EmptyListComponent = () => {
   );
 };
 
-export const DiagnosisList: React.FC<Props> = ({ navigation }) => {
+export const DiagnosisList: React.FC<Props> = ({
+  navigation,
+  isSelectionMode,
+  setIsSelectionMode,
+}) => {
   const { t } = useTranslation();
-
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
-  const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [diagnosisHistory, setDiagnosisHistory] = useState<DiagnosisRecord[]>(
     [],
   );
