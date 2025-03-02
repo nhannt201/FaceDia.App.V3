@@ -95,9 +95,10 @@ const AnalysisScreen: React.FC = () => {
       setIsLoading(true);
       const results = await diagnosisStorage.getAll();
       // Filter out records with empty average arrays
-      const records = Object.values(results).filter(
-        record => record.result?.average && record.result.average.length > 0,
-      );
+      const records = Object.values(results);
+      // filter(
+      //   record => record.result?.average && record.result.average.length > 0,
+      // );
       setLocalDiagnosisData(records);
       filterDataByDateRange(records, dateRange.start, dateRange.end);
     } catch (error) {
