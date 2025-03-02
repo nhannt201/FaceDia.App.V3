@@ -148,4 +148,6 @@ export default {
   pleaseUpdateToLatestVersion:
     'Daha iyi bir deneyim ve yeni özellikler için lütfen en son sürüme güncelleyin.',
   updateNow: 'Şimdi Güncelle',
+  tabletWarning:
+    'Bu uygulama büyük ekranlar veya tabletler için optimize edilmemiştir. Bazı özellikler kararsız olabilir.',
 };

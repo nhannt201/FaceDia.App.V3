@@ -53,6 +53,9 @@ export default {
   imageShowMatch: 'Gambar menunjukkan kulit yang cocok dengan ',
   maybeYouHave: ' pola jerawat. Kemungkinan besar Anda mengalami ',
   noAcne: 'Gambar tidak menunjukkan adanya jerawat',
+  warning: 'Peringatan',
+  tabletWarning:
+    'Aplikasi ini belum dioptimalkan untuk layar besar atau tablet. Beberapa fitur mungkin tidak stabil.',
   warning:
     'Catatan: Hasil ini hanya sebagai referensi dan tidak menggantikan ahli medis. Silakan kunjungi dokter kulit untuk diagnosis yang lebih akurat.',
   possibleYouHave: 'Kemungkinan besar Anda mengalami ',

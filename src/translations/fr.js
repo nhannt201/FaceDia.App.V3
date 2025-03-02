@@ -54,6 +54,9 @@ export default {
   imageShowMatch: "L'image montre que la peau correspond à ",
   maybeYouHave: ' types d’acné. Vous souffrez probablement de ',
   noAcne: "L'image ne montre pas d'acné",
+  warning: 'Avertissement',
+  tabletWarning:
+    "Cette application n'est pas optimisée pour les grands écrans ou les tablettes. Certaines fonctionnalités peuvent être instables.",
   warning:
     'Remarque : Ce résultat est à titre indicatif uniquement et ne remplace pas un avis médical. Veuillez consulter un dermatologue pour un diagnostic précis.',
   possibleYouHave: 'Il est très probable que vous ayez ',

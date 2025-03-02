@@ -48,6 +48,9 @@ export default {
   imageShowMatch: '图片显示皮肤与',
   maybeYouHave: ' 可能有痘痘的模式。很可能您正在患有',
   noAcne: '图片未显示痘痘',
+  warning: '警告',
+  tabletWarning:
+    '此应用程序尚未针对大屏幕或平板电脑进行优化。某些功能可能不稳定。',
   warning:
     '注意：此结果仅供参考，不能替代医疗专家的意见。请访问皮肤科诊所确保准确诊断',
   possibleYouHave: '很可能您有',

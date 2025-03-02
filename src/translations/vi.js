@@ -19,7 +19,7 @@ export default {
   permissionToUseCamera: 'Cho phép sử dụng camera',
   weNeedYourPermissionToUseYourCamera:
     'Chúng tôi cần quyền sử dụng camera của bạn',
-  ok: 'Ok',
+  ok: 'OK',
   cancel: 'Hủy bỏ',
   guide: 'Hướng dẫn',
   adjustYourFaceIntoTheFrame:
@@ -51,6 +51,9 @@ export default {
   imageShowMatch: 'Hình ảnh cho thấy làn da khớp với ',
   maybeYouHave: ' các khuôn mặt đang có mụn. Khả năng cao bạn đang bị ',
   noAcne: 'Hình ảnh không cho thấy mụn',
+  warning: 'Cảnh báo',
+  tabletWarning:
+    'Ứng dụng chưa được tối ưu hóa cho màn hình lớn hoặc máy tính bảng. Một số tính năng có thể hoạt động không ổn định.',
   warning:
     'Lưu ý: Kết quả này chỉ là tham khảo, không thay thế cho chuyên gia y tế. Hãy đến phòng khám da liễu để đảm bảo chẩn đoán chính xác',
   possibleYouHave: 'Rất có khả năng bạn đang bị ',

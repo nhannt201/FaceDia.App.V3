@@ -54,6 +54,9 @@ export default {
   imageShowMatch: 'La imagen muestra que la piel coincide con ',
   maybeYouHave: ' patrones de acné. Probablemente estés experimentando ',
   noAcne: 'La imagen no muestra acné',
+  warning: 'Advertencia',
+  tabletWarning:
+    'Esta aplicación no está optimizada para pantallas grandes o tabletas. Algunas funciones pueden ser inestables.',
   warning:
     'Nota: Este resultado es solo de referencia y no sustituye a un profesional médico. Por favor, consulta a un dermatólogo para un diagnóstico preciso.',
   possibleYouHave: 'Es muy probable que tengas ',

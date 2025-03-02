@@ -5,6 +5,9 @@ import {
   BackHandler,
   ToastAndroid,
   Linking,
+  Dimensions,
+  Alert,
+  PixelRatio,
 } from 'react-native';
 import { DiagnosisList } from '../components/DiagnosisList';
 import { HeaderHome } from '../components/HeaderHome';
@@ -85,8 +88,19 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     return () => backHandler.remove(); // Clean up the event listener
   }, [t, isSelectionMode]);
 
+  useEffect(() => {
+    const { width } = Dimensions.get('screen');
+    const isLargeScreen = width >= 600;
+
+    if (isLargeScreen) {
+      Alert.alert(t('warning'), t('tabletWarning'), [
+        { text: t('ok'), style: 'default' },
+      ]);
+    }
+  }, [t]);
+
   const handleRateApp = async () => {
-    const isAvailable = await InAppReview.isAvailable();
+    const isAvailable = InAppReview.isAvailable();
 
     if (isAvailable) {
       setLoadingRate(true);

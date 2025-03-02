@@ -19,7 +19,7 @@ export default {
   permissionToUseCamera: 'Allow camera usage',
   weNeedYourPermissionToUseYourCamera:
     'We need your permission to use your camera',
-  ok: 'Ok',
+  ok: 'OK',
   cancel: 'Cancel',
   guide: 'Guide',
   adjustYourFaceIntoTheFrame: 'Adjust your face into the frame',
@@ -51,6 +51,9 @@ export default {
   imageShowMatch: 'The image shows the skin matches ',
   maybeYouHave: ' acne patterns. You are likely experiencing ',
   noAcne: 'The image does not show acne',
+  warning: 'Warning',
+  tabletWarning:
+    'This app is not optimized for large screens or tablets. Some features may be unstable.',
   warning:
     'Note: This result is for reference only and does not replace a medical professional. Please visit a dermatologist for an accurate diagnosis.',
   possibleYouHave: 'It is very likely that you have ',
