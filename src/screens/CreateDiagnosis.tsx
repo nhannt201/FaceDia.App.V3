@@ -102,10 +102,16 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
       const result = await launchImageLibrary({
         mediaType: 'photo',
         quality: 1,
+        selectionLimit: 1, // Thêm giới hạn chọn 1 ảnh
       });
 
-      if (result.assets && result.assets[0]?.uri) {
-        await validateToContinue(result.assets[0].uri);
+      // Thêm kiểm tra để tránh callback nhiều lần
+      if (result.didCancel) return;
+      if (!result.assets || result.assets.length === 0) return;
+
+      const imageUri = result.assets[0]?.uri;
+      if (imageUri) {
+        await validateToContinue(imageUri);
       }
     } catch (error) {
       console.error('Error selecting image:', error);

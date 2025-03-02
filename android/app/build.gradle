@@ -86,11 +86,13 @@ android {
         applicationId "vn.sun.studio.face.diagnose"
         minSdkVersion 24
         targetSdkVersion 34
-        versionCode 89
-        versionName "3.3.2"
+        versionCode 90
+        versionName "3.3.3"
 
         missingDimensionStrategy 'react-native-camera', 'mlkit' // <--- replace general with mlkit
 
+        
+        multiDexEnabled true
     }
     signingConfigs {
         release {
@@ -110,6 +112,7 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+    
 }
 
 dependencies {

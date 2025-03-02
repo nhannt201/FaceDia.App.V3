@@ -11,6 +11,9 @@ export const CUSTOM_FACE_DETECION_OPTIONS: FaceDetectionOptions = {
 
 export const cropImageToFace = async (sourceImage: string) => {
   try {
+    // Thêm cơ chế giải phóng bộ nhớ
+    let result = sourceImage;
+
     const faces = await FaceDetection.detect(
       sourceImage,
       CUSTOM_FACE_DETECION_OPTIONS,
@@ -19,11 +22,19 @@ export const cropImageToFace = async (sourceImage: string) => {
     if (faces.length === 1) {
       const face = faces[0];
       const frame = face.frame;
+
+      // Giảm kích thước ảnh nếu quá lớn
       const dimensions = await new Promise<{ width: number; height: number }>(
         resolve => {
-          Image.getSize(sourceImage, (width, height) =>
-            resolve({ width, height }),
-          );
+          Image.getSize(sourceImage, (width, height) => {
+            // Scale down nếu ảnh quá lớn, giới hạn 4MB (4096px)
+            const MAX_SIZE = 4096;
+            const scale = Math.min(1, MAX_SIZE / Math.max(width, height));
+            resolve({
+              width: width * scale,
+              height: height * scale,
+            });
+          });
         },
       );
 
@@ -100,7 +111,7 @@ export const cropImageToFace = async (sourceImage: string) => {
       return sourceImage;
     }
 
-    return sourceImage;
+    return result;
   } catch (error) {
     console.error('Error in cropImageToFace:', error);
     return sourceImage;

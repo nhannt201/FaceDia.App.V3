@@ -304,6 +304,15 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     abortControllerRef.current = new AbortController();
 
     try {
+      // Cleanup trước khi navigate
+      const cleanup = () => {
+        if (abortControllerRef.current) {
+          abortControllerRef.current.abort();
+        }
+        setIsLoading(false);
+        setRetryAttempt(0);
+      };
+
       // Save image to permanent storage first
       const permanentUri = await imageStorage.saveImage(image);
 
@@ -369,17 +378,20 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
         setResultData(result);
 
-        showAds(result);
+        cleanup();
+        // Thêm timeout nhỏ để đảm bảo animation nodes được cleanup
+        setTimeout(() => {
+          showAds(result);
+        }, 0);
       } else {
         setMessageError(result?.toString() ?? t('diagnosisFailed'));
       }
     } catch (error) {
       console.error('Error in diagnosis process:', error);
       setMessageError(t('diagnosisFailed'));
+      setIsLoading(false);
+      setRetryAttempt(0);
     }
-    setIsLoading(false);
-    abortControllerRef.current = null;
-    setRetryAttempt(0);
   };
 
   const handleCancelDiagnosis = () => {
@@ -388,6 +400,14 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
