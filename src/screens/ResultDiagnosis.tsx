@@ -70,7 +70,8 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   const viewRef = useRef<View>(null);
   const { image, diagnosisResult } = route.params;
 
-  const [displayImage, setDisplayImage] = useState<string>('');
+  // Initialize displayImage as the original image
+  const [displayImage, setDisplayImage] = useState<string>(image);
   const [zoomed, setZoomed] = useState(false);
   const [zoomStyle, setZoomStyle] = useState({});
   const [isImageLoading, setIsImageLoading] = useState(true);
@@ -78,13 +79,38 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
 
   useEffect(() => {
     const processImageForDisplay = async () => {
-      setIsImageLoading(true);
-      const croppedImage = await cropImageToFace(image);
-      Image.getSize(croppedImage, (width, height) => {
-        setOriginalImageDimensions({ width, height });
-        setDisplayImage(croppedImage);
+      try {
+        setIsImageLoading(true);
+        // Only attempt to crop if image exists
+        if (image) {
+          const croppedImage = await cropImageToFace(image);
+          // Verify the cropped image exists before setting
+          if (croppedImage) {
+            Image.getSize(
+              croppedImage,
+              (width, height) => {
+                setOriginalImageDimensions({ width, height });
+                setDisplayImage(croppedImage);
+                setIsImageLoading(false);
+              },
+              error => {
+                console.error('Error loading image:', error);
+                setDisplayImage(image); // Fallback to original image
+                setIsImageLoading(false);
+              },
+            );
+          } else {
+            setDisplayImage(image); // Fallback to original image
+            setIsImageLoading(false);
+          }
+        } else {
+          setIsImageLoading(false);
+        }
+      } catch (error) {
+        console.error('Error processing image:', error);
+        setDisplayImage(image); // Fallback to original image
         setIsImageLoading(false);
-      });
+      }
     };
 
     processImageForDisplay();
@@ -440,11 +466,17 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
               onPress={() => zoomed && setZoomed(false)}
             >
               <View style={{ flex: 1 }}>
-                <Image
-                  source={{ uri: displayImage }}
-                  resizeMode="cover"
-                  style={[styles.image, zoomed ? zoomStyle : null]}
-                />
+                {displayImage ? (
+                  <Image
+                    source={{ uri: displayImage }}
+                    resizeMode="cover"
+                    style={[styles.image, zoomed ? zoomStyle : null]}
+                    onError={error => {
+                      console.error('Image loading error:', error);
+                      setIsImageLoading(false);
+                    }}
+                  />
+                ) : null}
                 {isImageLoading && (
                   <View style={styles.loadingContainer}>
                     <LottieView
