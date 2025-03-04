@@ -50,6 +50,9 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   );
   const [showGuide, setShowGuide] = React.useState(false);
 
+  // Thêm ref để đảm bảo callback chỉ được xử lý một lần
+  const imageProcessedRef = React.useRef(false);
+
   useScreenTracking();
 
   React.useEffect(() => {
@@ -98,19 +101,23 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   };
 
   const selectImageFromGallery = async () => {
+    // Nếu đã xử lý ảnh rồi, không làm gì thêm
+    if (imageProcessedRef.current) return;
+
     try {
       const result = await launchImageLibrary({
         mediaType: 'photo',
         quality: 1,
-        selectionLimit: 1, // Thêm giới hạn chọn 1 ảnh
+        selectionLimit: 1, // Giới hạn chọn 1 ảnh
       });
 
-      // Thêm kiểm tra để tránh callback nhiều lần
+      // Kiểm tra nếu người dùng hủy
       if (result.didCancel) return;
       if (!result.assets || result.assets.length === 0) return;
 
       const imageUri = result.assets[0]?.uri;
       if (imageUri) {
+        imageProcessedRef.current = true;
         await validateToContinue(imageUri);
       }
     } catch (error) {

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  Linking,
   ActivityIndicator,
 } from 'react-native';
 import AppImages from '../assets/images';

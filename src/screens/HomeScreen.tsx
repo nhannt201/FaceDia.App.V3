@@ -7,7 +7,6 @@ import {
   Linking,
   Dimensions,
   Alert,
-  PixelRatio,
 } from 'react-native';
 import { DiagnosisList } from '../components/DiagnosisList';
 import { HeaderHome } from '../components/HeaderHome';
