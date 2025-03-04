@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, Ellipse, Mask, Rect } from 'react-native-svg';
 import { Camera, useCameraDevices } from 'react-native-vision-camera';
 import AppImages from '../assets/images';
 import GuideScreen from '../components/GuildeModal';
@@ -21,6 +20,7 @@ import { Typography } from '../constants/typography';
 import { SCREENS } from '../navigation/ScreenName';
 import { responsive } from '../utils/responsive';
 import useScreenTracking from '../hooks/useScreenTracking';
+import MaskOvalFace from '../components/MaskOvalFace';
 
 const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   const { t } = useTranslation();
@@ -174,31 +174,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
               isActive={true}
               photo={true}
             />
-            <Svg style={StyleSheet.absoluteFill}>
-              <Defs>
-                <Mask id="mask">
-                  <Rect x="0" y="0" width="100%" height="100%" fill="white" />
-                  <Ellipse cx="50%" cy="50%" rx="160" ry="220" fill="black" />
-                </Mask>
-              </Defs>
-              <Rect
-                x="0"
-                y="0"
-                width="100%"
-                height="100%"
-                fill="rgba(0, 0, 0, 0.5)"
-                mask="url(#mask)"
-              />
-              <Ellipse
-                cx="50%"
-                cy="50%"
-                rx="160"
-                ry="220"
-                stroke="white"
-                strokeWidth="3"
-                fill="transparent"
-              />
-            </Svg>
+            <MaskOvalFace />
           </>
         ) : null}
       </View>
