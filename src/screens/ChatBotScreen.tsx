@@ -41,7 +41,7 @@ interface ChatMessage {
   suggestedQuestions?: string[];
 }
 
-const MAX_CHAT_COUNT = 20;
+const MAX_CHAT_COUNT = 30;
 const CHAT_COUNT_KEY = 'CHAT_COUNT';
 const MAX_INPUT_LENGTH = 256;
 

@@ -121,8 +121,8 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bold,
   },
   tabIcon: {
-    width: responsive.widthPixel(24),
-    height: responsive.widthPixel(24),
+    width: responsive.widthPixel(20),
+    height: responsive.widthPixel(20),
     marginBottom: responsive.heightPixel(4),
   },
 });
