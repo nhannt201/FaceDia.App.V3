@@ -147,18 +147,8 @@ const AnalysisScreen: React.FC = () => {
 
   // Tính toán average từ filtered data với xử lý trường hợp không có data
   const calculateAverages = (): AcneData[] => {
-    if (
-      !filteredData ||
-      filteredData.length === 0 ||
-      !filteredData.some(item => item.result?.average?.length > 0)
-    ) {
-      return [
-        {
-          type: 'no_data',
-          label: t('analysis.noData'),
-          percent: 0,
-        },
-      ];
+    if (!filteredData || filteredData.length === 0) {
+      return [];
     }
 
     // Gom nhóm tất cả average từ các kết quả
@@ -332,25 +322,32 @@ const AnalysisScreen: React.FC = () => {
                 text
               ),
             )}
-          {'\n'}•{' '}
-          {t('analysis.lowestType', {
-            type: lowestAcne.legendLabel,
-            value: lowestAcne.value,
-          })
-            .replace(lowestAcne.legendLabel, `[c]${lowestAcne.legendLabel}[/c]`)
-            .split(/\[c\]|\[\/c\]/)
-            .map((text, i) =>
-              i % 2 === 1 ? (
-                <Text
-                  key={i}
-                  style={{ color: lowestAcne.color || AppColors.primary }}
-                >
-                  {text}
-                </Text>
-              ) : (
-                text
-              ),
-            )}
+          {highestAcne.legendLabel !== lowestAcne.legendLabel && (
+            <>
+              {'\n'}•{' '}
+              {t('analysis.lowestType', {
+                type: lowestAcne.legendLabel,
+                value: lowestAcne.value,
+              })
+                .replace(
+                  lowestAcne.legendLabel,
+                  `[c]${lowestAcne.legendLabel}[/c]`,
+                )
+                .split(/\[c\]|\[\/c\]/)
+                .map((text, i) =>
+                  i % 2 === 1 ? (
+                    <Text
+                      key={i}
+                      style={{ color: lowestAcne.color || AppColors.primary }}
+                    >
+                      {text}
+                    </Text>
+                  ) : (
+                    text
+                  ),
+                )}
+            </>
+          )}
         </Text>
 
         <Text style={[styles.detailedAnalysisTitle, { marginTop: 16 }]}>
@@ -504,12 +501,6 @@ const AnalysisScreen: React.FC = () => {
                 style={styles.lottie}
               />
             </View>
-          ) : filteredData.length === 0 ? (
-            <View style={styles.chartWrapper}>
-              <View style={styles.noDataContainer}>
-                <Text style={styles.noDataText}>{t('analysis.noData')}</Text>
-              </View>
-            </View>
           ) : (
             <>
               {/* Bar Chart Section */}
@@ -517,9 +508,17 @@ const AnalysisScreen: React.FC = () => {
                 <Text style={styles.chartTitle}>
                   {t('analysis.averageAcneRatio')}
                 </Text>
-                <BarChart {...barChartConfig} />
-                {renderChartLegend(averageData, barData)}
-                {barData.some(item => item.value > 0) && (
+                {barData.length > 0 ? (
+                  <BarChart {...barChartConfig} />
+                ) : (
+                  <View style={styles.noDataContainer}>
+                    <Text style={styles.noDataText}>
+                      {t('analysis.noData')}
+                    </Text>
+                  </View>
+                )}
+                {barData.length > 0 && renderChartLegend(averageData, barData)}
+                {barData.length > 0 && (
                   <>
                     <Text style={styles.analysisText}>
                       {getBarChartAnalysis(barData)}
@@ -546,14 +545,24 @@ const AnalysisScreen: React.FC = () => {
                 <Text style={styles.chartTitle}>
                   {t('analysis.totalAcneDistribution')}
                 </Text>
-                <View style={styles.pieChartWrapper}>
-                  <PieChart {...pieChartConfig} />
-                </View>
-                {renderChartLegend(averageData, pieDataWithLegend)}
-                {pieDataWithLegend.some(item => item.value > 0) && (
-                  <Text style={styles.analysisText}>
-                    {getPieChartAnalysis(pieDataWithLegend)}
-                  </Text>
+                {pieDataWithLegend.length > 0 ? (
+                  <View style={styles.pieChartWrapper}>
+                    <PieChart {...pieChartConfig} />
+                  </View>
+                ) : (
+                  <View style={styles.noDataContainer}>
+                    <Text style={styles.noDataText}>
+                      {t('analysis.noData')}
+                    </Text>
+                  </View>
+                )}
+                {pieDataWithLegend.length > 0 && (
+                  <>
+                    {renderChartLegend(averageData, pieDataWithLegend)}
+                    <Text style={styles.analysisText}>
+                      {getPieChartAnalysis(pieDataWithLegend)}
+                    </Text>
+                  </>
                 )}
               </View>
             </>

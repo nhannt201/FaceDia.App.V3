@@ -494,7 +494,8 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 )}
               </View>
             </TouchableWithoutFeedback>
-            {showDiagnosisArea === true &&
+            {sortedAverage.length > 0 &&
+              showDiagnosisArea === true &&
               zoomed !== true &&
               !isImageLoading && // Only show markers when image is loaded
               details.map((detail, index) => {
@@ -577,7 +578,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 );
               })}
           </ViewShot>
-          {!zoomed && (
+          {!zoomed && sortedAverage.length > 0 && (
             <TouchableOpacity
               onPress={() => setIsImageZoomVisible(true)}
               style={styles.zoomButtonContainer}
@@ -613,9 +614,12 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
             <View style={styles.resultContainer}>
               <Text style={styles.resultTitle}>{t('result')}</Text>
               <View style={styles.resultTextContainer}>
-                <AcneAreasIcon numberAreas={details.length} />
+                <AcneAreasIcon
+                  numberAreas={sortedAverage.length > 0 ? details.length : 0}
+                />
                 <Text style={styles.affectedText}>
-                  {details.length} {t('acneAreas')}
+                  {sortedAverage.length > 0 ? details.length : 0}{' '}
+                  {t('acneAreas')}
                 </Text>
               </View>
             </View>
