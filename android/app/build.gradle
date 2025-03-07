@@ -85,9 +85,9 @@ android {
     defaultConfig {
         applicationId "vn.sun.studio.face.diagnose"
         minSdkVersion 24
-        targetSdkVersion 34
-        versionCode 91
-        versionName "3.3.4"
+        targetSdkVersion 35
+        versionCode 92
+        versionName "3.3.5"
 
         missingDimensionStrategy 'react-native-camera', 'mlkit' // <--- replace general with mlkit
 

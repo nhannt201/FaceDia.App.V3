@@ -7,15 +7,26 @@ interface DiagnosisAverageData {
   percent: number;
 }
 
+interface DiagnosisResult {
+  average: DiagnosisAverageData[];
+  details: { [key: string]: any[] };
+}
+
 interface DiagnosisRecord {
   timestamp: string;
-  result: {
-    average: DiagnosisAverageData[];
-  };
+  result: DiagnosisResult;
 }
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Dimensions,
+  NativeModules,
+  Platform,
+} from 'react-native';
 import { responsive } from '../utils/responsive';
 import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
@@ -24,6 +35,7 @@ import {
   BarChartPropsType,
   PieChart,
   PieChartPropsType,
+  LineChart,
 } from 'react-native-gifted-charts';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import { HistoryHeader } from '../components/HistoryHeader';
@@ -68,6 +80,17 @@ const ACNE_COLORS: Record<string, string> = {
 const windowWidth = Dimensions.get('window').width;
 const containerPadding = responsive.widthPixel(32);
 const chartWidth = windowWidth - containerPadding - responsive.widthPixel(32);
+
+// Get device locale
+const getDeviceLocale = () => {
+  const deviceLanguage =
+    Platform.OS === 'ios'
+      ? NativeModules.SettingsManager.settings.AppleLocale ||
+        NativeModules.SettingsManager.settings.AppleLanguages[0]
+      : NativeModules.I18nManager.localeIdentifier;
+
+  return deviceLanguage;
+};
 
 const AnalysisScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -431,6 +454,51 @@ const AnalysisScreen: React.FC = () => {
     return t('analysis.recentTrend', { trend: trendText });
   };
 
+  // Sửa lại hàm calculateTrendData
+  const calculateTrendData = () => {
+    if (!filteredData || filteredData.length === 0) return [];
+
+    // Tính total details cho mỗi record và tìm max làm chuẩn
+    const dataPoints = filteredData.map(item => {
+      const { details = [], average = [] } = item.result || {};
+      return {
+        date: new Date(item.timestamp),
+        totalDetails: average?.length > 0 ? details?.length : 0,
+      };
+    });
+
+    // Tìm record có số details lớn nhất để làm chuẩn 100%
+    const maxDetails = Math.max(...dataPoints.map(point => point.totalDetails));
+
+    if (maxDetails === 0) return [];
+
+    // Map data về dạng phần trăm dựa trên giá trị max
+    return dataPoints
+      .sort((a, b) => a.date.getTime() - b.date.getTime())
+      .map(point => ({
+        value: Math.floor((point.totalDetails / maxDetails) * 100), // Quy đổi về tỷ lệ phần trăm
+        label: point.date.toLocaleDateString(getDeviceLocale(), {
+          day: '2-digit',
+          month: '2-digit',
+        }),
+        labelComponent: () => (
+          <Text
+            style={[
+              styles.xAxisLabel,
+              {
+                transform: [{ rotate: '45deg' }],
+              },
+            ]}
+          >
+            {point.date.toLocaleDateString(getDeviceLocale(), {
+              day: '2-digit',
+              month: '2-digit',
+            })}
+          </Text>
+        ),
+      }));
+  };
+
   // Tạo props cho bar chart
   const barChartConfig: BarChartPropsType = {
     data: barData,
@@ -503,6 +571,62 @@ const AnalysisScreen: React.FC = () => {
             </View>
           ) : (
             <>
+              {/* Line Chart Section */}
+              <View style={styles.chartWrapper}>
+                <Text style={styles.chartTitle}>
+                  {t('analysis.trendOverTime')}
+                </Text>
+                {calculateTrendData().length > 0 ? (
+                  <>
+                    <View style={styles.lineChartWrapper}>
+                      <LineChart
+                        data={calculateTrendData()}
+                        height={220} // Tăng chiều cao chart
+                        width={chartWidth}
+                        spacing={responsive.widthPixel(45)}
+                        initialSpacing={responsive.widthPixel(35)}
+                        endSpacing={responsive.widthPixel(25)}
+                        xAxisLabelsVerticalShift={responsive.heightPixel(-10)}
+                        hideRules
+                        yAxisThickness={1}
+                        xAxisThickness={1}
+                        color={AppColors.primary}
+                        thickness={2}
+                        startFillColor={`${AppColors.primary}40`}
+                        endFillColor={`${AppColors.white}00`}
+                        showVerticalLines
+                        verticalLinesColor={`${AppColors.stroke}40`}
+                        xAxisColor={AppColors.stroke}
+                        yAxisColor={AppColors.stroke}
+                        yAxisTextStyle={styles.chartText}
+                        hideDataPoints={false}
+                        dataPointsColor={AppColors.primary}
+                        dataPointsRadius={3}
+                        maxValue={100}
+                        noOfSections={4}
+                        yAxisLabelTexts={['0', '25', '50', '75', '100']}
+                        rulesType="solid"
+                        rulesColor={`${AppColors.stroke}20`}
+                        focusEnabled={false}
+                        hideAxesAndRules={false}
+                        scrollToEnd={true}
+                      />
+                    </View>
+                    {getTrendAnalysis(filteredData) && (
+                      <Text style={[styles.analysisText, styles.trendAnalysis]}>
+                        {getTrendAnalysis(filteredData)}
+                      </Text>
+                    )}
+                  </>
+                ) : (
+                  <View style={styles.noDataContainer}>
+                    <Text style={styles.noDataText}>
+                      {t('analysis.noData')}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
               {/* Bar Chart Section */}
               <View style={styles.chartWrapper}>
                 <Text style={styles.chartTitle}>
@@ -531,11 +655,6 @@ const AnalysisScreen: React.FC = () => {
                         })),
                       )}
                     </Text>
-                    {getTrendAnalysis(filteredData) && (
-                      <Text style={styles.trendAnalysis}>
-                        {getTrendAnalysis(filteredData)}
-                      </Text>
-                    )}
                   </>
                 )}
               </View>
@@ -775,7 +894,7 @@ const styles = StyleSheet.create({
   },
   trendAnalysis: {
     ...Typography.bodySmallRegular,
-    color: AppColors.primary,
+    color: AppColors.subText,
     marginTop: responsive.heightPixel(12),
     padding: responsive.widthPixel(12),
     backgroundColor: AppColors.light,
@@ -814,6 +933,32 @@ const styles = StyleSheet.create({
     ...Typography.bodyLargeRegular,
     color: AppColors.subText,
     marginTop: responsive.heightPixel(16),
+  },
+  lineChartWrapper: {
+    marginTop: responsive.heightPixel(16),
+    alignItems: 'center',
+    paddingBottom: responsive.heightPixel(20), // Thêm padding bottom
+  },
+  xAxisTextStyle: {
+    ...Typography.bodySmallRegular,
+    color: AppColors.subText,
+    fontSize: responsive.fontSize(10),
+    marginTop: responsive.heightPixel(15),
+  },
+  dataPointText: {
+    ...Typography.bodySmallRegular,
+    fontSize: responsive.fontSize(10),
+    color: AppColors.strong,
+  },
+  xAxisLabel: {
+    ...Typography.bodySmallRegular,
+    color: AppColors.subText,
+    fontSize: responsive.fontSize(10),
+    width: responsive.widthPixel(50), // Tăng width cho label
+    position: 'absolute',
+    bottom: responsive.heightPixel(-20),
+    left: responsive.widthPixel(-25),
+    textAlign: 'center',
   },
 });
 

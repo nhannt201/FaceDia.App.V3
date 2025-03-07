@@ -153,6 +153,7 @@ export default {
   analysis: {
     name: 'Analysis',
     title: 'Statistics and Analysis',
+    trendOverTime: 'Trend Over Time',
     averageAcneRatio: 'Average Acne Type Ratio (%)',
     totalAcneDistribution: 'Total Acne Distribution (%)',
     highestTypeNeedsFocus:

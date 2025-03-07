@@ -142,6 +142,7 @@ export default {
   analysis: {
     name: '分析',
     title: '统计与分析',
+    trendOverTime: '趋势变化',
     averageAcneRatio: '各类痘痘平均比例 (%)',
     totalAcneDistribution: '痘痘总体分布 (%)',
     highestTypeNeedsFocus: '{{type}}占比最高 ({{value}}%), 需要优先治疗。',

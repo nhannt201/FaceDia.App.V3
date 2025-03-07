@@ -152,7 +152,8 @@ export default {
   updateNow: 'अहिले अपडेट गर्नुहोस्',
   analysis: {
     name: 'विश्लेषण',
-    title: 'सांख्यिकी र विश्लेषण',
+    title: 'आँकड़े र विश्लेषण',
+    trendOverTime: 'समय अनुसार प्रवृत्ति',
     averageAcneRatio: 'औसत पिंपल प्रकार अनुपात (%)',
     totalAcneDistribution: 'कुल पिंपल वितरण (%)',
     highestTypeNeedsFocus:

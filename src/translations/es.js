@@ -164,6 +164,7 @@ export default {
   analysis: {
     name: 'Análisis',
     title: 'Estadísticas y Análisis',
+    trendOverTime: 'Tendencia en el tiempo',
     averageAcneRatio: 'Proporción Promedio de Tipos de Acné (%)',
     totalAcneDistribution: 'Distribución Total del Acné (%)',
     highestTypeNeedsFocus:

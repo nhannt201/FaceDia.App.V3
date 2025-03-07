@@ -148,6 +148,7 @@ export default {
   analysis: {
     name: 'تحليل',
     title: 'الإحصائيات والتحليل',
+    trendOverTime: 'الاتجاه على مر الزمن',
     averageAcneRatio: 'متوسط نسبة أنواع حب الشباب (%)',
     totalAcneDistribution: 'التوزيع الكلي لحب الشباب (%)',
     highestTypeNeedsFocus:

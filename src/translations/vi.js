@@ -153,6 +153,7 @@ export default {
   analysis: {
     name: 'Phân tích',
     title: 'Thống kê và phân tích',
+    trendOverTime: 'Xu hướng theo thời gian',
     averageAcneRatio: 'Tỷ lệ trung bình các loại mụn (%)',
     totalAcneDistribution: 'Phân bố tổng thể các loại mụn (%)',
     highestTypeNeedsFocus:

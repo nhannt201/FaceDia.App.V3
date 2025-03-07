@@ -154,6 +154,7 @@ export default {
   analysis: {
     name: 'विश्लेषण',
     title: 'आँकड़े और विश्लेषण',
+    trendOverTime: 'समय के साथ प्रवृत्ति',
     averageAcneRatio: 'मुँहासों के प्रकारों का औसत अनुपात (%)',
     totalAcneDistribution: 'कुल मुँहासे वितरण (%)',
     highestTypeNeedsFocus:

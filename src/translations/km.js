@@ -151,6 +151,7 @@ export default {
   analysis: {
     name: 'ការវិភាគ',
     title: 'ស្ថិតិនិងការវិភាគ',
+    trendOverTime: 'និន្នាការតាមពេលវេលា',
     averageAcneRatio: 'អត្រាមធ្យមនៃប្រភេទមុន (%)',
     totalAcneDistribution: 'ការចែកចាយមុនសរុប (%)',
     highestTypeNeedsFocus:

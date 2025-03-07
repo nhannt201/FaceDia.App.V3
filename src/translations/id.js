@@ -156,6 +156,7 @@ export default {
   analysis: {
     name: 'Analisis',
     title: 'Statistik dan Analisis',
+    trendOverTime: 'Tren dari Waktu ke Waktu',
     averageAcneRatio: 'Rata-rata Rasio Jenis Jerawat (%)',
     totalAcneDistribution: 'Distribusi Total Jerawat (%)',
     highestTypeNeedsFocus:
