@@ -696,7 +696,7 @@ const AnalysisScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: AppColors.light, // Thay đổi màu nền chính
+    backgroundColor: AppColors.white,
   },
   header: {
     height: responsive.heightPixel(64),
