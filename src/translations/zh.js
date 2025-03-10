@@ -139,6 +139,13 @@ export default {
   newVersionAvailable: '新版本可用',
   pleaseUpdateToLatestVersion: '请更新到最新版本以获得更好的体验和新功能。',
   updateNow: '立即更新',
+  sendFeedback: '发送反馈',
+  feedbackDescription: '请与我们分享您的想法或建议，以便我们改进我们的应用。',
+  enterYourFeedback: '在此输入您的反馈...',
+  sending: '正在发送...',
+  submit: '提交',
+  feedbackSent: '感谢您的反馈！',
+  feedbackError: '无法发送反馈。请重试。',
   analysis: {
     name: '分析',
     title: '统计与分析',

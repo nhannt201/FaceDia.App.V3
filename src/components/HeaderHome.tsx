@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   View,
@@ -15,12 +15,16 @@ import AppColors from '../constants/colors';
 
 interface HeaderHomeProps {
   onRateApp: () => void;
+  onFeedback: () => void;
   isLoading: boolean;
+  isLoadingFeedback: boolean;
 }
 
 export const HeaderHome: React.FC<HeaderHomeProps> = ({
   onRateApp,
+  onFeedback,
   isLoading,
+  isLoadingFeedback,
 }) => {
   const { t } = useTranslation();
 
@@ -31,21 +35,39 @@ export const HeaderHome: React.FC<HeaderHomeProps> = ({
         <Text style={Typography.title2}>FaceDia</Text>
         <Text style={Typography.bodySmall}>{t('appTitle')}</Text>
       </View>
-      <TouchableOpacity
-        onPress={onRateApp}
-        disabled={isLoading}
-        style={styles.rateAppButton}
-      >
-        {isLoading ? (
-          <ActivityIndicator size="small" color={AppColors.primary} />
-        ) : (
-          <Image
-            source={AppImages.rate_app}
-            resizeMode="contain"
-            style={styles.themeIcon}
-          />
-        )}
-      </TouchableOpacity>
+      <View style={styles.actionsContainer}>
+        <TouchableOpacity
+          onPress={onRateApp}
+          disabled={isLoading}
+          style={styles.actionButton}
+        >
+          {isLoading ? (
+            <ActivityIndicator size="small" color={AppColors.primary} />
+          ) : (
+            <Image
+              source={AppImages.rate_app}
+              resizeMode="contain"
+              style={styles.themeIcon}
+            />
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={onFeedback}
+          disabled={isLoadingFeedback}
+          style={styles.actionButton}
+        >
+          {isLoadingFeedback ? (
+            <ActivityIndicator size="small" color={AppColors.primary} />
+          ) : (
+            <Image
+              source={AppImages.ic_feedback}
+              resizeMode="contain"
+              style={styles.feedbackIcon}
+            />
+          )}
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -58,15 +80,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: responsive.widthPixel(16),
     height: responsive.heightPixel(64),
   },
-  rateAppButton: {
+  actionsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: responsive.widthPixel(8),
+  },
+  actionButton: {
     justifyContent: 'center',
     alignItems: 'center',
     width: responsive.widthPixel(40),
     height: responsive.heightPixel(40),
+    backgroundColor: AppColors.light,
+    borderRadius: 20,
   },
   avatar: {
-    width: 40,
-    height: 40,
+    width: responsive.widthPixel(40),
+    height: responsive.heightPixel(40),
     borderRadius: 20,
   },
   titleContainer: {
@@ -75,18 +104,13 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'flex-start',
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#2D6A4F',
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#333',
-  },
-
   themeIcon: {
     width: responsive.widthPixel(40),
     height: responsive.heightPixel(40),
+  },
+  feedbackIcon: {
+    width: responsive.widthPixel(15),
+    height: responsive.heightPixel(15),
+    backgroundColor: AppColors.light,
   },
 });

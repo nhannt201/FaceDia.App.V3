@@ -161,6 +161,15 @@ export default {
   pleaseUpdateToLatestVersion:
     'Por favor, actualiza a la última versión para una mejor experiencia y nuevas funciones.',
   updateNow: 'Actualizar ahora',
+  sendFeedback: 'Enviar comentarios',
+  feedbackDescription:
+    'Por favor, comparte tus ideas o sugerencias para mejorar nuestra aplicación.',
+  enterYourFeedback: 'Ingresa tu comentario aquí...',
+  sending: 'Enviando...',
+  submit: 'Enviar',
+  feedbackSent: '¡Gracias por tus comentarios!',
+  feedbackError:
+    'No se pudieron enviar los comentarios. Por favor, inténtalo de nuevo.',
   analysis: {
     name: 'Análisis',
     title: 'Estadísticas y Análisis',

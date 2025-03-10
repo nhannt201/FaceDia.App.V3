@@ -153,6 +153,14 @@ export default {
   pleaseUpdateToLatestVersion:
     'Silakan perbarui ke versi terbaru untuk pengalaman yang lebih baik dan fitur baru.',
   updateNow: 'Perbarui Sekarang',
+  sendFeedback: 'Kirim Masukan',
+  feedbackDescription:
+    'Silakan bagikan pemikiran atau saran Anda untuk meningkatkan aplikasi kami.',
+  enterYourFeedback: 'Masukkan umpan balik Anda di sini...',
+  sending: 'Mengirim...',
+  submit: 'Kirim',
+  feedbackSent: 'Terima kasih atas umpan balik Anda!',
+  feedbackError: 'Gagal mengirim umpan balik. Silakan coba lagi.',
   analysis: {
     name: 'Analisis',
     title: 'Statistik dan Analisis',

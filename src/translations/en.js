@@ -185,4 +185,12 @@ export default {
     increase: 'increased',
     decrease: 'decreased',
   },
+  sendFeedback: 'Send Feedback',
+  feedbackDescription:
+    'Please share your thoughts or suggestions with us to improve our app.',
+  enterYourFeedback: 'Enter your feedback here...',
+  sending: 'Sending...',
+  submit: 'Submit',
+  feedbackSent: 'Thank you for your feedback!',
+  feedbackError: 'Failed to send feedback. Please try again.',
 };

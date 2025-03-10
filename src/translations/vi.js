@@ -150,6 +150,14 @@ export default {
   pleaseUpdateToLatestVersion:
     'Vui lòng cập nhật phiên bản mới nhất để có trải nghiệm tốt hơn và các tính năng mới.',
   updateNow: 'Cập Nhật Ngay',
+  sendFeedback: 'Gửi góp ý',
+  feedbackDescription:
+    'Vui lòng chia sẻ ý kiến hoặc đề xuất của bạn để chúng tôi cải thiện ứng dụng.',
+  enterYourFeedback: 'Nhập góp ý của bạn tại đây...',
+  sending: 'Đang gửi...',
+  submit: 'Gửi',
+  feedbackSent: 'Cảm ơn góp ý của bạn!',
+  feedbackError: 'Không thể gửi góp ý. Vui lòng thử lại.',
   analysis: {
     name: 'Phân tích',
     title: 'Thống kê và phân tích',

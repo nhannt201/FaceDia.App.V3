@@ -152,6 +152,14 @@ export default {
   pleaseUpdateToLatestVersion:
     'Daha iyi deneyim ve yeni özellikler için lütfen en son sürüme güncelleyin.',
   updateNow: 'Şimdi Güncelle',
+  sendFeedback: 'Geri Bildirim Gönder',
+  feedbackDescription:
+    'Uygulamamızı geliştirmek için düşüncelerinizi veya önerilerinizi bizimle paylaşın.',
+  enterYourFeedback: 'Geri bildiriminizi buraya girin...',
+  sending: 'Gönderiliyor...',
+  submit: 'Gönder',
+  feedbackSent: 'Geri bildiriminiz için teşekkürler!',
+  feedbackError: 'Geri bildirim gönderilemedi. Lütfen tekrar deneyin.',
   analysis: {
     name: 'Analiz',
     title: 'İstatistikler ve Analiz',

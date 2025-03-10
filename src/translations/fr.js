@@ -159,6 +159,14 @@ export default {
   pleaseUpdateToLatestVersion:
     'Veuillez mettre à jour vers la dernière version pour une meilleure expérience et de nouvelles fonctionnalités.',
   updateNow: 'Mettre à jour maintenant',
+  sendFeedback: 'Envoyer des commentaires',
+  feedbackDescription:
+    'Veuillez partager vos réflexions ou suggestions pour améliorer notre application.',
+  enterYourFeedback: 'Entrez vos commentaires ici...',
+  sending: 'Envoi en cours...',
+  submit: 'Soumettre',
+  feedbackSent: 'Merci pour vos commentaires !',
+  feedbackError: "Échec de l'envoi des commentaires. Veuillez réessayer.",
   analysis: {
     name: 'Analyse',
     title: 'Statistiques et analyse',

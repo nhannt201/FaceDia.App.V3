@@ -145,6 +145,13 @@ export default {
   pleaseUpdateToLatestVersion:
     'يرجى التحديث إلى أحدث إصدار للحصول على تجربة أفضل وميزات جديدة.',
   updateNow: 'التحديث الآن',
+  sendFeedback: 'إرسال ملاحظات',
+  feedbackDescription: 'يرجى مشاركة أفكارك أو اقتراحاتك معنا لتحسين تطبيقنا.',
+  enterYourFeedback: 'أدخل ملاحظاتك هنا...',
+  sending: 'جارٍ الإرسال...',
+  submit: 'إرسال',
+  feedbackSent: 'شكرًا على ملاحظاتك!',
+  feedbackError: 'فشل في إرسال الملاحظات. الرجاء المحاولة مرة أخرى.',
   analysis: {
     name: 'تحليل',
     title: 'الإحصائيات والتحليل',

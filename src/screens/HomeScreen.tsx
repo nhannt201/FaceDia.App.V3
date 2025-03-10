@@ -12,6 +12,7 @@ import { DiagnosisList } from '../components/DiagnosisList';
 import { HeaderHome } from '../components/HeaderHome';
 import { NewDiagnosisButton } from '../components/NewDiagnosisButton';
 import UpdateModal from '../components/UpdateModal';
+import FeedbackModal from '../components/FeedbackModal';
 
 import { StackNavigationProp } from '@react-navigation/stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,6 +25,12 @@ import {
   fetchAndActivate,
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  serverTimestamp,
+} from '@react-native-firebase/firestore';
 import DeviceInfo from 'react-native-device-info';
 import InAppReview from 'react-native-in-app-review';
 import AppConfig from '../constants/appConfig';
@@ -42,6 +49,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const [isNewVersion, setIsNewVersion] = useState(false);
   const [loadingRate, setLoadingRate] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
+  const [loadingFeedback, setLoadingFeedback] = useState(false);
 
   useEffect(() => {
     const remoteConfig = getRemoteConfig(getApp());
@@ -122,9 +131,41 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     }
   };
 
+  const handleOpenFeedback = () => {
+    setIsFeedbackModalVisible(true);
+  };
+
+  const handleSubmitFeedback = async (feedback: string) => {
+    try {
+      setLoadingFeedback(true);
+      const firestore = getFirestore(getApp());
+      const deviceId = await DeviceInfo.getUniqueId();
+
+      await addDoc(collection(firestore, 'feedback'), {
+        text: feedback,
+        deviceId: deviceId,
+        appVersion: currentVersion,
+        timestamp: serverTimestamp(),
+      });
+
+      setIsFeedbackModalVisible(false);
+      ToastAndroid.show(t('feedbackSent'), ToastAndroid.SHORT);
+    } catch (error) {
+      console.error('Error submitting feedback:', error);
+      ToastAndroid.show(t('feedbackError'), ToastAndroid.SHORT);
+    } finally {
+      setLoadingFeedback(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <HeaderHome onRateApp={handleRateApp} isLoading={loadingRate} />
+      <HeaderHome
+        onRateApp={handleRateApp}
+        isLoading={loadingRate}
+        onFeedback={handleOpenFeedback}
+        isLoadingFeedback={loadingFeedback}
+      />
       <View style={styles.body}>
         <NewDiagnosisButton navigation={navigation} />
         <DiagnosisList
@@ -148,6 +189,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           handleRateApp();
         }}
         onClose={() => setIsNewVersion(false)}
+      />
+      <FeedbackModal
+        visible={isFeedbackModalVisible}
+        onClose={() => setIsFeedbackModalVisible(false)}
+        onSubmit={handleSubmitFeedback}
+        isLoading={loadingFeedback}
       />
     </SafeAreaView>
   );
