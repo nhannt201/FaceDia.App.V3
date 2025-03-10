@@ -1,9 +1,10 @@
 {
   "name": "facedia",
-  "version": "3.3.6",
+  "version": "3.3.7",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
+    "android-debug": "set FIREBASE_APP_CHECK_DEBUG_TOKEN=992DF81B-D132-4576-AD3B-26C3B6D7CF12 && react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
     "start": "react-native start",

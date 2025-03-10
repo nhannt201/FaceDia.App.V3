@@ -86,8 +86,8 @@ android {
         applicationId "vn.sun.studio.face.diagnose"
          minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 93
-        versionName "3.3.6"
+        versionCode 94
+        versionName "3.3.7"
 
         missingDimensionStrategy 'react-native-camera', 'mlkit' // <--- replace general with mlkit
 

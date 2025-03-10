@@ -12,10 +12,34 @@ import {
   fetchAndActivate,
   setConfigSettings,
 } from '@react-native-firebase/remote-config';
+import '@react-native-firebase/app-check';
 import { getApp } from '@react-native-firebase/app';
-import { initializeAppCheck } from '@react-native-firebase/app-check';
 
 const App: React.FC = () => {
+  useEffect(() => {
+    const appCheck = getApp().appCheck();
+    const provider = appCheck.newReactNativeFirebaseAppCheckProvider();
+
+    provider.configure({
+      android: {
+        provider: __DEV__ ? 'debug' : 'playIntegrity',
+        debugToken: '992DF81B-D132-4576-AD3B-26C3B6D7CF12',
+      },
+    });
+
+    appCheck
+      .initializeAppCheck({
+        provider,
+        isTokenAutoRefreshEnabled: true,
+      })
+      .then(() => {
+        console.log('App Check đã được khởi tạo thành công');
+      })
+      .catch(error => {
+        console.error('Lỗi khi khởi tạo App Check:', error);
+      });
+  }, []);
+
   useEffect(() => {
     const remoteConfig = getRemoteConfig(getApp());
 
@@ -24,14 +48,8 @@ const App: React.FC = () => {
     });
 
     fetchAndActivate(remoteConfig);
-
-    initializeAppCheck(getApp(), {
-      provider: {
-        native: {},
-      },
-      isTokenAutoRefreshEnabled: true,
-    });
   }, []);
+
   return (
     <SafeAreaProvider>
       <Provider store={store}>
