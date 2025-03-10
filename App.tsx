@@ -1,10 +1,3 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
 import React, { useEffect } from 'react';
 import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
@@ -20,6 +13,7 @@ import {
   setConfigSettings,
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
+import { initializeAppCheck } from '@react-native-firebase/app-check';
 
 const App: React.FC = () => {
   useEffect(() => {
@@ -30,6 +24,13 @@ const App: React.FC = () => {
     });
 
     fetchAndActivate(remoteConfig);
+
+    initializeAppCheck(getApp(), {
+      provider: {
+        native: {},
+      },
+      isTokenAutoRefreshEnabled: true,
+    });
   }, []);
   return (
     <SafeAreaProvider>
