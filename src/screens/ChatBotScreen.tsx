@@ -187,20 +187,26 @@ const ChatBotScreen: React.FC = () => {
   };
 
   // Trong hàm handleSend thay vì gọi API trực tiếp, ta gọi callChatApi
-  const handleSend = async (questionText: string): Promise<void> => {
+  const handleSend = async (
+    questionText: string,
+    skipAddingUserMessage = false,
+  ): Promise<void> => {
     if (!questionText.trim()) return;
     if (remainingChats <= 0) return; // Nếu hết lượt chat
 
     setError('');
     setLastQuery(questionText);
 
-    // Thêm tin nhắn của người dùng vào lịch sử chat
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      sender: 'user',
-      text: questionText,
-    };
-    setChatHistory(prev => [...prev, userMessage]);
+    // Thêm tin nhắn của người dùng vào lịch sử chat nếu không được skip
+    if (!skipAddingUserMessage) {
+      const userMessage: ChatMessage = {
+        id: Date.now().toString(),
+        sender: 'user',
+        text: questionText,
+      };
+      setChatHistory(prev => [...prev, userMessage]);
+    }
+
     setRemainingChats(prev => prev - 1);
     setLoading(true);
     setCurrentMessage('');
@@ -244,7 +250,22 @@ const ChatBotScreen: React.FC = () => {
   // Khi nhấn vào câu hỏi gợi ý
   const onSuggestedQuestionPress = (question: string): void => {
     if (loading) return;
-    handleSend(question);
+
+    // Thêm tin nhắn của người dùng vào lịch sử chat
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      sender: 'user',
+      text: question,
+    };
+    setChatHistory(prev => [...prev, userMessage]);
+
+    // Cuộn xuống ngay lập tức sau khi thêm câu hỏi
+    setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 50);
+
+    // Gọi API để lấy câu trả lời, với cờ skipAddingUserMessage=true để tránh tạo tin nhắn trùng lặp
+    handleSend(question, true);
   };
 
   // Xử lý retry: Gọi lại API với câu hỏi cuối cùng (lastQuery)
@@ -335,6 +356,7 @@ const ChatBotScreen: React.FC = () => {
                   styles.messageText,
                   message.sender === 'user' && styles.userMessageText,
                 ]}
+                selectable={true}
               >
                 {message.text}
               </Text>
@@ -348,7 +370,9 @@ const ChatBotScreen: React.FC = () => {
                         style={styles.suggestedButton}
                         onPress={() => onSuggestedQuestionPress(question)}
                       >
-                        <Text style={styles.suggestedText}>{question}</Text>
+                        <Text style={styles.suggestedText} selectable={true}>
+                          {question}
+                        </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -365,7 +389,9 @@ const ChatBotScreen: React.FC = () => {
 
           {error ? (
             <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{error}</Text>
+              <Text style={styles.errorText} selectable={true}>
+                {error}
+              </Text>
               <TouchableOpacity
                 style={styles.retryButton}
                 onPress={handleRetry}

@@ -150,6 +150,7 @@ export default {
   pleaseUpdateToLatestVersion:
     'Please update to the latest version for better experience and new features.',
   updateNow: 'Update Now',
+  askAboutAcneType: 'What is {{acneType}} and how to treat it?',
   analysis: {
     name: 'Analysis',
     title: 'Statistics and Analysis',
