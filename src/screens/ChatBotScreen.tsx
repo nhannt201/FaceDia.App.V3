@@ -244,6 +244,10 @@ const ChatBotScreen: React.FC = () => {
     if (loading) return;
     if (currentMessage.trim().length > 0) {
       handleSend(currentMessage.trim());
+      // Cuộn xuống sau khi gửi tin nhắn
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 50);
     }
   };
 
@@ -334,112 +338,115 @@ const ChatBotScreen: React.FC = () => {
         </View>
       )}
 
-      {/* Khu vực hiển thị lịch sử chat */}
+      {/* KeyboardAvoidingView wraps ScrollView and input area */}
       {isSupportChat && (
-        <ScrollView
-          style={styles.chatContainer}
-          ref={scrollViewRef}
-          contentContainerStyle={styles.chatContent}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardAvoidContainer}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 10}
         >
-          {chatHistory.map(message => (
-            <View
-              key={message.id}
-              style={[
-                styles.messageBubble,
-                message.sender === 'user'
-                  ? styles.userBubble
-                  : styles.botBubble,
-              ]}
-            >
-              <Text
+          {/* Khu vực hiển thị lịch sử chat */}
+          <ScrollView
+            style={styles.chatContainer}
+            ref={scrollViewRef}
+            contentContainerStyle={styles.chatContent}
+          >
+            {chatHistory.map(message => (
+              <View
+                key={message.id}
                 style={[
-                  styles.messageText,
-                  message.sender === 'user' && styles.userMessageText,
+                  styles.messageBubble,
+                  message.sender === 'user'
+                    ? styles.userBubble
+                    : styles.botBubble,
                 ]}
-                selectable={true}
               >
-                {message.text}
-              </Text>
-              {message.sender === 'bot' &&
-                message.suggestedQuestions &&
-                message.suggestedQuestions.length > 0 && (
-                  <View style={styles.suggestedContainer}>
-                    {message.suggestedQuestions.map((question, index) => (
-                      <TouchableOpacity
-                        key={index}
-                        style={styles.suggestedButton}
-                        onPress={() => onSuggestedQuestionPress(question)}
-                      >
-                        <Text style={styles.suggestedText} selectable={true}>
-                          {question}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-            </View>
-          ))}
+                <Text
+                  style={[
+                    styles.messageText,
+                    message.sender === 'user' && styles.userMessageText,
+                  ]}
+                  selectable={true}
+                >
+                  {message.text}
+                </Text>
+                {message.sender === 'bot' &&
+                  message.suggestedQuestions &&
+                  message.suggestedQuestions.length > 0 && (
+                    <View style={styles.suggestedContainer}>
+                      {message.suggestedQuestions.map((question, index) => (
+                        <TouchableOpacity
+                          key={index}
+                          style={styles.suggestedButton}
+                          onPress={() => onSuggestedQuestionPress(question)}
+                        >
+                          <Text style={styles.suggestedText} selectable={true}>
+                            {question}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+              </View>
+            ))}
 
-          {loading && (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="small" color={AppColors.primary} />
-              <Text style={styles.loadingText}>{t('answering')}</Text>
-            </View>
-          )}
+            {loading && (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="small" color={AppColors.primary} />
+                <Text style={styles.loadingText}>{t('answering')}</Text>
+              </View>
+            )}
 
-          {error ? (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText} selectable={true}>
-                {error}
-              </Text>
+            {error ? (
+              <View style={styles.errorContainer}>
+                <Text style={styles.errorText} selectable={true}>
+                  {error}
+                </Text>
+                <TouchableOpacity
+                  style={styles.retryButton}
+                  onPress={handleRetry}
+                >
+                  <Text style={styles.retryText}>{t('tryAgain')}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
+            {/* Nếu lượt chat về 0, hiển thị nút ở cuối danh sách chat */}
+            {remainingChats === 0 && (
               <TouchableOpacity
-                style={styles.retryButton}
-                onPress={handleRetry}
+                style={styles.outOfChatsContainer}
+                onPress={onResetChatCount}
               >
-                <Text style={styles.retryText}>{t('tryAgain')}</Text>
+                <Text style={styles.outOfChatsText}>
+                  {t('clickToReceiveMoreChat')}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
+
+          {/* Khu vực nhập tin nhắn */}
+          {remainingChats > 0 && (
+            <View style={styles.inputContainer}>
+              <TextInput
+                style={styles.textInput}
+                placeholder={t('enterQuestion')}
+                value={currentMessage}
+                placeholderTextColor="#999"
+                onChangeText={setCurrentMessage}
+                maxLength={MAX_INPUT_LENGTH}
+                editable={!loading && remainingChats > 0}
+                returnKeyType="send"
+                onSubmitEditing={onSendPress}
+              />
+              <TouchableOpacity
+                style={styles.sendButton}
+                onPress={onSendPress}
+                disabled={loading || remainingChats <= 0}
+              >
+                <Text style={styles.sendButtonText}>{t('send')}</Text>
               </TouchableOpacity>
             </View>
-          ) : null}
-
-          {/* Nếu lượt chat về 0, hiển thị nút ở cuối danh sách chat */}
-          {remainingChats === 0 && (
-            <TouchableOpacity
-              style={styles.outOfChatsContainer}
-              onPress={onResetChatCount}
-            >
-              <Text style={styles.outOfChatsText}>
-                {t('clickToReceiveMoreChat')}
-              </Text>
-            </TouchableOpacity>
           )}
-        </ScrollView>
-      )}
-
-      {/* Khu vực nhập tin nhắn */}
-      {isSupportChat && remainingChats > 0 && (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.inputContainer}>
-            <TextInput
-              style={styles.textInput}
-              placeholder={t('enterQuestion')}
-              value={currentMessage}
-              placeholderTextColor="#999"
-              onChangeText={setCurrentMessage}
-              maxLength={MAX_INPUT_LENGTH}
-              editable={!loading && remainingChats > 0}
-              returnKeyType="send"
-              onSubmitEditing={onSendPress}
-            />
-            <TouchableOpacity
-              style={styles.sendButton}
-              onPress={onSendPress}
-              disabled={loading || remainingChats <= 0}
-            >
-              <Text style={styles.sendButtonText}>{t('send')}</Text>
-            </TouchableOpacity>
-          </View>
         </KeyboardAvoidingView>
       )}
     </SafeAreaView>
@@ -516,15 +523,17 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   suggestedButton: {
-    backgroundColor: AppColors.secondary,
+    backgroundColor: AppColors.white,
     padding: responsive.spacing(6),
     borderRadius: 5,
     marginRight: responsive.spacing(6),
     marginTop: responsive.spacing(6),
+    borderWidth: 1,
+    borderColor: AppColors.primary,
   },
   suggestedText: {
     ...Typography.bodySmallRegular,
-    color: AppColors.white,
+    color: AppColors.strong,
   },
   loadingContainer: {
     flexDirection: 'row',
@@ -613,6 +622,9 @@ const styles = StyleSheet.create({
   lottie: {
     width: responsive.widthPixel(120),
     height: responsive.widthPixel(120),
+  },
+  keyboardAvoidContainer: {
+    flex: 1,
   },
 });
 
