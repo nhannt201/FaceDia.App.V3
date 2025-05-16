@@ -309,7 +309,7 @@ const ChatBotScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       {/* Header cố định */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('chatbot')}</Text>
@@ -343,7 +343,7 @@ const ChatBotScreen: React.FC = () => {
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.keyboardAvoidContainer}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 10}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
         >
           {/* Khu vực hiển thị lịch sử chat */}
           <ScrollView

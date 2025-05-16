@@ -540,9 +540,11 @@ const AnalysisScreen: React.FC = () => {
       </View>
     ),
   };
-
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      style={styles.container}
+      edges={['left', 'right', 'top']} // Chỉ áp dụng SafeArea cho các cạnh trái, phải, trên
+    >
       <View style={[styles.header, { backgroundColor: AppColors.white }]}>
         <Text style={styles.headerTitle}>{t('analysis.title')}</Text>
       </View>

@@ -26,7 +26,7 @@ const AboutScreen = () => {
   const version = DeviceInfo.getVersion();
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('aboutApp')}</Text>
         <TouchableOpacity
