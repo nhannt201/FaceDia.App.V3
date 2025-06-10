@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Image,
   Alert,
+  Platform,
 } from 'react-native';
 import { responsive } from '../utils/responsive';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +20,10 @@ import { AppDispatch } from '../store/store';
 import { performDiagnosis } from '../store/slices/diagnosisSlice';
 import { SCREENS } from '../navigation/ScreenName';
 import Button from '../components/Button';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import NetInfo from '@react-native-community/netinfo';
 import FaceDetection from '@react-native-ml-kit/face-detection';
@@ -76,6 +80,14 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   useScreenTracking();
   const { t } = useTranslation();
   const { image } = route.params;
+  const insets = useSafeAreaInsets();
+
+  // Tối ưu padding bottom cho footer trên Android 15
+  const footerPaddingBottom =
+    Platform.OS === 'android'
+      ? Math.max(insets.bottom - 8, 16) // Giảm 8px từ safe area bottom, tối thiểu 16px
+      : 32;
+
   const [showGuide, setShowGuide] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState<boolean | null>(null);
   const [messageError, setMessageError] = React.useState('');
@@ -408,9 +420,8 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       }
     };
   }, []);
-
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <View>
         <Header
           onBack={() => navigation.goBack()}
@@ -431,7 +442,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
             resizeMode="cover"
           />
         </View>
-
         {isDone ? (
           <Text style={styles.checkYourPhotoText}>
             {messageError !== ''
@@ -447,7 +457,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           <Text style={styles.checkYourPhotoText}>{t('inProgress')}</Text>
         )}
       </View>
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: footerPaddingBottom }]}>
         <Button
           variant="secondary"
           title={t('tryAgain')}
@@ -510,8 +520,9 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
-    padding: 16,
-    paddingBottom: 32,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    // paddingBottom sẽ được set động dựa trên platform
     gap: 12,
   },
   checkYourPhotoText: {

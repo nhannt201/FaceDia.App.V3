@@ -27,7 +27,7 @@ const parseBBCode = (text: string) => {
   const parts = text.split(
     /(\[list\].*?\[\/list\]|\[numbered\].*?\[\/numbered\]|\[item\].*?\[\/item\]|\[b\].*?\[\/b\]|\[i\].*?\[\/i\]|\[u\].*?\[\/u\]|\n)/g,
   );
-  const listItems: JSX.Element[] = [];
+  const listItems: React.ReactElement[] = [];
 
   parts.forEach((part, index) => {
     if (part.startsWith('[t]') && part.endsWith('[/t]')) {

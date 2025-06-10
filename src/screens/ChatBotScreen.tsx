@@ -11,7 +11,10 @@ import {
   Platform,
   ScrollView as ScrollViewType,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { responsive } from '../utils/responsive';
 import { Typography } from '../constants/typography';
@@ -66,6 +69,13 @@ const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
 
 const ChatBotScreen: React.FC = () => {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+
+  // Tối ưu padding bottom cho input trên Android 15
+  const inputPaddingBottom =
+    Platform.OS === 'android'
+      ? Math.max(insets.bottom - 8, 10) // Giảm 8px từ safe area bottom, tối thiểu 10px
+      : responsive.spacing(10);
 
   const [isSupportChat, setIsSupportChat] = useState<boolean>(false);
   const language = t('language');
@@ -423,10 +433,14 @@ const ChatBotScreen: React.FC = () => {
               </TouchableOpacity>
             )}
           </ScrollView>
-
           {/* Khu vực nhập tin nhắn */}
           {remainingChats > 0 && (
-            <View style={styles.inputContainer}>
+            <View
+              style={[
+                styles.inputContainer,
+                { paddingBottom: inputPaddingBottom },
+              ]}
+            >
               <TextInput
                 style={styles.textInput}
                 placeholder={t('enterQuestion')}
@@ -576,7 +590,9 @@ const styles = StyleSheet.create({
   },
   inputContainer: {
     flexDirection: 'row',
-    padding: responsive.spacing(10),
+    paddingHorizontal: responsive.spacing(10),
+    paddingTop: responsive.spacing(10),
+    // paddingBottom sẽ được set động dựa trên platform
     borderTopWidth: 1,
     borderColor: AppColors.stroke,
     backgroundColor: AppColors.white,

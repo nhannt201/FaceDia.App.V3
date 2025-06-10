@@ -32,10 +32,10 @@ import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
 import {
   BarChart,
-  BarChartPropsType,
   PieChart,
-  PieChartPropsType,
   LineChart,
+  BarChartPropsType,
+  PieChartPropsType,
 } from 'react-native-gifted-charts';
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import { HistoryHeader } from '../components/HistoryHeader';

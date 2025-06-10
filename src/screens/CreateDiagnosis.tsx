@@ -8,9 +8,13 @@ import {
   TouchableOpacity,
   View,
   BackHandler,
+  Platform,
 } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { Camera, useCameraDevices } from 'react-native-vision-camera';
 import AppImages from '../assets/images';
 import GuideScreen from '../components/GuildeModal';
@@ -26,6 +30,13 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   const { t } = useTranslation();
   const camera = React.useRef<Camera>(null);
   const devices = useCameraDevices();
+  const insets = useSafeAreaInsets();
+
+  // Tối ưu padding bottom cho Android 15
+  const footerPaddingBottom =
+    Platform.OS === 'android'
+      ? Math.max(insets.bottom - 5, 15) // Giảm 5px từ safe area bottom, tối thiểu 15px
+      : 20;
 
   const [cameraPosition, setCameraPosition] = React.useState<'front' | 'back'>(
     'front',
@@ -130,9 +141,8 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
       prevPosition === 'front' ? 'back' : 'front',
     );
   };
-
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <Header
         onBack={() => navigation.goBack()}
         title={t('createNew')}
@@ -145,7 +155,6 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
           </TouchableOpacity>
         }
       />
-
       <View style={styles.cameraContainer}>
         {hasPermission == null ? (
           <View style={styles.loadingContainer}>
@@ -181,8 +190,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
       <Text style={styles.adjustYourFaceIntoTheFrame}>
         {t('adjustYourFaceIntoTheFrame')}
       </Text>
-
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: footerPaddingBottom }]}>
         <TouchableOpacity
           onPress={selectImageFromGallery}
           style={styles.galleryButton}
@@ -202,7 +210,6 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
         )}
         {!hasFrontCamera && <View style={styles.switchButton} />}
       </View>
-
       <GuideScreen visible={showGuide} onClose={() => setShowGuide(false)} />
     </SafeAreaView>
   );
@@ -263,7 +270,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    // paddingBottom sẽ được set động dựa trên platform
   },
   captureButtonInner: {
     width: 54,

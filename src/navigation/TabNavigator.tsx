@@ -1,6 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
 import AppColors from '../constants/colors';
 import { FONTS } from '../constants/typography';
 import AboutScreen from '../screens/AboutScreen';
@@ -33,33 +33,44 @@ const TAB_SCREENS = [
   },
 ];
 
-const TabNavigator = () => (
-  <Tab.Navigator
-    tabBar={props => <CustomTabBar {...props} />}
-    screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: AppColors.primary,
-      tabBarInactiveTintColor: AppColors.subText,
-      tabBarStyle: styles.tabBar,
-      tabBarLabelStyle: {
-        fontSize: responsive.fontSize(11),
-        fontFamily: FONTS.regular,
-      },
-      tabBarItemStyle: {
-        borderRadius: 0,
-        paddingVertical: 5,
-      },
-    }}
-  >
-    {TAB_SCREENS.map(screen => (
-      <Tab.Screen
-        key={screen.name}
-        name={screen.name}
-        component={screen.component}
-      />
-    ))}
-  </Tab.Navigator>
-);
+const TabNavigator = () => {
+  // Tối ưu height cho Android 15
+  const tabBarHeight =
+    Platform.OS === 'android'
+      ? Math.max(responsive.heightPixel(64) - 10, 50) // Giảm 10px cho Android
+      : responsive.heightPixel(64);
+
+  return (
+    <Tab.Navigator
+      tabBar={props => <CustomTabBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: AppColors.primary,
+        tabBarInactiveTintColor: AppColors.subText,
+        tabBarStyle: {
+          paddingBottom: 5,
+          height: tabBarHeight,
+        },
+        tabBarLabelStyle: {
+          fontSize: responsive.fontSize(11),
+          fontFamily: FONTS.regular,
+        },
+        tabBarItemStyle: {
+          borderRadius: 0,
+          paddingVertical: 5,
+        },
+      }}
+    >
+      {TAB_SCREENS.map(screen => (
+        <Tab.Screen
+          key={screen.name}
+          name={screen.name}
+          component={screen.component}
+        />
+      ))}
+    </Tab.Navigator>
+  );
+};
 
 const styles = StyleSheet.create({
   tabBar: {

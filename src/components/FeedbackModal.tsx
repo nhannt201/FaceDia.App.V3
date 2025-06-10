@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     marginBottom: responsive.heightPixel(24),
   },
   input: {
-    ...Typography.bodyMediumRegular,
+    ...Typography.bodyLargeRegular,
     color: AppColors.strong,
     borderWidth: 1,
     borderColor: AppColors.stroke,

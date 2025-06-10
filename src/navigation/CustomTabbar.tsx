@@ -1,6 +1,14 @@
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppImages from '../assets/images';
 import { SCREENS } from './ScreenName';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +22,13 @@ const CustomTabBar = ({
   navigation,
 }: BottomTabBarProps) => {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+
+  // Giảm padding bottom cho Android 15
+  const paddingBottom =
+    Platform.OS === 'android'
+      ? Math.max(insets.bottom - 10, 8) // Giảm 10px từ safe area bottom, tối thiểu 8px
+      : responsive.heightPixel(16);
 
   const getIcon = (isFocused: boolean, routeName: string) => {
     switch (routeName) {
@@ -49,7 +64,7 @@ const CustomTabBar = ({
     }
   };
   return (
-    <View style={styles.tabBar}>
+    <View style={[styles.tabBar, { paddingBottom }]}>
       {state.routes.map((route: any, index: any) => {
         const { options } = descriptors[route.key];
 
@@ -103,7 +118,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 0.5,
     borderTopColor: AppColors.stroke,
     paddingTop: responsive.heightPixel(16),
-    paddingBottom: responsive.heightPixel(16),
+    // paddingBottom sẽ được set động trong component
   },
   tab: {
     flex: 1,

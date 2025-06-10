@@ -14,9 +14,18 @@ import {
 } from '@react-native-firebase/remote-config';
 import '@react-native-firebase/app-check';
 import { getApp } from '@react-native-firebase/app';
+// Import New Architecture compatibility utilities
+import {
+  initializeNewArchitectureSupport,
+  logArchitectureInfo,
+} from './src/utils/newArchitectureSupport';
 
 const App: React.FC = () => {
   useEffect(() => {
+    // Initialize New Architecture support to prevent warnings
+    initializeNewArchitectureSupport();
+    logArchitectureInfo();
+
     const appCheck = getApp().appCheck();
     const provider = appCheck.newReactNativeFirebaseAppCheckProvider();
 

@@ -19,9 +19,13 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
   View,
+  Platform,
 } from 'react-native';
 import ImageView from 'react-native-image-viewing';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import Toast from 'react-native-toast-message';
 import ViewShot, { captureRef } from 'react-native-view-shot';
 import AppImages from '../assets/images';
@@ -69,6 +73,13 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   useScreenTracking();
   const viewRef = useRef<View>(null);
   const { image, diagnosisResult } = route.params;
+  const insets = useSafeAreaInsets();
+
+  // Tối ưu padding bottom cho footer trên Android 15
+  const footerPaddingBottom =
+    Platform.OS === 'android'
+      ? Math.max(insets.bottom - 8, 16) // Giảm 8px từ safe area bottom, tối thiểu 16px
+      : responsive.heightPixel(32);
 
   // Initialize displayImage as the original image
   const [displayImage, setDisplayImage] = useState<string>(image);
@@ -438,7 +449,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <Header
         onBack={backToMain}
         title={t('resultDiagnosis')}
@@ -738,9 +749,8 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
           </View>
         )}
       </ScrollView>
-
       {!zoomed && (
-        <View style={styles.footer}>
+        <View style={[styles.footer, { paddingBottom: footerPaddingBottom }]}>
           <Button
             variant="secondary" // Changed to secondary
             title={t('delete')}
@@ -886,7 +896,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     padding: responsive.heightPixel(12),
-    paddingBottom: responsive.heightPixel(32),
+    // paddingBottom sẽ được set động dựa trên platform
     flexDirection: 'row',
     gap: 12,
   },
