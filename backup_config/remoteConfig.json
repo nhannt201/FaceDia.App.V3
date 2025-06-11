@@ -14,7 +14,12 @@
         "es": "Acné vulgar",
         "fr": "Acné vulgaire",
         "ne": "मुहाँसे",
-        "tr": "Akne vulgaris"
+        "tr": "Akne vulgaris",
+        "pt": "Acne vulgar",
+        "th": "สิวธรรมดา",
+        "ja": "尋常性ざ瘡",
+        "ko": "보통 여드름",
+        "de": "Gewöhnliche Akne"
       },
       "reason": {
         "vi": [
@@ -126,6 +131,56 @@
           "[t]Genetik faktörler akneye yatkınlığa neden olabilir.[/t]",
           "[b]4. Diyet ve stres:[/b]",
           "[t]Yağlı yiyecekler ve stres akneyi kötüleştirebilir.[/t]"
+        ],
+        "pt": [
+          "[b]1. Aumento da produção de óleo:[/b]",
+          "[t]O aumento da produção de óleo pelas glândulas sebáceas é uma das principais causas da acne. O excesso de óleo pode se combinar com células mortas e causar obstrução dos poros.[/t]",
+          "[b]2. Mudanças hormonais:[/b]",
+          "[t]Mudanças hormonais durante a puberdade, menstruação ou gravidez.[/t]",
+          "[b]3. Genética:[/b]",
+          "[t]Fatores genéticos podem afetar a tendência a ter acne.[/t]",
+          "[b]4. Dieta e estresse:[/b]",
+          "[t]Comer alimentos oleosos e estresse podem piorar a condição da acne.[/t]"
+        ],
+        "th": [
+          "[b]1. การผลิตน้ำมันเพิ่มขึ้น:[/b]",
+          "[t]การผลิตน้ำมันที่เพิ่มขึ้นจากต่อมไขมันเป็นหนึ่งในสาเหตุหลักของสิวธรรมดา น้ำมันส่วนเกินอาจรวมตัวกับเซลล์ที่ตายแล้วและทำให้รูขุมขนอุดตัน[/t]",
+          "[b]2. การเปลี่ยนแปลงของฮอร์โมน:[/b]",
+          "[t]การเปลี่ยนแปลงของฮอร์โมนในช่วงวัยรุ่น ประจำเดือน หรือการตั้งครรภ์[/t]",
+          "[b]3. พันธุกรรม:[/b]",
+          "[t]ปัจจัยทางพันธุกรรมอาจส่งผลต่อแนวโน้มการเกิดสิวธรรมดา[/t]",
+          "[b]4. อาหารและความเครียด:[/b]",
+          "[t]การกินอาหารที่มีไขมันมากและความเครียดอาจทำให้สภาวะสิวแย่ลง[/t]"
+        ],
+        "ja": [
+          "[b]1. 皮脂分泌の増加:[/b]",
+          "[t]皮脂腺からの皮脂分泌の増加は尋常性ざ瘡の主な原因の一つです。余分な皮脂は死んだ細胞と結合し、毛穴の詰まりを引き起こす可能性があります。[/t]",
+          "[b]2. ホルモンの変化:[/b]",
+          "[t]思春期、月経、または妊娠中のホルモンの変化[/t]",
+          "[b]3. 遺伝:[/b]",
+          "[t]遺伝的要因が尋常性ざ瘡の傾向に影響を与える可能性があります[/t]",
+          "[b]4. 食事とストレス:[/b]",
+          "[t]脂っこい食べ物を食べることやストレスがニキビの状態を悪化させる可能性があります[/t]"
+        ],
+        "ko": [
+          "[b]1. 기름 생산 증가:[/b]",
+          "[t]피지선에서 기름 생산이 증가하는 것은 보통 여드름의 주요 원인 중 하나입니다. 과도한 기름은 죽은 세포와 결합하여 모공 막힘을 유발할 수 있습니다.[/t]",
+          "[b]2. 호르몬 변화:[/b]",
+          "[t]사춘기, 월경 또는 임신 중 호르몬 변화[/t]",
+          "[b]3. 유전:[/b]",
+          "[t]유전적 요인이 보통 여드름 경향에 영향을 줄 수 있습니다[/t]",
+          "[b]4. 식단과 스트레스:[/b]",
+          "[t]기름진 음식 섭취와 스트레스가 여드름 상태를 악화시킬 수 있습니다[/t]"
+        ],
+        "de": [
+          "[b]1. Erhöhte Ölproduktion:[/b]",
+          "[t]Die erhöhte Ölproduktion durch die Talgdrüsen ist eine der Hauptursachen für gewöhnliche Akne. Überschüssiges Öl kann sich mit abgestorbenen Zellen verbinden und Porenverstopfung verursachen.[/t]",
+          "[b]2. Hormonelle Veränderungen:[/b]",
+          "[t]Hormonelle Veränderungen während der Pubertät, Menstruation oder Schwangerschaft[/t]",
+          "[b]3. Genetik:[/b]",
+          "[t]Genetische Faktoren können die Neigung zu gewöhnlicher Akne beeinflussen[/t]",
+          "[b]4. Ernährung und Stress:[/b]",
+          "[t]Das Essen fettiger Nahrung und Stress können den Akne-Zustand verschlechtern[/t]"
         ]
       },
       "resolve": {
@@ -216,6 +271,46 @@
           "[t]Benzoil peroksit, salisilik asit veya reçeteli ilaçlar kullanın.[/t]",
           "[b]3. Doğru cilt bakımı:[/b]",
           "[t]Sivilceleri sıkmaktan kaçının ve sağlıklı bir diyet uygulayın.[/t]"
+        ],
+        "pt": [
+          "[b]1. Use produtos de limpeza apropriados:[/b]",
+          "[t]Escolha produtos de limpeza facial suaves e não irritantes.[/t]",
+          "[b]2. Tratamentos médicos:[/b]",
+          "[t]Use tratamentos para acne contendo peróxido de benzoíla, ácido salicílico ou medicação prescrita.[/t]",
+          "[b]3. Cuidados adequados com a pele:[/b]",
+          "[t]Não esprema espinhas e mantenha uma dieta saudável.[/t]"
+        ],
+        "th": [
+          "[b]1. ใช้ผลิตภัณฑ์ทำความสะอาดที่เหมาะสม:[/b]",
+          "[t]เลือกผลิตภัณฑ์ทำความสะอาดใบหน้าที่อ่อนโยนและไม่ก่อให้เกิดการระคายเคือง[/t]",
+          "[b]2. การรักษาทางการแพทย์:[/b]",
+          "[t]ใช้การรักษาสิวที่มี benzoyl peroxide, salicylic acid หรือยาที่แพทย์สั่ง[/t]",
+          "[b]3. การดูแลผิวที่เหมาะสม:[/b]",
+          "[t]ไม่บีบสิวและรักษาอาหารให้มีประโยชน์[/t]"
+        ],
+        "ja": [
+          "[b]1. 適切な洗浄剤を使用:[/b]",
+          "[t]優しく刺激の少ない洗顔料を選んでください[/t]",
+          "[b]2. 医学的治療:[/b]",
+          "[t]過酸化ベンゾイル、サリチル酸または処方薬を含むニキビ治療を使用[/t]",
+          "[b]3. 適切なスキンケア:[/b]",
+          "[t]ニキビを潰さず、健康的な食事を維持する[/t]"
+        ],
+        "ko": [
+          "[b]1. 적절한 세정제 사용:[/b]",
+          "[t]부드럽고 자극이 없는 세안제를 선택하세요[/t]",
+          "[b]2. 의학적 치료:[/b]",
+          "[t]과산화 벤조일, 살리실산 또는 처방약이 포함된 여드름 치료제 사용[/t]",
+          "[b]3. 적절한 스킨케어:[/b]",
+          "[t]여드름을 짜지 말고 건강한 식단을 유지하세요[/t]"
+        ],
+        "de": [
+          "[b]1. Geeignete Reinigungsmittel verwenden:[/b]",
+          "[t]Wählen Sie sanfte und nicht reizende Gesichtsreiniger[/t]",
+          "[b]2. Medizinische Behandlungen:[/b]",
+          "[t]Verwenden Sie Akne-Behandlungen mit Benzoylperoxid, Salicylsäure oder verschreibungspflichtigen Medikamenten[/t]",
+          "[b]3. Angemessene Hautpflege:[/b]",
+          "[t]Drücken Sie keine Pickel aus und halten Sie eine gesunde Ernährung ein[/t]"
         ]
       }
     }
@@ -235,7 +330,12 @@
         "es": "Puntos negros",
         "fr": "Points noirs",
         "ne": "कालो ढुंगा",
-        "tr": "Siyah Noktalar"
+        "tr": "Siyah Noktalar",
+        "pt": "Cravos",
+        "th": "สิวหัวดำ",
+        "ja": "黒ニキビ",
+        "ko": "블랙헤드",
+        "de": "Mitesser"
       },
       "reason": {
         "vi": [
@@ -325,6 +425,46 @@
           "[t]Havayla temas sebumun siyahlaşmasına neden olur.[/t]",
           "[b]3. Yetersiz temizlik:[/b]",
           "[t]Makyajın doğru temizlenmemesi veya cilt temizliğinde yetersizlik.[/t]"
+        ],
+        "pt": [
+          "[b]1. Poros obstruídos:[/b]",
+          "[t]Sebo e células mortas da pele acumulam-se nos poros.[/t]",
+          "[b]2. Oxidação:[/b]",
+          "[t]O contato com o ar faz com que o sebo escureça.[/t]",
+          "[b]3. Limpeza inadequada:[/b]",
+          "[t]Remoção inadequada da maquiagem ou limpeza insuficiente da pele.[/t]"
+        ],
+        "th": [
+          "[b]1. รูขุมขนอุดตัน:[/b]",
+          "[t]ไขมันและเซลล์ผิวที่ตายแล้วสะสมในรูขุมขน[/t]",
+          "[b]2. การออกซิเดชัน:[/b]",
+          "[t]การสัมผัสกับอากาศทำให้ไขมันเปลี่ยนเป็นสีดำ[/t]",
+          "[b]3. การทำความสะอาดไม่เพียงพอ:[/b]",
+          "[t]การลบเครื่องสำอางหรือทำความสะอาดผิวไม่ถูกต้อง[/t]"
+        ],
+        "ja": [
+          "[b]1. 毛穴の詰まり:[/b]",
+          "[t]皮脂と死んだ皮膚細胞が毛穴に蓄積される[/t]",
+          "[b]2. 酸化:[/b]",
+          "[t]空気に触れることで皮脂が黒くなる[/t]",
+          "[b]3. 不適切な洗浄:[/b]",
+          "[t]メイクの適切な除去や肌の洗浄不足[/t]"
+        ],
+        "ko": [
+          "[b]1. 모공 막힘:[/b]",
+          "[t]피지와 죽은 피부 세포가 모공에 축적됨[/t]",
+          "[b]2. 산화:[/b]",
+          "[t]공기와의 접촉으로 피지가 검게 변함[/t]",
+          "[b]3. 부적절한 세정:[/b]",
+          "[t]메이크업 제거 부족 또는 피부 세정 불충분[/t]"
+        ],
+        "de": [
+          "[b]1. Verstopfte Poren:[/b]",
+          "[t]Talg und abgestorbene Hautzellen sammeln sich in den Poren an[/t]",
+          "[b]2. Oxidation:[/b]",
+          "[t]Der Kontakt mit Luft lässt den Talg schwarz werden[/t]",
+          "[b]3. Unzureichende Reinigung:[/b]",
+          "[t]Unzureichende Entfernung von Make-up oder Hautreinigung[/t]"
         ]
       },
       "resolve": {
@@ -393,6 +533,36 @@
           "[t]Tıkalı gözenekleri temizlemek için AHA/BHA içeren ürünler kullanın.[/t]",
           "[b]2. Düzenli temizlik:[/b]",
           "[t]Cilt tipinize uygun yüz temizleyicileri tercih edin.[/t]"
+        ],
+        "pt": [
+          "[b]1. Esfoliação suave:[/b]",
+          "[t]Use produtos contendo AHA/BHA para limpar os poros.[/t]",
+          "[b]2. Limpeza regular:[/b]",
+          "[t]Use produtos de limpeza facial adequados para o seu tipo de pele.[/t]"
+        ],
+        "th": [
+          "[b]1. การขัดผิวอย่างอ่อนโยน:[/b]",
+          "[t]ใช้ผลิตภัณฑ์ที่มี AHA/BHA เพื่อทำความสะอาดรูขุมขนที่อุดตัน[/t]",
+          "[b]2. การทำความสะอาดเป็นประจำ:[/b]",
+          "[t]ใช้ผลิตภัณฑ์ทำความสะอาดใบหน้าที่เหมาะสมกับประเภทผิวของคุณ[/t]"
+        ],
+        "ja": [
+          "[b]1. 優しい角質除去:[/b]",
+          "[t]AHA/BHAを含む製品を使用して詰まった毛穴をきれいにする[/t]",
+          "[b]2. 定期的な洗浄:[/b]",
+          "[t]あなたの肌タイプに適した洗顔料を使用する[/t]"
+        ],
+        "ko": [
+          "[b]1. 부드러운 각질 제거:[/b]",
+          "[t]막힌 모공을 청소하기 위해 AHA/BHA가 포함된 제품 사용[/t]",
+          "[b]2. 정기적인 세정:[/b]",
+          "[t]당신의 피부 타입에 적합한 세안제 사용[/t]"
+        ],
+        "de": [
+          "[b]1. Sanftes Peeling:[/b]",
+          "[t]Verwenden Sie Produkte mit AHA/BHA, um verstopfte Poren zu reinigen[/t]",
+          "[b]2. Regelmäßige Reinigung:[/b]",
+          "[t]Verwenden Sie Gesichtsreiniger, die für Ihren Hauttyp geeignet sind[/t]"
         ]
       }
     }
@@ -412,7 +582,12 @@
         "es": "Puntos blancos",
         "fr": "Points blancs",
         "ne": "सेतो ढुंगा",
-        "tr": "Beyaz Noktalar"
+        "tr": "Beyaz Noktalar",
+        "pt": "Cravos brancos",
+        "th": "สิวหัวขาว",
+        "ja": "白ニキビ",
+        "ko": "화이트헤드",
+        "de": "Weiße Mitesser"
       },
       "reason": {
         "vi": [
@@ -480,6 +655,36 @@
           "[t]Yağ ve ölü deri hücreleri cilt altında kalır, havayla temas etmez.[/t]",
           "[b]2. Hormonal dengesizlik:[/b]",
           "[t]Yüksek hormon seviyeleri aşırı yağ üretimini tetikler.[/t]"
+        ],
+        "pt": [
+          "[b]1. Poros obstruídos:[/b]",
+          "[t]Sebo e células mortas ficam presos sob a pele e não entram em contato com o ar.[/t]",
+          "[b]2. Desequilíbrio hormonal:[/b]",
+          "[t]Níveis elevados de hormônios estimulam a produção excessiva de sebo.[/t]"
+        ],
+        "th": [
+          "[b]1. รูขุมขนที่อุดตัน:[/b]",
+          "[t]ไขมันและเซลล์ผิวที่ตายแล้วติดอยู่ใต้ผิวหนังและไม่สัมผัสกับอากาศ[/t]",
+          "[b]2. ความไม่สมดุลของฮอร์โมน:[/b]",
+          "[t]ระดับฮอร์โมนที่เพิ่มขึ้นกระตุ้นการผลิตไขมันมากเกินไป[/t]"
+        ],
+        "ja": [
+          "[b]1. 毛穴の詰まり:[/b]",
+          "[t]皮脂と死んだ皮膚細胞が皮膚の下に閉じ込められ、空気にさらされない[/t]",
+          "[b]2. ホルモンバランスの乱れ:[/b]",
+          "[t]ホルモンレベルの上昇が過度の皮脂分泌を刺激する[/t]"
+        ],
+        "ko": [
+          "[b]1. 막힌 모공:[/b]",
+          "[t]피지와 죽은 피부 세포가 피부 아래에 갇혀 공기와 접촉하지 않음[/t]",
+          "[b]2. 호르몬 불균형:[/b]",
+          "[t]호르몬 수치 증가가 과도한 피지 생성을 자극함[/t]"
+        ],
+        "de": [
+          "[b]1. Verstopfte Poren:[/b]",
+          "[t]Talg und abgestorbene Hautzellen sind unter der Haut eingeschlossen und kommen nicht mit der Luft in Berührung[/t]",
+          "[b]2. Hormonelles Ungleichgewicht:[/b]",
+          "[t]Erhöhte Hormonspiegel stimulieren übermäßige Talgproduktion[/t]"
         ]
       },
       "resolve": {
@@ -548,6 +753,36 @@
           "[t]Yüzeydeki ölü deri hücrelerini temizler.[/t]",
           "[b]2. Yağ kontrol ürünleri kullanın:[/b]",
           "[t]Gözenekleri tıkamayan kremler veya serumlar tercih edin.[/t]"
+        ],
+        "pt": [
+          "[b]1. Esfoliação regular:[/b]",
+          "[t]Remove as células mortas da superfície da pele.[/t]",
+          "[b]2. Use produtos controladores de oleosidade:[/b]",
+          "[t]Escolha cremes ou séruns que não obstruam os poros.[/t]"
+        ],
+        "th": [
+          "[b]1. การขัดผิวเป็นประจำ:[/b]",
+          "[t]ขจัดเซลล์ผิวที่ตายแล้วที่สะสมบนผิวหน้า[/t]",
+          "[b]2. ใช้ผลิตภัณฑ์ควบคุมความมัน:[/b]",
+          "[t]เลือกครีมหรือเซรั่มที่ไม่อุดตันรูขุมขน[/t]"
+        ],
+        "ja": [
+          "[b]1. 定期的な角質除去:[/b]",
+          "[t]肌表面の蓄積した死んだ皮膚細胞を除去する[/t]",
+          "[b]2. 皮脂コントロール製品を使用:[/b]",
+          "[t]毛穴を詰まらせないクリームやセラムを選ぶ[/t]"
+        ],
+        "ko": [
+          "[b]1. 정기적인 각질 제거:[/b]",
+          "[t]표면에 축적된 죽은 피부 세포를 제거[/t]",
+          "[b]2. 유분 조절 제품 사용:[/b]",
+          "[t]모공을 막지 않는 크림이나 세럼 선택[/t]"
+        ],
+        "de": [
+          "[b]1. Regelmäßiges Peeling:[/b]",
+          "[t]Entfernt angesammelte abgestorbene Hautzellen von der Oberfläche[/t]",
+          "[b]2. Ölkontrollprodukte verwenden:[/b]",
+          "[t]Wählen Sie Cremes oder Seren, die die Poren nicht verstopfen[/t]"
         ]
       }
     }
@@ -567,7 +802,12 @@
         "es": "Milia",
         "fr": "Milia",
         "ne": "मिलिया",
-        "tr": "Milia"
+        "tr": "Milia",
+        "pt": "Milia",
+        "th": "มิเลีย",
+        "ja": "稗粒腫",
+        "ko": "밀리아",
+        "de": "Milien"
       },
       "reason": {
         "vi": [
@@ -635,6 +875,36 @@
           "[t]Cilt altındaki keratin birikimi milianın başlıca nedenidir.[/t]",
           "[b]2. Zayıf cilt havalandırması:[/b]",
           "[t]Yağ ve ölü deri hücrelerinin gözenekleri tıkaması.[/t]"
+        ],
+        "pt": [
+          "[b]1. Acúmulo de queratina:[/b]",
+          "[t]O acúmulo de queratina sob a pele é a principal causa da milia.[/t]",
+          "[b]2. Ventilação inadequada da pele:[/b]",
+          "[t]Poros obstruídos por sebo e células mortas.[/t]"
+        ],
+        "th": [
+          "[b]1. การสะสมของเคราติน:[/b]",
+          "[t]การสะสมของเคราตินใต้ผิวหนังเป็นสาเหตุหลักของมิเลีย[/t]",
+          "[b]2. การระบายอากาศของผิวไม่ดี:[/b]",
+          "[t]รูขุมขนอุดตันเนื่องจากไขมันและเซลล์ผิวที่ตายแล้ว[/t]"
+        ],
+        "ja": [
+          "[b]1. ケラチンの蓄積:[/b]",
+          "[t]皮膚の下でのケラチンの蓄積が稗粒腫の主な原因です[/t]",
+          "[b]2. 皮膚の通気性の悪さ:[/b]",
+          "[t]油分と死んだ皮膚細胞による毛穴の詰まり[/t]"
+        ],
+        "ko": [
+          "[b]1. 케라틴 축적:[/b]",
+          "[t]피부 아래 케라틴 축적이 밀리아의 주요 원인입니다[/t]",
+          "[b]2. 피부 통기성 불량:[/b]",
+          "[t]기름과 죽은 피부 세포로 인한 모공 막힘[/t]"
+        ],
+        "de": [
+          "[b]1. Keratin-Ansammlung:[/b]",
+          "[t]Die Ansammlung von Keratin unter der Haut ist die Hauptursache für Milien[/t]",
+          "[b]2. Schlechte Hautbelüftung:[/b]",
+          "[t]Verstopfte Poren durch Öl und abgestorbene Hautzellen[/t]"
         ]
       },
       "resolve": {
@@ -703,6 +973,36 @@
           "[t]Yüzünüzü düzenli temizleyin ve gözenekleri açık tutmak için eksfoliye edin.[/t]",
           "[b]2. Retinol içeren ürünler kullanın:[/b]",
           "[t]Ölü deri tabakasını temizleyip milianın oluşumunu engeller.[/t]"
+        ],
+        "pt": [
+          "[b]1. Mantenha a higiene da pele:[/b]",
+          "[t]Lave o rosto regularmente e faça esfoliação para manter os poros desobstruídos.[/t]",
+          "[b]2. Use produtos com retinol:[/b]",
+          "[t]Ajudam a remover as camadas mortas da pele e prevenir a milia.[/t]"
+        ],
+        "th": [
+          "[b]1. รักษาความสะอาดของผิว:[/b]",
+          "[t]ล้างหน้าเป็นประจำและขัดผิวเพื่อให้รูขุมขนโล่งอยู่เสมอ[/t]",
+          "[b]2. ใช้ผลิตภัณฑ์ที่มีเรตินอล:[/b]",
+          "[t]ช่วยขจัดชั้นผิวที่ตายแล้วและป้องกันการเกิดมิเลีย[/t]"
+        ],
+        "ja": [
+          "[b]1. 肌の衛生を保つ:[/b]",
+          "[t]定期的に洗顔し、毛穴を清潔に保つために角質除去を行う[/t]",
+          "[b]2. レチノール製品を使用:[/b]",
+          "[t]死んだ皮膚層を除去し、稗粒腫の形成を防ぐのに役立つ[/t]"
+        ],
+        "ko": [
+          "[b]1. 피부 위생 유지:[/b]",
+          "[t]정기적으로 세안하고 모공을 깨끗하게 유지하기 위해 각질 제거[/t]",
+          "[b]2. 레티놀 제품 사용:[/b]",
+          "[t]죽은 피부층을 제거하고 밀리아 형성을 예방하는데 도움[/t]"
+        ],
+        "de": [
+          "[b]1. Hauthygiene aufrechterhalten:[/b]",
+          "[t]Reinigen Sie Ihr Gesicht regelmäßig und peelen Sie, um die Poren frei zu halten[/t]",
+          "[b]2. Retinol-Produkte verwenden:[/b]",
+          "[t]Hilft dabei, abgestorbene Hautschichten zu entfernen und Milienbildung zu verhindern[/t]"
         ]
       }
     }
@@ -722,7 +1022,12 @@
         "es": "Pústulas",
         "fr": "Pustules",
         "ne": "पुरुलेंट पुस्टुल्स",
-        "tr": "Püstüller"
+        "tr": "Püstüller",
+        "pt": "Pústulas",
+        "th": "สิวหนอง",
+        "ja": "膿疱",
+        "ko": "농포",
+        "de": "Eiterpickel"
       },
       "reason": {
         "vi": [
@@ -790,6 +1095,36 @@
           "[t]P. acnes gibi bakteriler yağlı ve tıkalı ortamlarda çoğalır.[/t]",
           "[b]2. İltihaplı gözenekler:[/b]",
           "[t]İltihap ciltte kızarıklık ve püstüllere yol açar.[/t]"
+        ],
+        "pt": [
+          "[b]1. Infecção bacteriana:[/b]",
+          "[t]Bactérias como P. acnes se desenvolvem em ambientes oleosos e com poros obstruídos.[/t]",
+          "[b]2. Poros inflamados:[/b]",
+          "[t]A inflamação causa vermelhidão e pústulas na pele.[/t]"
+        ],
+        "th": [
+          "[b]1. การติดเชื้อแบคทีเรีย:[/b]",
+          "[t]แบคทีเรียเช่น P. acnes เจริญเติบโตในสภาพแวดล้อมที่มีน้ำมันและรูขุมขนอุดตัน[/t]",
+          "[b]2. รูขุมขนอักเสบ:[/b]",
+          "[t]การอักเสบทำให้เกิดความแดงและสิวหนองบนผิวหนัง[/t]"
+        ],
+        "ja": [
+          "[b]1. 細菌感染:[/b]",
+          "[t]P. acnesなどの細菌が油性で毛穴が詰まった環境で繁殖します[/t]",
+          "[b]2. 炎症を起こした毛穴:[/b]",
+          "[t]炎症により皮膚に赤みと膿疱が現れます[/t]"
+        ],
+        "ko": [
+          "[b]1. 세균 감염:[/b]",
+          "[t]P. acnes와 같은 세균이 기름기가 많고 막힌 환경에서 번식합니다[/t]",
+          "[b]2. 염증이 있는 모공:[/b]",
+          "[t]염증으로 인해 피부에 발적과 농포가 나타납니다[/t]"
+        ],
+        "de": [
+          "[b]1. Bakterielle Infektion:[/b]",
+          "[t]Bakterien wie P. acnes gedeihen in öligen und verstopften Umgebungen[/t]",
+          "[b]2. Entzündete Poren:[/b]",
+          "[t]Entzündungen verursachen Rötungen und Eiterpickel auf der Haut[/t]"
         ]
       },
       "resolve": {
@@ -858,6 +1193,36 @@
           "[t]Doktorunuzun reçetesine uygun benzoil peroksit veya antibiyotik uygulayın.[/t]",
           "[b]2. Nazik cilt bakımı:[/b]",
           "[t]İlave enfeksiyonu önlemek için püstülleri sıkmayın.[/t]"
+        ],
+        "pt": [
+          "[b]1. Use medicação para acne:[/b]",
+          "[t]Aplique peróxido de benzoíla ou antibióticos conforme prescrição médica.[/t]",
+          "[b]2. Cuidados suaves com a pele:[/b]",
+          "[t]Não esprema as pústulas para evitar infecções adicionais.[/t]"
+        ],
+        "th": [
+          "[b]1. ใช้ยารักษาสิว:[/b]",
+          "[t]ใช้ benzoyl peroxide หรือยาปฏิชีวนะตามที่แพทย์สั่ง[/t]",
+          "[b]2. ดูแลผิวอย่างอ่อนโยน:[/b]",
+          "[t]หลีกเลี่ยงการบีบสิวหนองเพื่อป้องกันการติดเชื้อเพิ่มเติม[/t]"
+        ],
+        "ja": [
+          "[b]1. ニキビ薬を使用する:[/b]",
+          "[t]医師の処方に従ってベンゾイルペルオキサイドや抗生物質を適用してください[/t]",
+          "[b]2. 優しいスキンケア:[/b]",
+          "[t]さらなる感染を防ぐために膿疱を潰さないでください[/t]"
+        ],
+        "ko": [
+          "[b]1. 여드름 치료제 사용:[/b]",
+          "[t]의사의 처방에 따라 벤조일 퍼옥사이드나 항생제를 사용하세요[/t]",
+          "[b]2. 부드러운 스킨케어:[/b]",
+          "[t]추가 감염을 방지하기 위해 농포를 짜지 마세요[/t]"
+        ],
+        "de": [
+          "[b]1. Akne-Medikamente verwenden:[/b]",
+          "[t]Benzoylperoxid oder Antibiotika nach ärztlicher Verschreibung anwenden[/t]",
+          "[b]2. Sanfte Hautpflege:[/b]",
+          "[t]Vermeiden Sie das Ausdrücken von Eiterpickeln, um weitere Infektionen zu verhindern[/t]"
         ]
       }
     }
@@ -877,7 +1242,12 @@
         "es": "Puntos blancos/Acné graso",
         "fr": "Points blancs/Acné huileux",
         "ne": "सेतो ढुंगा/तेलको मुहाँसे",
-        "tr": "Beyaz Noktalar/Yağlı Akne"
+        "tr": "Beyaz Noktalar/Yağlı Akne",
+        "pt": "Cravos brancos/Acne oleosa",
+        "th": "สิวหัวขาว/สิวจากน้ำมัน",
+        "ja": "白ニキビ/油性ニキビ",
+        "ko": "화이트헤드/기름성 여드름",
+        "de": "Weiße Mitesser/Ölige Akne"
       },
       "reason": {
         "vi": [
@@ -967,6 +1337,46 @@
           "[t]Özellikle ergenlik döneminde, hormonal dalgalanmalar yağ salgısını artırır.[/t]",
           "[b]3. Uygun olmayan kozmetik ürünler:[/b]",
           "[t]Yağ bazlı veya uyumsuz ürünler gözenekleri tıkayabilir.[/t]"
+        ],
+        "pt": [
+          "[b]1. Obstrução dos poros:[/b]",
+          "[t]O acúmulo de sebo e células mortas bloqueia os poros.[/t]",
+          "[b]2. Mudanças hormonais:[/b]",
+          "[t]Flutuações hormonais que aumentam a secreção de óleo, especialmente na adolescência.[/t]",
+          "[b]3. Uso de cosméticos inadequados:[/b]",
+          "[t]Produtos oleosos ou incompatíveis podem obstruir os poros.[/t]"
+        ],
+        "th": [
+          "[b]1. การอุดตันของรูขุมขน:[/b]",
+          "[t]การสะสมของไขมันและเซลล์ผิวที่ตายแล้วทำให้รูขุมขนอุดตัน[/t]",
+          "[b]2. การเปลี่ยนแปลงของฮอร์โมน:[/b]",
+          "[t]การเปลี่ยนแปลงของฮอร์โมนเพิ่มการหลั่งน้ำมัน โดยเฉพาะในวัยรุ่น[/t]",
+          "[b]3. การใช้เครื่องสำอางที่ไม่เหมาะสม:[/b]",
+          "[t]ผลิตภัณฑ์ที่มีน้ำมันหรือไม่เข้ากันอาจอุดตันรูขุมขน[/t]"
+        ],
+        "ja": [
+          "[b]1. 毛穴の詰まり:[/b]",
+          "[t]皮脂と死んだ皮膚細胞の蓄積が毛穴を詰まらせます[/t]",
+          "[b]2. ホルモンの変化:[/b]",
+          "[t]特に思春期におけるホルモンの変動が油分の分泌を増加させます[/t]",
+          "[b]3. 不適切な化粧品の使用:[/b]",
+          "[t]油性または不適合な製品が毛穴を詰まらせる可能性があります[/t]"
+        ],
+        "ko": [
+          "[b]1. 모공 막힘:[/b]",
+          "[t]피지와 죽은 피부 세포의 축적이 모공을 막습니다[/t]",
+          "[b]2. 호르몬 변화:[/b]",
+          "[t]특히 사춘기 동안 호르몬 변동이 기름 분비를 증가시킵니다[/t]",
+          "[b]3. 부적절한 화장품 사용:[/b]",
+          "[t]기름 기반 또는 호환되지 않는 제품이 모공을 막을 수 있습니다[/t]"
+        ],
+        "de": [
+          "[b]1. Porenverstopfung:[/b]",
+          "[t]Ansammlung von Talg und abgestorbenen Hautzellen verstopft die Poren[/t]",
+          "[b]2. Hormonelle Veränderungen:[/b]",
+          "[t]Hormonelle Schwankungen erhöhen die Ölproduktion, besonders in der Pubertät[/t]",
+          "[b]3. Verwendung ungeeigneter Kosmetika:[/b]",
+          "[t]Ölbasierte oder unverträgliche Produkte können Poren verstopfen[/t]"
         ]
       },
       "resolve": {
@@ -1057,6 +1467,46 @@
           "[t]Yağsız temizleyiciler kullanarak yüzünüzü her gün iyice yıkayın.[/t]",
           "[b]3. Yağ bazlı kozmetikten kaçının:[/b]",
           "[t]Sadece komedojenik olmayan ürünler tercih edin.[/t]"
+        ],
+        "pt": [
+          "[b]1. Esfoliação regular:[/b]",
+          "[t]Use produtos com AHA/BHA para limpar os poros.[/t]",
+          "[b]2. Limpeza facial adequada:[/b]",
+          "[t]Use produtos de limpeza sem óleo e lave bem o rosto diariamente.[/t]",
+          "[b]3. Evite cosméticos oleosos:[/b]",
+          "[t]Use apenas produtos não-comedogênicos.[/t]"
+        ],
+        "th": [
+          "[b]1. การขัดผิวอย่างสม่ำเสมอ:[/b]",
+          "[t]ใช้ผลิตภัณฑ์ที่มี AHA/BHA เพื่อทำความสะอาดรูขุมขน[/t]",
+          "[b]2. การล้างหน้าที่ถูกต้อง:[/b]",
+          "[t]เลือกผลิตภัณฑ์ทำความสะอาดที่ไม่มีน้ำมันและทำความสะอาดทุกวัน[/t]",
+          "[b]3. หลีกเลี่ยงเครื่องสำอางที่มีน้ำมัน:[/b]",
+          "[t]ใช้เฉพาะผลิตภัณฑ์ที่ไม่อุดตันรูขุมขน[/t]"
+        ],
+        "ja": [
+          "[b]1. 定期的な角質除去:[/b]",
+          "[t]毛穴をきれいにするためにAHA/BHA製品を使用してください[/t]",
+          "[b]2. 適切な洗顔:[/b]",
+          "[t]オイルフリーのクレンザーを選び、毎日よく洗ってください[/t]",
+          "[b]3. 油性化粧品を避ける:[/b]",
+          "[t]ノンコメドジェニック製品のみを使用してください[/t]"
+        ],
+        "ko": [
+          "[b]1. 정기적인 각질제거:[/b]",
+          "[t]모공을 깨끗하게 하기 위해 AHA/BHA 제품을 사용하세요[/t]",
+          "[b]2. 올바른 세안:[/b]",
+          "[t]오일프리 클렌저를 선택하고 매일 깨끗하게 세안하세요[/t]",
+          "[b]3. 유성 화장품 피하기:[/b]",
+          "[t]논코메도제닉 제품만 사용하세요[/t]"
+        ],
+        "de": [
+          "[b]1. Regelmäßiges Peeling:[/b]",
+          "[t]Verwenden Sie AHA/BHA-Produkte zur Porenreinigung[/t]",
+          "[b]2. Richtige Gesichtsreinigung:[/b]",
+          "[t]Wählen Sie ölfreie Reiniger und waschen Sie täglich gründlich[/t]",
+          "[b]3. Ölhaltige Kosmetika vermeiden:[/b]",
+          "[t]Verwenden Sie nur nicht-komedogene Produkte[/t]"
         ]
       }
     }
@@ -1076,7 +1526,12 @@
         "es": "Nódulos/Acné quístico",
         "fr": "Nodules/Acné kystique",
         "ne": "नोड्यूल्स/सिस्टिक मुहाँसे",
-        "tr": "Nodüller/Kistik Akne"
+        "tr": "Nodüller/Kistik Akne",
+        "pt": "Nódulos/Acne cística",
+        "th": "สิวปุ่มแข็ง/สิวซีสต์",
+        "ja": "結節/嚢胞性ニキビ",
+        "ko": "결절/낭포성 여드름",
+        "de": "Knoten/Zystische Akne"
       },
       "reason": {
         "vi": [
@@ -1166,6 +1621,46 @@
           "[t]P. acnes bakterileri, şişlik ve ağrıya yol açar.[/t]",
           "[b]3. Genetik faktörler:[/b]",
           "[t]Kistik akne aile genetiğinden etkilenebilir.[/t]"
+        ],
+        "pt": [
+          "[b]1. Inflamação profunda da pele:[/b]",
+          "[t]A infecção profunda nos poros causa acne severa.[/t]",
+          "[b]2. Infecção bacteriana:[/b]",
+          "[t]Bactérias P. acnes invadem causando inchaço e dor.[/t]",
+          "[b]3. Fatores genéticos:[/b]",
+          "[t]A acne cística pode estar relacionada a fatores genéticos familiares.[/t]"
+        ],
+        "th": [
+          "[b]1. การอักเสบใต้ผิวหนังลึก:[/b]",
+          "[t]การติดเชื้อลึกในรูขุมขนทำให้เกิดสิวรุนแรง[/t]",
+          "[b]2. การติดเชื้อแบคทีเรีย:[/b]",
+          "[t]แบคทีเรีย P. acnes บุกรุกและทำให้เกิดการบวมและเจ็บปวด[/t]",
+          "[b]3. ปัจจัยทางพันธุกรรม:[/b]",
+          "[t]สิวซีสต์อาจเกี่ยวข้องกับพันธุกรรมในครอบครัว[/t]"
+        ],
+        "ja": [
+          "[b]1. 深い皮膚の炎症:[/b]",
+          "[t]毛穴内の深い感染が重篤なニキビを引き起こします[/t]",
+          "[b]2. 細菌感染:[/b]",
+          "[t]P. acnes細菌が侵入し、腫れと痛みを引き起こします[/t]",
+          "[b]3. 遺伝的要因:[/b]",
+          "[t]嚢胞性ニキビは家族の遺伝に関連している可能性があります[/t]"
+        ],
+        "ko": [
+          "[b]1. 깊은 피부 염증:[/b]",
+          "[t]모공 깊숙한 곳의 감염이 심각한 여드름을 유발합니다[/t]",
+          "[b]2. 세균 감염:[/b]",
+          "[t]P. acnes 세균이 침입하여 부종과 통증을 유발합니다[/t]",
+          "[b]3. 유전적 요인:[/b]",
+          "[t]낭포성 여드름은 가족의 유전과 관련이 있을 수 있습니다[/t]"
+        ],
+        "de": [
+          "[b]1. Tiefe Hautentzündung:[/b]",
+          "[t]Tiefe Infektionen in den Poren verursachen schwere Akne[/t]",
+          "[b]2. Bakterielle Infektion:[/b]",
+          "[t]P. acnes Bakterien dringen ein und verursachen Schwellungen und Schmerzen[/t]",
+          "[b]3. Genetische Faktoren:[/b]",
+          "[t]Zystische Akne kann mit familiärer Genetik in Verbindung stehen[/t]"
         ]
       },
       "resolve": {
@@ -1256,6 +1751,46 @@
           "[t]Nodülleri sıkmak, yara izlerine ve enfeksiyonun yayılmasına neden olabilir.[/t]",
           "[b]3. Doğru cilt bakımı:[/b]",
           "[t]Nazikçe temizleyin ve etkilenen bölgeyi temiz tutun.[/t]"
+        ],
+        "pt": [
+          "[b]1. Consulte um dermatologista:[/b]",
+          "[t]Use tratamentos prescritos como isotretinoína ou antibióticos.[/t]",
+          "[b]2. Evite espremer a acne:[/b]",
+          "[t]Espremer nódulos pode causar cicatrizes e disseminação da infecção.[/t]",
+          "[b]3. Cuidados adequados com a pele:[/b]",
+          "[t]Limpe suavemente e mantenha a área afetada limpa.[/t]"
+        ],
+        "th": [
+          "[b]1. ปรึกษาแพทย์ผิวหนัง:[/b]",
+          "[t]ใช้การรักษาตามใบสั่งแพทย์เช่น isotretinoin หรือยาปฏิชีวนะ[/t]",
+          "[b]2. หลีกเลี่ยงการบีบสิว:[/b]",
+          "[t]การบีบก้อนสิวอาจทำให้เกิดรอยแผลเป็นและการติดเชื้อแพร่กระจาย[/t]",
+          "[b]3. การดูแลผิวที่เหมาะสม:[/b]",
+          "[t]ทำความสะอาดอย่างอ่อนโยนและรักษาพื้นที่ที่ได้รับผลกระทบให้สะอาด[/t]"
+        ],
+        "ja": [
+          "[b]1. 皮膚科医に相談する:[/b]",
+          "[t]イソトレチノインや抗生物質などの処方治療を使用してください[/t]",
+          "[b]2. ニキビを潰すのを避ける:[/b]",
+          "[t]結節を潰すと瘢痕や感染の拡大につながる可能性があります[/t]",
+          "[b]3. 適切なスキンケア:[/b]",
+          "[t]優しく洗浄し、患部を清潔に保ってください[/t]"
+        ],
+        "ko": [
+          "[b]1. 피부과 의사와 상담:[/b]",
+          "[t]이소트레티노인이나 항생제와 같은 처방 치료를 사용하세요[/t]",
+          "[b]2. 여드름 짜기 피하기:[/b]",
+          "[t]결절을 짜면 흉터와 감염 확산을 초래할 수 있습니다[/t]",
+          "[b]3. 적절한 스킨케어:[/b]",
+          "[t]부드럽게 세안하고 영향을 받은 부위를 깨끗하게 유지하세요[/t]"
+        ],
+        "de": [
+          "[b]1. Dermatologen konsultieren:[/b]",
+          "[t]Verwenden Sie verschreibungspflichtige Behandlungen wie Isotretinoin oder Antibiotika[/t]",
+          "[b]2. Akne ausdrücken vermeiden:[/b]",
+          "[t]Das Ausdrücken von Knoten kann zu Narbenbildung und Infektionsausbreitung führen[/t]",
+          "[b]3. Angemessene Hautpflege:[/b]",
+          "[t]Sanft reinigen und den betroffenen Bereich sauber halten[/t]"
         ]
       }
     }
@@ -1275,7 +1810,12 @@
         "fr": "Acné de la barbe/Acné du cuir chevelu",
         "es": "Acné de la barba/Acné en la cabeza",
         "tr": "Sakal aknesi/Baş aknesi",
-        "ne": "दाह्री मुहाँसाहरू/टाउको मुहाँसाहरू"
+        "ne": "दाह्री मुहाँसाहरू/टाउको मुहाँसाहरू",
+        "pt": "Acne da barba/Acne do couro cabeludo",
+        "th": "สิวบริเวณหนวดเครา/สิวบนหัว",
+        "ja": "ひげニキビ/頭皮ニキビ",
+        "ko": "수염 여드름/머리 여드름",
+        "de": "Bart-Akne/Kopfhaut-Akne"
       },
       "reason": {
         "vi": [
@@ -1343,6 +1883,36 @@
           "[t]दाह्री काट्दा छाला चिडचिडिने र रोमछिद्रमा सूजन हुन्छ।[/t]",
           "[b]2. सेबम र फोहोरको जम्मा हुनु:[/b]",
           "[t]दाह्री काटिएको वा टाउको क्षेत्रका रोमछिद्रहरू बन्द हुने।[/t]"
+        ],
+        "pt": [
+          "[b]1. Barbear incorreto:[/b]",
+          "[t]O barbear irrita a pele e causa inflamação dos folículos.[/t]",
+          "[b]2. Acúmulo de sebo e sujeira:[/b]",
+          "[t]Poros obstruídos em áreas barbeadas ou no couro cabeludo.[/t]"
+        ],
+        "th": [
+          "[b]1. การโกนหนวดที่ไม่ถูกต้อง:[/b]",
+          "[t]การโกนหนวดทำให้ผิวระคายเคืองและเกิดการอักเสบของรูขุมขน[/t]",
+          "[b]2. การสะสมของไขมันและสิ่งสกปรก:[/b]",
+          "[t]รูขุมขนอุดตันในบริเวณที่โกนหนวดหรือบนหัว[/t]"
+        ],
+        "ja": [
+          "[b]1. 不適切なひげ剃り:[/b]",
+          "[t]ひげ剃りが皮膚を刺激し、毛嚢炎を引き起こします[/t]",
+          "[b]2. 皮脂と汚れの蓄積:[/b]",
+          "[t]ひげを剃った部分や頭皮の毛穴の詰まり[/t]"
+        ],
+        "ko": [
+          "[b]1. 부적절한 면도:[/b]",
+          "[t]면도가 피부를 자극하고 모낭염을 일으킵니다[/t]",
+          "[b]2. 피지와 먼지 축적:[/b]",
+          "[t]면도한 부위나 머리 부위의 모공 막힘[/t]"
+        ],
+        "de": [
+          "[b]1. Unsachgemäße Rasur:[/b]",
+          "[t]Die Rasur reizt die Haut und verursacht Follikelentzündungen[/t]",
+          "[b]2. Ansammlung von Talg und Schmutz:[/b]",
+          "[t]Verstopfte Poren in rasierten Bereichen oder auf der Kopfhaut[/t]"
         ]
       },
       "resolve": {
@@ -1411,6 +1981,36 @@
           "[t]छाला चिडचिडिन नदिनको लागि सफा रेजर र उपयुक्त तरिका प्रयोग गर्नुहोस्।[/t]",
           "[b]2. अनुहार र टाउको सफा गर्नुहोस्:[/b]",
           "[t]मुहाँसा रोक्नको लागि क्षेत्र सफा राख्नुहोस्।[/t]"
+        ],
+        "pt": [
+          "[b]1. Mude os hábitos de barbear:[/b]",
+          "[t]Use lâminas limpas e técnicas adequadas para evitar irritação.[/t]",
+          "[b]2. Lave o rosto e couro cabeludo regularmente:[/b]",
+          "[t]Mantenha a área limpa para prevenir a acne.[/t]"
+        ],
+        "th": [
+          "[b]1. เปลี่ยนพฤติกรรมการโกน:[/b]",
+          "[t]ใช้มีดโกนที่สะอาดและเทคนิคที่เหมาะสมเพื่อหลีกเลี่ยงการระคายเคือง[/t]",
+          "[b]2. ล้างหน้าและหนังศีรษะสม่ำเสมอ:[/b]",
+          "[t]รักษาความสะอาดของบริเวณเพื่อป้องกันสิว[/t]"
+        ],
+        "ja": [
+          "[b]1. ひげ剃りの習慣を変える:[/b]",
+          "[t]刺激を避けるため、清潔なカミソリと適切な技術を使用してください[/t]",
+          "[b]2. 顔と頭皮を定期的に洗う:[/b]",
+          "[t]ニキビを防ぐため、該当部位を清潔に保ってください[/t]"
+        ],
+        "ko": [
+          "[b]1. 면도 습관 바꾸기:[/b]",
+          "[t]자극을 피하기 위해 깨끗한 면도기와 적절한 기술을 사용하세요[/t]",
+          "[b]2. 얼굴과 두피를 정기적으로 씻기:[/b]",
+          "[t]여드름을 예방하기 위해 해당 부위를 깨끗하게 유지하세요[/t]"
+        ],
+        "de": [
+          "[b]1. Rasiergewohnheiten ändern:[/b]",
+          "[t]Verwenden Sie saubere Rasierer und angemessene Techniken, um Reizungen zu vermeiden[/t]",
+          "[b]2. Gesicht und Kopfhaut regelmäßig waschen:[/b]",
+          "[t]Halten Sie den Bereich sauber, um Akne zu verhindern[/t]"
         ]
       }
     }

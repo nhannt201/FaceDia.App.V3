@@ -13,6 +13,10 @@ import tr from './tr.js';
 import ne from './ne.js';
 import fr from './fr.js'; // Import French translations
 import pt from './pt.js'; // Import Portuguese translations
+import th from './th.js'; // Import Thai translations
+import ja from './ja.js'; // Import Japanese translations
+import ko from './ko.js'; // Import Korean translations
+import de from './de.js'; // Import German translations
 
 const languageDetector = {
   type: 'languageDetector',
@@ -65,21 +69,33 @@ const languageDetector = {
       'pt-AO': 'pt', // Angola
       'pt-MZ': 'pt', // Mozambique
       'pt-CV': 'pt', // Cape Verde
-      'pt-GW': 'pt', // Guinea-Bissau
-      'pt-ST': 'pt', // São Tomé and Príncipe
+      'pt-GW': 'pt', // Guinea-Bissau      'pt-ST': 'pt', // São Tomé and Príncipe
       'pt-TL': 'pt', // East Timor
       pt: 'pt',
+      'th-TH': 'th', // Thailand
+      th: 'th',
+      'ja-JP': 'ja', // Japan
+      ja: 'ja',
+      'ko-KR': 'ko', // South Korea
+      'ko-KP': 'ko', // North Korea
+      ko: 'ko',
+      'de-DE': 'de', // Germany
+      'de-AT': 'de', // Austria
+      'de-CH': 'de', // Switzerland
+      'de-LU': 'de', // Luxembourg
+      'de-BE': 'de', // Belgium
+      de: 'de',
     };
 
     let languageCode =
       languageMap[locale.languageTag] ||
       languageMap[locale.languageCode] ||
-      locale.languageCode;
-
-    // Ensure all Spanish variants map to 'es'
+      locale.languageCode; // Ensure all Spanish variants map to 'es'
     if (languageCode.startsWith('es')) {
       languageCode = 'es';
-    } // Ensure all French variants map to 'fr'
+    }
+
+    // Ensure all French variants map to 'fr'
     if (languageCode.startsWith('fr')) {
       languageCode = 'fr';
     }
@@ -87,6 +103,26 @@ const languageDetector = {
     // Ensure all Portuguese variants map to 'pt'
     if (languageCode.startsWith('pt')) {
       languageCode = 'pt';
+    }
+
+    // Ensure all Thai variants map to 'th'
+    if (languageCode.startsWith('th')) {
+      languageCode = 'th';
+    }
+
+    // Ensure all Japanese variants map to 'ja'
+    if (languageCode.startsWith('ja')) {
+      languageCode = 'ja';
+    }
+
+    // Ensure all Korean variants map to 'ko'
+    if (languageCode.startsWith('ko')) {
+      languageCode = 'ko';
+    }
+
+    // Ensure all German variants map to 'de'
+    if (languageCode.startsWith('de')) {
+      languageCode = 'de';
     }
 
     callback(languageCode);
@@ -145,6 +181,18 @@ i18n
       pt: {
         translation: pt,
       },
+      th: {
+        translation: th,
+      },
+      ja: {
+        translation: ja,
+      },
+      ko: {
+        translation: ko,
+      },
+      de: {
+        translation: de,
+      },
     },
     lng: undefined,
     fallbackLng: {
@@ -167,6 +215,15 @@ i18n
       'pt-GW': ['pt', 'en-US'],
       'pt-ST': ['pt', 'en-US'],
       'pt-TL': ['pt', 'en-US'],
+      'th-TH': ['th', 'en-US'],
+      'ja-JP': ['ja', 'en-US'],
+      'ko-KR': ['ko', 'en-US'],
+      'ko-KP': ['ko', 'en-US'],
+      'de-DE': ['de', 'en-US'],
+      'de-AT': ['de', 'en-US'],
+      'de-CH': ['de', 'en-US'],
+      'de-LU': ['de', 'en-US'],
+      'de-BE': ['de', 'en-US'],
       default: ['en-US'],
     },
 
