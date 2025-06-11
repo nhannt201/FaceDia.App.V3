@@ -12,6 +12,7 @@ import es from './es.js';
 import tr from './tr.js';
 import ne from './ne.js';
 import fr from './fr.js'; // Import French translations
+import pt from './pt.js'; // Import Portuguese translations
 
 const languageDetector = {
   type: 'languageDetector',
@@ -57,9 +58,17 @@ const languageDetector = {
       'fr-FR': 'fr', // France
       'fr-BE': 'fr', // Belgium
       'fr-CA': 'fr', // Canada
-      'fr-CH': 'fr', // Switzerland
-      'fr-LU': 'fr', // Luxembourg
+      'fr-CH': 'fr', // Switzerland      'fr-LU': 'fr', // Luxembourg
       fr: 'fr',
+      'pt-PT': 'pt', // Portugal
+      'pt-BR': 'pt', // Brazil
+      'pt-AO': 'pt', // Angola
+      'pt-MZ': 'pt', // Mozambique
+      'pt-CV': 'pt', // Cape Verde
+      'pt-GW': 'pt', // Guinea-Bissau
+      'pt-ST': 'pt', // São Tomé and Príncipe
+      'pt-TL': 'pt', // East Timor
+      pt: 'pt',
     };
 
     let languageCode =
@@ -70,11 +79,14 @@ const languageDetector = {
     // Ensure all Spanish variants map to 'es'
     if (languageCode.startsWith('es')) {
       languageCode = 'es';
-    }
-
-    // Ensure all French variants map to 'fr'
+    } // Ensure all French variants map to 'fr'
     if (languageCode.startsWith('fr')) {
       languageCode = 'fr';
+    }
+
+    // Ensure all Portuguese variants map to 'pt'
+    if (languageCode.startsWith('pt')) {
+      languageCode = 'pt';
     }
 
     callback(languageCode);
@@ -130,6 +142,9 @@ i18n
       fr: {
         translation: fr,
       },
+      pt: {
+        translation: pt,
+      },
     },
     lng: undefined,
     fallbackLng: {
@@ -144,6 +159,14 @@ i18n
       'fr-CA': ['fr', 'en-US'],
       'fr-CH': ['fr', 'en-US'],
       'fr-LU': ['fr', 'en-US'],
+      'pt-BR': ['pt', 'en-US'],
+      'pt-PT': ['pt', 'en-US'],
+      'pt-AO': ['pt', 'en-US'],
+      'pt-MZ': ['pt', 'en-US'],
+      'pt-CV': ['pt', 'en-US'],
+      'pt-GW': ['pt', 'en-US'],
+      'pt-ST': ['pt', 'en-US'],
+      'pt-TL': ['pt', 'en-US'],
       default: ['en-US'],
     },
 
