@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   ActivityIndicator,
   Image,
@@ -65,6 +66,13 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   const imageProcessedRef = React.useRef(false);
 
   useScreenTracking();
+
+  // Reset imageProcessedRef khi màn hình được focus lại
+  useFocusEffect(
+    React.useCallback(() => {
+      imageProcessedRef.current = false;
+    }, []),
+  );
 
   React.useEffect(() => {
     checkPermission();
