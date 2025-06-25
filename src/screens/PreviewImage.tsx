@@ -104,6 +104,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const [processedImageForUpload, setProcessedImageForUpload] = useState<
     string | null
   >(null);
+  const [uploadProgress, setUploadProgress] = useState(5); // Bắt đầu từ 5%
 
   // Modify useEffect to use the new face-based cropping
   useEffect(() => {
@@ -313,16 +314,30 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     setMessageError('');
     setIsLoading(true);
     setRetryAttempt(0);
+    setUploadProgress(5); // Bắt đầu từ 5% để luôn hiển thị progress
     abortControllerRef.current = new AbortController();
+
+    // Simulate upload progress
+    const progressInterval = setInterval(() => {
+      setUploadProgress(prev => {
+        if (prev >= 95) {
+          clearInterval(progressInterval);
+          return prev;
+        }
+        return prev + Math.random() * 8; // Tăng từ từ hơn
+      });
+    }, 800); // Chậm hơn để realistic hơn
 
     try {
       // Cleanup trước khi navigate
       const cleanup = () => {
+        clearInterval(progressInterval);
         if (abortControllerRef.current) {
           abortControllerRef.current.abort();
         }
         setIsLoading(false);
         setRetryAttempt(0);
+        setUploadProgress(5); // Reset về 5%
       };
 
       // Save image to permanent storage first
@@ -351,19 +366,25 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           break;
         } catch (error: any) {
           if (error === 'ERR_CANCELED') {
+            clearInterval(progressInterval);
             setIsLoading(false);
+            setUploadProgress(5);
             return;
           }
           attempt++;
           setRetryAttempt(attempt);
           if (attempt < maxRetry) {
+            // Reset progress về 5% khi retry
+            setUploadProgress(5);
             // Chờ 5 giây trước khi thử lại
             await new Promise(resolve => setTimeout(resolve, 5000));
           } else {
+            clearInterval(progressInterval);
             Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
               { text: t('ok'), onPress: () => {} },
             ]);
             setIsLoading(false);
+            setUploadProgress(5);
             abortControllerRef.current = null;
             return;
           }
@@ -373,12 +394,16 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       if (result && result.refId) {
         if (result?.imageQuality?.isBright === true) {
           setMessageError(t('imageNotBright'));
+          clearInterval(progressInterval);
           setIsLoading(false);
+          setUploadProgress(5);
           return;
         }
         if (result?.imageQuality?.isSharp === true) {
           setMessageError(t('imageNotSharp'));
+          clearInterval(progressInterval);
           setIsLoading(false);
+          setUploadProgress(5);
           return;
         }
         // Lưu kết quả với URI mới
@@ -390,6 +415,9 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
         setResultData(result);
 
+        // Set progress to 100% when done
+        setUploadProgress(100);
+
         cleanup();
         // Thêm timeout nhỏ để đảm bảo animation nodes được cleanup
         setTimeout(() => {
@@ -399,9 +427,11 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
         setMessageError(result?.toString() ?? t('diagnosisFailed'));
       }
     } catch (error) {
+      clearInterval(progressInterval);
       console.error('Error in diagnosis process:', error);
       setMessageError(t('diagnosisFailed'));
       setIsLoading(false);
+      setUploadProgress(5);
       setRetryAttempt(0);
     }
   };
@@ -410,6 +440,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       setIsLoading(false);
+      setUploadProgress(5);
     }
   };
 
@@ -481,6 +512,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
         onCancel={handleCancelDiagnosis}
         retryAttempt={retryAttempt}
         maxRetry={5}
+        uploadProgress={uploadProgress}
       />
     </SafeAreaView>
   );

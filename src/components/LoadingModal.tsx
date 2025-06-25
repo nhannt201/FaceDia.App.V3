@@ -11,6 +11,7 @@ type LoadingModalProps = {
   onCancel?: () => void;
   retryAttempt?: number; // Số lần thử hiện tại (>= 0)
   maxRetry?: number;
+  uploadProgress?: number; // Phần trăm đã upload (0-100)
 };
 
 const LoadingModal = ({
@@ -18,6 +19,7 @@ const LoadingModal = ({
   onCancel,
   retryAttempt = 0,
   maxRetry = 5,
+  uploadProgress = 0,
 }: LoadingModalProps) => {
   const { t } = useTranslation();
   return (
@@ -35,6 +37,17 @@ const LoadingModal = ({
               ? `${t('retrying')} ${retryAttempt}/${maxRetry}`
               : `${t('diagnosing')}...`}
           </Text>
+          
+          {/* Chỉ hiển thị thanh tiến trình */}
+          <View style={styles.progressBar}>
+            <View 
+              style={[
+                styles.progressFill,
+                { width: `${Math.min(uploadProgress, 100)}%` }
+              ]} 
+            />
+          </View>
+          
           <Text style={styles.description}>
             {retryAttempt > 0 ? t('waitMoment') : t('systemIsDiagnosing')}
           </Text>
@@ -67,7 +80,20 @@ const styles = StyleSheet.create({
     ...Typography.title1Medium,
     color: AppColors.strong,
     marginTop: responsive.heightPixel(16),
-    marginBottom: responsive.heightPixel(8),
+    marginBottom: responsive.heightPixel(16),
+  },
+  progressBar: {
+    width: '100%',
+    height: responsive.heightPixel(8),
+    backgroundColor: AppColors.stroke,
+    borderRadius: responsive.heightPixel(4),
+    overflow: 'hidden',
+    marginBottom: responsive.heightPixel(16),
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: AppColors.primary,
+    borderRadius: responsive.heightPixel(4),
   },
   description: {
     ...Typography.bodyLargeRegular,
