@@ -158,6 +158,7 @@ export const DiagnosisList: React.FC<Props> = ({
         )}
         keyExtractor={item => item.result.refId}
         ListEmptyComponent={EmptyListComponent}
+        contentContainerStyle={{ paddingBottom: responsive.heightPixel(80) }}
       />
       {isSelectionMode && (
         <View style={styles.deleteContainer}>
@@ -224,6 +225,14 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: AppColors.stroke,
     marginHorizontal: -responsive.widthPixel(16),
+    elevation: 8, // Shadow cho Android
+    shadowColor: '#000', // Shadow cho iOS
+    shadowOffset: {
+      width: 0,
+      height: -2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   deleteButton: {
     flexDirection: 'row',
