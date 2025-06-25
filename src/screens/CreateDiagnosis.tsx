@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import {
   ActivityIndicator,
   Image,
@@ -32,6 +32,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   const camera = React.useRef<Camera>(null);
   const devices = useCameraDevices();
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
 
   // Tối ưu padding bottom cho Android 15
   const footerPaddingBottom =
@@ -61,6 +62,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     null,
   );
   const [showGuide, setShowGuide] = React.useState(false);
+  const [isCameraActive, setIsCameraActive] = React.useState(true);
 
   // Thêm ref để đảm bảo callback chỉ được xử lý một lần
   const imageProcessedRef = React.useRef(false);
@@ -71,6 +73,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   useFocusEffect(
     React.useCallback(() => {
       imageProcessedRef.current = false;
+      setIsCameraActive(true); // Active camera khi focus lại
     }, []),
   );
 
@@ -103,6 +106,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   };
 
   const validateToContinue = async (imageUri: string) => {
+    setIsCameraActive(false); // Deactive camera trước khi navigate
     navigation.navigate(SCREENS.PREVIEW_IMAGE, {
       image: imageUri,
     });
@@ -188,7 +192,7 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
               ref={camera}
               style={StyleSheet.absoluteFill}
               device={device}
-              isActive={true}
+              isActive={isCameraActive && isFocused}
               photo={true}
             />
             <MaskOvalFace />
