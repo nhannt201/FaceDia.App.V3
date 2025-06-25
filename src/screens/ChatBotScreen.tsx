@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView as ScrollViewType,
+  Keyboard,
 } from 'react-native';
 import {
   SafeAreaView,
@@ -71,11 +72,15 @@ const ChatBotScreen: React.FC = () => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  // Tối ưu padding bottom cho input trên Android 15
-  const inputPaddingBottom =
-    Platform.OS === 'android'
-      ? Math.max(insets.bottom - 8, 10) // Giảm 8px từ safe area bottom, tối thiểu 10px
-      : responsive.spacing(10);
+  // State để track keyboard visibility
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+
+  // Tối ưu padding bottom cho input - động dựa trên keyboard
+  const inputPaddingBottom = isKeyboardVisible
+    ? Math.max(insets.bottom - 8, 5) // Minimal padding khi keyboard hiển thị
+    : Platform.OS === 'android'
+    ? Math.max(insets.bottom - 8, 10) // Thêm 15px phòng tab nav khi keyboard ẩn
+    : Math.max(insets.bottom, 10) + 18; // Thêm 18px phòng tab nav cho iOS khi keyboard ẩn
 
   const [isSupportChat, setIsSupportChat] = useState<boolean>(false);
   const language = t('language');
@@ -153,6 +158,27 @@ const ChatBotScreen: React.FC = () => {
       rewardedListener();
     };
   }, [setRemainingChats]);
+
+  // Keyboard listeners để điều chỉnh padding động
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener(
+      'keyboardDidShow',
+      () => {
+        setIsKeyboardVisible(true);
+      },
+    );
+    const keyboardDidHideListener = Keyboard.addListener(
+      'keyboardDidHide',
+      () => {
+        setIsKeyboardVisible(false);
+      },
+    );
+
+    return () => {
+      keyboardDidShowListener?.remove();
+      keyboardDidHideListener?.remove();
+    };
+  }, []);
 
   // Cấu hình Interstitial Ad
   useEffect(() => {
@@ -597,6 +623,9 @@ const styles = StyleSheet.create({
     borderColor: AppColors.stroke,
     backgroundColor: AppColors.white,
     alignItems: 'center',
+    position: 'relative',
+    zIndex: 10, // Tăng zIndex để đảm bảo input nằm trên tab navigation
+    elevation: 10, // Thêm elevation cho Android
   },
   textInput: {
     flex: 1,
