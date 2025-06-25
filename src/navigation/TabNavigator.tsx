@@ -34,10 +34,10 @@ const TAB_SCREENS = [
 ];
 
 const TabNavigator = () => {
-  // Tối ưu height cho Android 15
+  // Tối ưu height cho tab bar để tránh Gesture Navigation Bar
   const tabBarHeight =
     Platform.OS === 'android'
-      ? Math.max(responsive.heightPixel(64) - 10, 50) // Giảm 10px cho Android
+      ? Math.max(responsive.heightPixel(64) + 5, 60) // Thêm 5px cho Gesture Navigation Bar
       : responsive.heightPixel(64);
 
   return (
@@ -48,7 +48,7 @@ const TabNavigator = () => {
         tabBarActiveTintColor: AppColors.primary,
         tabBarInactiveTintColor: AppColors.subText,
         tabBarStyle: {
-          paddingBottom: 5,
+          paddingBottom: Platform.OS === 'android' ? 8 : 5,
           height: tabBarHeight,
         },
         tabBarLabelStyle: {

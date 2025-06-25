@@ -24,11 +24,11 @@ const CustomTabBar = ({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  // Giảm padding bottom cho Android 15
+  // Tối ưu padding bottom để tránh Gesture Navigation Bar
   const paddingBottom =
     Platform.OS === 'android'
-      ? Math.max(insets.bottom - 10, 8) // Giảm 10px từ safe area bottom, tối thiểu 8px
-      : responsive.heightPixel(16);
+      ? Math.max(insets.bottom + 5, 12) // Thêm 5px cho Gesture Navigation Bar, tối thiểu 12px
+      : Math.max(insets.bottom, responsive.heightPixel(16));
 
   const getIcon = (isFocused: boolean, routeName: string) => {
     switch (routeName) {
