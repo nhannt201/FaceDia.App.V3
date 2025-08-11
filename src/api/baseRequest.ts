@@ -48,7 +48,7 @@ class BaseRequest {
         return response;
       },
       (error: AxiosError<ApiError>) => {
-        console.log('error', error, error.status, error.code);
+        // console.log('error', error, error.status, error.code);
         if (error.code === 'ERR_FR_MAX_BODY_LENGTH_EXCEEDED') {
           return Promise.reject({
             status: 413,

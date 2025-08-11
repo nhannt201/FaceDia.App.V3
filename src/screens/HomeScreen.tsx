@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import imageAnalysisAPI from '../api/imageAnalysisAPI';
 import {
   StyleSheet,
   View,
@@ -66,6 +67,21 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       setIsNewVersion(false);
     }
   }, []);
+
+  // Gọi trực tiếp analyzeImage với ảnh rỗng để đánh thức server, chỉ log đã gọi
+  useEffect(() => {
+    const controller = new AbortController();
+    (async () => {
+      try {
+        await imageAnalysisAPI.analyzeImage({ uri: '', type: '', name: '' }, controller.signal);
+      } catch (e) {
+        // Ẩn lỗi, không log ra
+      }
+      // console.log('[HomeScreen] Đã gọi đánh thức server');
+    })();
+    // Không cần abort, chỉ tạo signal cho đúng chuẩn
+  }, []);
+
 
   useEffect(() => {
     const backAction = () => {
