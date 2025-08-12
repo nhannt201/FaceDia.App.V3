@@ -68,12 +68,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     }
   }, []);
 
-  // Gọi trực tiếp analyzeImage với ảnh rỗng để đánh thức server, chỉ log đã gọi
+  // Gọi API wakeUp để đánh thức server, chỉ log đã gọi
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
       try {
-        await imageAnalysisAPI.analyzeImage({ uri: '', type: '', name: '' }, controller.signal);
+        await imageAnalysisAPI.wakeUp(controller.signal);
       } catch (e) {
         // Ẩn lỗi, không log ra
       }

@@ -87,7 +87,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 101
-        versionName "3.3.13"
+        versionName "3.3.2"
 
         missingDimensionStrategy 'react-native-camera', 'mlkit' // <--- replace general with mlkit
 
