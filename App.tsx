@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Provider } from 'react-redux';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StatusBar } from 'react-native';
+import { StatusBar, Platform } from 'react-native';
 import { store } from './src/store/store';
 import AppNavigator from './src/navigation/AppNavigator';
 import { navigationRef } from './src/navigation/NavigationService';
@@ -63,11 +63,18 @@ const App: React.FC = () => {
     <SafeAreaProvider>
       <Provider store={store}>
         <NavigationContainer ref={navigationRef}>
-          <StatusBar
-            barStyle="dark-content"
-            backgroundColor="transparent"
-            translucent
-          />
+          {Platform.OS === 'android' && Platform.Version < 35 ? (
+            <StatusBar
+              barStyle="dark-content"
+              backgroundColor="transparent"
+              translucent
+            />
+          ) : (
+            <StatusBar
+              barStyle="dark-content"
+              translucent
+            />
+          )}
           <AppNavigator />
         </NavigationContainer>
       </Provider>
