@@ -8,23 +8,40 @@ export const imageStorage = {
   /**
    * Clean up old images if exceeding limit
    */
-  cleanupOldImages: async () => {
+  /**
+   * Clean up oldest images to make room for `numNewFiles` incoming files.
+   * This will delete only the minimal number of oldest files required so
+   * that after adding numNewFiles the total count <= MAX_IMAGES.
+   */
+  cleanupOldImages: async (numNewFiles = 1) => {
     try {
       const dirPath = `${RNFS.DocumentDirectoryPath}/${IMAGE_DIR}`;
+      const dirExists = await RNFS.exists(dirPath);
+      if (!dirExists) return; // nothing to clean
+
       const files = await RNFS.readDir(dirPath);
 
-      if (files.length > MAX_IMAGES) {
-        // Sắp xếp theo thời gian tạo, cũ nhất lên đầu
-        files.sort((a, b) => {
-          const timeA = a.ctime?.getTime() || 0;
-          const timeB = b.ctime?.getTime() || 0;
-          return timeA - timeB;
-        });
+      // If after adding numNewFiles we would exceed MAX_IMAGES, delete the
+      // minimal number of oldest files required.
+      const totalAfterAdd = files.length + numNewFiles;
+      if (totalAfterAdd <= MAX_IMAGES) return;
 
-        // Xóa các file cũ cho đến khi đạt giới hạn
-        const filesToDelete = files.slice(0, files.length - MAX_IMAGES);
-        for (const file of filesToDelete) {
+      // How many to remove
+      const numToRemove = totalAfterAdd - MAX_IMAGES;
+
+      // Sort by creation time ascending (oldest first)
+      files.sort((a, b) => {
+        const timeA = a.ctime?.getTime() || 0;
+        const timeB = b.ctime?.getTime() || 0;
+        return timeA - timeB;
+      });
+
+      const filesToDelete = files.slice(0, numToRemove);
+      for (const file of filesToDelete) {
+        try {
           await RNFS.unlink(file.path);
+        } catch (err) {
+          console.warn('Failed to delete old image:', file.path, err);
         }
       }
     } catch (error) {
@@ -44,8 +61,9 @@ export const imageStorage = {
         await RNFS.mkdir(dirPath);
       }
 
-      // Cleanup old images if needed
-      await imageStorage.cleanupOldImages();
+  // Ensure there's room for 1 new image by removing only the minimal
+  // number of oldest files required.
+  await imageStorage.cleanupOldImages(1);
 
       // Generate unique filename
       const filename = `${Date.now()}.jpg`;

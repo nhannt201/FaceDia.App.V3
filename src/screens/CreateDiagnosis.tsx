@@ -12,6 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
+import RNFS from 'react-native-fs';
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -128,17 +129,38 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     if (imageProcessedRef.current) return;
 
     try {
+      // Explicitly disable base64 to avoid huge JS memory allocations on selection
       const result = await launchImageLibrary({
         mediaType: 'photo',
+        // Request highest available quality so we can keep an original full-quality copy
+        // (we won't keep base64 in JS memory).
         quality: 1,
         selectionLimit: 1, // Giới hạn chọn 1 ảnh
+        includeBase64: false, // IMPORTANT: prevent large base64 payloads
+        // Do not set maxWidth/maxHeight here — keep the picker-provided file intact so
+        // we can save/upload the original full-quality image. ML will use a resized
+        // / cropped copy later to avoid OOM.
       });
 
       // Kiểm tra nếu người dùng hủy
       if (result.didCancel) return;
       if (!result.assets || result.assets.length === 0) return;
 
-      const imageUri = result.assets[0]?.uri;
+      const asset = result.assets && result.assets[0];
+      if (!asset) return;
+
+      // Prefer file/content uri when available
+      let imageUri = asset.uri;
+
+      // If the picker still returned base64 (rare since includeBase64=false),
+      // write it to a temporary file to avoid keeping a large base64 string in memory
+      if (!imageUri && (asset as any).base64) {
+        const filename = `${Date.now()}.jpg`;
+        const tempPath = `${RNFS.TemporaryDirectoryPath}/${filename}`;
+        await RNFS.writeFile(tempPath, (asset as any).base64, 'base64');
+        imageUri = `file://${tempPath}`;
+      }
+
       if (imageUri) {
         imageProcessedRef.current = true;
         await validateToContinue(imageUri);

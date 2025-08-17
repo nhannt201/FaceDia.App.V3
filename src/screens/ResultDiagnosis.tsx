@@ -94,14 +94,15 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         setIsImageLoading(true);
         // Only attempt to crop if image exists
         if (image) {
-          const croppedImage = await cropImageToFace(image);
+          const cropResult = await cropImageToFace(image);
+          const croppedImageUri = cropResult?.uri ?? null;
           // Verify the cropped image exists before setting
-          if (croppedImage) {
+          if (croppedImageUri) {
             Image.getSize(
-              croppedImage,
+              croppedImageUri,
               (width, height) => {
                 setOriginalImageDimensions({ width, height });
-                setDisplayImage(croppedImage);
+                setDisplayImage(croppedImageUri);
                 setIsImageLoading(false);
               },
               error => {

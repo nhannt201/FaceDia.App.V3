@@ -41,6 +41,7 @@ import RNPhotoManipulator from 'react-native-photo-manipulator';
 import {
   cropImageToFace,
   CUSTOM_FACE_DETECION_OPTIONS,
+  resizeImageForMlKit,
 } from '../utils/imageCropping';
 
 // Test ID (dùng ID thực khi deploy)
@@ -95,7 +96,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const [retryAttempt, setRetryAttempt] = useState(0);
 
-  const [resultData, setResultData] = useState<any>(null);
+  const [resultData, setResultData] = useState<unknown>(null);
   const [interstitialAdLoaded, setInterstitialAdLoaded] = useState(false);
 
   // Dùng useRef để theo dõi xem người dùng đã nhận thưởng từ Rewarded Ad hay chưa
@@ -104,53 +105,45 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const [processedImageForUpload, setProcessedImageForUpload] = useState<
     string | null
   >(null);
+  const [processedCropRect, setProcessedCropRect] = useState<
+    { x: number; y: number; width: number; height: number } | null
+  >(null);
+  const [processedImageDimensions, setProcessedImageDimensions] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const [detectedFaces, setDetectedFaces] = useState<any[] | null>(null);
   const [uploadProgress, setUploadProgress] = useState(5); // Bắt đầu từ 5%
 
-  // Modify useEffect to use the new face-based cropping
+  // Prepare processedImageForUpload: prefer face crop, otherwise a resized image
   useEffect(() => {
-    const processImageForUpload = async () => {
-      const croppedImage = await cropImageToFace(image);
-      setProcessedImageForUpload(croppedImage);
-    };
-
-    processImageForUpload();
-  }, [image]);
-
-  // Add silent image processing when component mounts
-  useEffect(() => {
-    const processImageForUpload = async () => {
+    let mounted = true;
+    const process = async () => {
       try {
-        const getSize = () =>
-          new Promise(resolve => {
-            Image.getSize(image, (width, height) => {
-              resolve({ width, height });
-            });
-          });
+        // Try face crop first (this uses ML Kit too but on the original image)
+        const cropResult = await cropImageToFace(image);
+        if (!mounted) return;
+        if (cropResult && cropResult.uri && cropResult.uri !== image) {
+          setProcessedImageForUpload(cropResult.uri);
+          if (cropResult.cropRect) setProcessedCropRect(cropResult.cropRect);
+          return;
+        }
 
-        const dimensions: any = await getSize();
-        const size = Math.min(dimensions.width, dimensions.height);
-        const x = (dimensions.width - size) / 2;
-        const y = (dimensions.height - size) / 2;
-
-        const result = await RNPhotoManipulator.crop(
-          image,
-          {
-            x,
-            y,
-            width: size,
-            height: size,
-          },
-          { width: size, height: size },
-        );
-
-        setProcessedImageForUpload(result);
-      } catch (error) {
-        console.error('Error processing image:', error);
-        setProcessedImageForUpload(image); // Fallback to original if processing fails
+        // If crop didn't produce a smaller/safer image, resize for ML Kit and upload
+        const resized = await resizeImageForMlKit(image, 600);
+        if (!mounted) return;
+        setProcessedImageForUpload(resized.uri);
+        setProcessedCropRect(null);
+      } catch (err) {
+        console.error('Error preparing processed image:', err);
+        if (mounted) setProcessedImageForUpload(image);
       }
     };
 
-    processImageForUpload();
+    process();
+    return () => {
+      mounted = false;
+    };
   }, [image]);
 
   // Cấu hình Rewarded Ad
@@ -241,7 +234,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   }, [image, navigation, resultData]);
 
   // Hàm xử lý hiển thị quảng cáo
-  const showAds = (resultParam: any) => {
+  const showAds = (resultParam: unknown) => {
     try {
       rewardedInterstitialAd.show();
     } catch (error) {
@@ -259,28 +252,78 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   };
 
   React.useEffect(() => {
+    // Use processedImageForUpload for face detection to avoid allocating huge native buffers
+    let mounted = true;
     const detectFace = async () => {
-      const faces = await FaceDetection.detect(
-        image,
-        CUSTOM_FACE_DETECION_OPTIONS,
-      );
-      if (faces.length > 1) {
-        setMessageError(t('multipleFacesDetected'));
-      }
-      if (faces.length === 0) {
-        setMessageError(t('noFaceDetected'));
-      }
-      if (faces.length === 1) {
-        const widthFace = faces[0].frame.width;
-        const widthImage = (await Image.getSize(image)).width;
-        if (widthFace < widthImage * 0.6) {
-          setMessageError(t('faceTooSmall'));
+  try {
+        const targetImage = processedImageForUpload || image;
+
+        const faces = await FaceDetection.detect(
+          targetImage,
+          CUSTOM_FACE_DETECION_OPTIONS,
+        );
+
+        // store detected faces for later (used to crop original high-quality image)
+        if (mounted) setDetectedFaces(faces);
+
+        if (!mounted) return;
+
+        if (faces.length > 1) {
+          setMessageError(t('multipleFacesDetected'));
+        } else if (faces.length === 0) {
+          setMessageError(t('noFaceDetected'));
+        } else if (faces.length === 1) {
+          const widthFace = faces[0].frame.width;
+          // Prefer to use Image.getSize on the smaller processed image when possible
+          const sizePromise = new Promise<{ width: number; height: number }>(
+            resolve => {
+              try {
+                Image.getSize(
+                  targetImage,
+                  (w, h) => resolve({ width: w, height: h }),
+                  () => resolve({ width: 0, height: 0 }),
+                );
+              } catch (e) {
+                resolve({ width: 0, height: 0 });
+              }
+            },
+          );
+          const { width: widthImage, height: heightImage } =
+            await sizePromise;
+          if (mounted) setProcessedImageDimensions({ width: widthImage, height: heightImage });
+          if (widthImage > 0 && widthFace < widthImage * 0.6) {
+            setMessageError(t('faceTooSmall'));
+          }
         }
+  } catch (err) {
+        // Detailed logging/metrics for detection failure to aid diagnosis
+        try {
+          console.error('Face detection FAILED', {
+            image,
+            processedImageForUpload,
+            error: err,
+            timestamp: new Date().toISOString(),
+          });
+        } catch (loggingErr) {
+          console.error('Failed logging detection error:', loggingErr);
+        }
+
+        // If detect fails due to OOM or other native errors, provide a user-friendly message
+        setMessageError(t('detectionFailed') || 'Detection failed');
+  } finally {
+        if (mounted) setIsDone(true);
       }
-      setIsDone(true);
     };
-    detectFace();
-  }, [image, t]);
+
+    // Only run detection after we have prepared a processed image to reduce memory usage
+    if (processedImageForUpload !== null) {
+      detectFace();
+    }
+
+    return () => {
+      mounted = false;
+    };
+  }, [processedImageForUpload, image, t]);
 
   const handleTryAgain = () => {
     navigation.goBack(); // Quay lại màn chụp ảnh
@@ -340,11 +383,11 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
         setUploadProgress(5); // Reset về 5%
       };
 
-      // Save image to permanent storage first
-      const permanentUri = await imageStorage.saveImage(image);
+  // Save image to permanent storage first (keep original full quality)
+  const permanentUri = await imageStorage.saveImage(image);
 
-      // Use processed (square) image for analysis
-      const imageForAnalysis = processedImageForUpload || image;
+  // Use processed (cropped/resized) image for ML analysis to avoid OOM
+  const imageForAnalysis = processedImageForUpload || image;
 
       let result: any;
       const maxRetry = 5;
@@ -352,10 +395,91 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
       while (attempt <= maxRetry) {
         try {
+          // Attempt to crop the original high-quality image using the face
+          // bounding box detected on the processed image. This preserves upload
+          // quality while only sending the face region.
+          let uploadUri = permanentUri;
+          try {
+              if (detectedFaces && detectedFaces.length === 1 && processedImageDimensions) {
+                const face = detectedFaces[0];
+                const frame = face.frame; // coordinates relative to processed image
+
+                // If we have a cropRect (processed image is a crop of original), map processed cropRect + frame back to original
+                if (processedCropRect) {
+                  // processed image = cropRect of original, so originalCoord = cropRect.offset + frame
+                  const cropRect = {
+                    x: processedCropRect.x + Math.round(frame.left),
+                    y: processedCropRect.y + Math.round(frame.top),
+                    width: Math.round(frame.width),
+                    height: Math.round(frame.height),
+                  };
+
+                  // Ensure within original bounds by getting original size
+                  const origSize = await new Promise<{ width: number; height: number }>(resolve => {
+                    Image.getSize(image, (w, h) => resolve({ width: w, height: h }), () => resolve({ width: 0, height: 0 }));
+                  });
+                  const origW = origSize.width || cropRect.x + cropRect.width;
+                  const origH = origSize.height || cropRect.y + cropRect.height;
+
+                  cropRect.x = Math.max(0, Math.min(cropRect.x, origW - 1));
+                  cropRect.y = Math.max(0, Math.min(cropRect.y, origH - 1));
+                  cropRect.width = Math.min(cropRect.width, origW - cropRect.x);
+                  cropRect.height = Math.min(cropRect.height, origH - cropRect.y);
+
+                  const croppedFromOriginal = await RNPhotoManipulator.crop(permanentUri, cropRect, {
+                    width: cropRect.width,
+                    height: cropRect.height,
+                  });
+                  if (croppedFromOriginal) uploadUri = croppedFromOriginal;
+                } else {
+                  // processed image is a resized version of original; map via scale
+                  const procW = processedImageDimensions.width;
+                  const procH = processedImageDimensions.height;
+
+                  // Get original image dimensions
+                  const origSize = await new Promise<{ width: number; height: number }>(resolve => {
+                    Image.getSize(image, (w, h) => resolve({ width: w, height: h }), () => resolve({ width: 0, height: 0 }));
+                  });
+
+                  const origW = origSize.width || procW;
+                  const origH = origSize.height || procH;
+
+                  // Compute scale factors
+                  const scaleX = origW / procW;
+                  const scaleY = origH / procH;
+
+                  const cropRect = {
+                    x: Math.max(0, Math.round(frame.left * scaleX)),
+                    y: Math.max(0, Math.round(frame.top * scaleY)),
+                    width: Math.min(Math.round(frame.width * scaleX), origW),
+                    height: Math.min(Math.round(frame.height * scaleY), origH),
+                  };
+
+                  const croppedFromOriginal = await RNPhotoManipulator.crop(permanentUri, cropRect, {
+                    width: cropRect.width,
+                    height: cropRect.height,
+                  });
+
+                  if (croppedFromOriginal) {
+                    uploadUri = croppedFromOriginal;
+                  }
+                }
+              }
+          } catch (cropErr) {
+             if (__DEV__) {
+            console.warn('Failed to crop original image for upload, using full image', cropErr);
+             }
+            uploadUri = permanentUri;
+          }
+
+          // Log which URI will be uploaded (helps detect fallback to full image)
+           if (__DEV__) {
+             console.log('Using cropped image URI for upload:', uploadUri);
+           }
           result = await dispatch(
             performDiagnosis({
               imageFile: {
-                uri: imageForAnalysis,
+                uri: uploadUri,
                 type: 'image/jpeg',
                 name: 'image.jpg',
               },
@@ -377,7 +501,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
             // Reset progress về 5% khi retry
             setUploadProgress(5);
             // Chờ 5 giây trước khi thử lại
-            await new Promise(resolve => setTimeout(resolve, 5000));
+            await new Promise<void>(resolve => setTimeout(resolve, 5000));
           } else {
             clearInterval(progressInterval);
             Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
