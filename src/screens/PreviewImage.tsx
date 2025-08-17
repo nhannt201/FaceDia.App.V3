@@ -576,7 +576,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     };
   }, []);
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'top', 'bottom']}>
       <View>
         <Header
           onBack={() => navigation.goBack()}

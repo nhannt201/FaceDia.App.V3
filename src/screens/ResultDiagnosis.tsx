@@ -450,7 +450,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'top', 'bottom']}>
       <Header
         onBack={backToMain}
         title={t('resultDiagnosis')}
