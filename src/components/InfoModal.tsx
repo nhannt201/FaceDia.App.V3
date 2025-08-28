@@ -17,6 +17,7 @@ import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
 import { AcneItemConfig } from '../types/api.types';
 import { responsive } from '../utils/responsive';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 interface InfoModalProps {
   visible: boolean;
@@ -134,42 +135,44 @@ const InfoModal = (
           activeOpacity={1}
           onPress={e => e.stopPropagation()}
         >
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>
-              {data?.data?.name?.[t('language')]}
-            </Text>
-            <TouchableOpacity onPress={onClose}>
-              <Image source={AppImages.ic_close} style={styles.closeIcon} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            style={[styles.scrollView, { flex: 1 }]}
-            contentContainerStyle={{ flexGrow: 1 }}
-            showsVerticalScrollIndicator={false}
-          >
-            <View onStartShouldSetResponder={() => true}>
-              <TouchableOpacity onPress={() => setZoomVisible(true)}>
-                <Image
-                  source={{ uri: data?.imageLink }}
-                  style={styles.image}
-                  resizeMode="cover"
-                />
+          {/* SafeAreaView bọc toàn bộ nội dung modal */}
+          <SafeAreaView style={{ flex: 1, backgroundColor: AppColors.white }}>
+            <View style={styles.header}>
+              <Text style={styles.headerTitle}>
+                {data?.data?.name?.[t('language')]}
+              </Text>
+              <TouchableOpacity onPress={onClose}>
+                <Image source={AppImages.ic_close} style={styles.closeIcon} />
               </TouchableOpacity>
-              <View style={styles.guideContainer}>
-                <Text style={styles.sectionTitle}>{t('reason')}</Text>
-                {data?.data.reason[t('language')]?.map((item: string) =>
-                  parseBBCode(item),
-                )}
-                <View style={styles.separator} />
-                <Text style={styles.sectionTitle}>{t('resolve')}</Text>
-                {data?.data.resolve[t('language')]?.map((item: string) =>
-                  parseBBCode(item),
-                )}
-                <View style={styles.bottomPadding} />
-              </View>
             </View>
-          </ScrollView>
+            <ScrollView
+              style={[styles.scrollView, { flex: 1 }]}
+              contentContainerStyle={{ flexGrow: 1 }}
+              showsVerticalScrollIndicator={false}
+            >
+              <View onStartShouldSetResponder={() => true}>
+                <TouchableOpacity onPress={() => setZoomVisible(true)}>
+                  <Image
+                    source={{ uri: data?.imageLink }}
+                    style={styles.image}
+                    resizeMode="cover"
+                  />
+                </TouchableOpacity>
+                <View style={styles.guideContainer}>
+                  <Text style={styles.sectionTitle}>{t('reason')}</Text>
+                  {data?.data.reason[t('language')]?.map((item: string) =>
+                    parseBBCode(item),
+                  )}
+                  <View style={styles.separator} />
+                  <Text style={styles.sectionTitle}>{t('resolve')}</Text>
+                  {data?.data.resolve[t('language')]?.map((item: string) =>
+                    parseBBCode(item),
+                  )}
+                  <View style={styles.bottomPadding} />
+                </View>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
         </TouchableOpacity>
       </TouchableOpacity>
       {/* New Image zoom viewer */}

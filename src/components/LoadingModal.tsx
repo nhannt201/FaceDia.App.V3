@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import Button from './Button';
 import LottieView from 'lottie-react-native';
 import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
@@ -37,24 +38,27 @@ const LoadingModal = ({
               ? `${t('retrying')} ${retryAttempt}/${maxRetry}`
               : `${t('diagnosing')}...`}
           </Text>
-          
+
           {/* Chỉ hiển thị thanh tiến trình */}
           <View style={styles.progressBar}>
-            <View 
+            <View
               style={[
                 styles.progressFill,
                 { width: `${Math.min(uploadProgress, 100)}%` }
-              ]} 
+              ]}
             />
           </View>
-          
+
           <Text style={styles.description}>
             {retryAttempt > 0 ? t('waitMoment') : t('systemIsDiagnosing')}
           </Text>
           {onCancel && (
-            <TouchableOpacity onPress={onCancel}>
-              <Text style={styles.cancelText}>{t('cancel')}</Text>
-            </TouchableOpacity>
+            <Button
+              variant="secondary"
+              title={t('cancel')}
+              onPress={onCancel}
+              style={styles.button}
+            />
           )}
         </View>
       </View>
@@ -104,9 +108,8 @@ const styles = StyleSheet.create({
     width: responsive.widthPixel(120),
     height: responsive.widthPixel(120),
   },
-  cancelText: {
-    ...Typography.bodyLargeSemiBold,
-    color: AppColors.primary,
+  button: {
+    width: '100%',
     marginTop: responsive.heightPixel(32),
   },
 });
