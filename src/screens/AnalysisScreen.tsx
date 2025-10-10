@@ -87,7 +87,7 @@ const getDeviceLocale = () => {
   const deviceLanguage =
     Platform.OS === 'ios'
       ? NativeModules.SettingsManager.settings.AppleLocale ||
-        NativeModules.SettingsManager.settings.AppleLanguages[0]
+      NativeModules.SettingsManager.settings.AppleLanguages[0]
       : NativeModules.I18nManager.localeIdentifier;
 
   return deviceLanguage;
@@ -557,7 +557,7 @@ const AnalysisScreen: React.FC = () => {
             <HistoryHeader
               isSelectionMode={false}
               selectedCount={0}
-              onCancel={() => {}}
+              onCancel={() => { }}
               onDateRangeSelect={handleDateRangeSelect}
               dateRange={dateRange}
             />

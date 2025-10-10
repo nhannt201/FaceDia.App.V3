@@ -33,7 +33,7 @@ class ImageAnalysisAPI {
           onUploadProgress: progressEvent => {
             const percentCompleted = Math.round(
               (progressEvent.loaded * 100) /
-                (progressEvent.total || progressEvent.loaded),
+              (progressEvent.total || progressEvent.loaded),
             );
             logger.debug('Upload progress:', percentCompleted);
           },

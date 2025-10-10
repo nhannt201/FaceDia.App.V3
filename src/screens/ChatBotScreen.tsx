@@ -80,8 +80,8 @@ const ChatBotScreen: React.FC = () => {
   const inputPaddingBottom = isKeyboardVisible
     ? Math.max(insets.bottom - 8, 5) // Minimal padding khi keyboard hiển thị
     : Platform.OS === 'android'
-    ? Math.max(insets.bottom - 8, 10) // Thêm 15px phòng tab nav khi keyboard ẩn
-    : Math.max(insets.bottom, 10) + 18; // Thêm 18px phòng tab nav cho iOS khi keyboard ẩn
+      ? Math.max(insets.bottom - 8, 10) // Thêm 15px phòng tab nav khi keyboard ẩn
+      : Math.max(insets.bottom, 10) + 18; // Thêm 18px phòng tab nav cho iOS khi keyboard ẩn
 
   const [isSupportChat, setIsSupportChat] = useState<boolean>(false);
   const language = t('language');
