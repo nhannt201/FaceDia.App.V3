@@ -1,5 +1,6 @@
 import baseRequest from './baseRequest';
 import { ImageAnalysisResponse, ImageFile } from '../types/api.types';
+import logger from '../utils/logger';
 
 class ImageAnalysisAPI {
   public async wakeUp(signal?: AbortSignal): Promise<boolean> {
@@ -34,7 +35,7 @@ class ImageAnalysisAPI {
               (progressEvent.loaded * 100) /
                 (progressEvent.total || progressEvent.loaded),
             );
-            console.log('Upload progress:', percentCompleted);
+            logger.debug('Upload progress:', percentCompleted);
           },
         },
       );

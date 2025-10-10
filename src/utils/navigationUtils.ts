@@ -1,12 +1,17 @@
-import { InteractionManager } from 'react-native';
-
+/**
+ * Safely navigate after current interactions complete
+ * Uses setTimeout instead of deprecated InteractionManager
+ *
+ * React Native recommends using setTimeout or requestIdleCallback
+ * instead of InteractionManager for long-running tasks
+ */
 export const safeNavigate = (
   navigation: any,
   routeName: string,
   params?: any,
 ) => {
-  // Đảm bảo tất cả animations và interactions đã hoàn thành
-  InteractionManager.runAfterInteractions(() => {
+  // Use setTimeout to ensure navigation happens after current render cycle
+  setTimeout(() => {
     navigation.navigate(routeName, params);
-  });
+  }, 0);
 };

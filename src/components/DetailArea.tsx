@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import logger from '../utils/logger';
 import {
   ScrollView,
   StyleSheet,
@@ -78,7 +79,7 @@ const DetailArea: React.FC<DetailAreaProps> = ({
         setIsInfoModalVisible(true);
       }
     } catch (error) {
-      console.error('Error:', error);
+      logger.error('Error:', error);
     }
   };
 

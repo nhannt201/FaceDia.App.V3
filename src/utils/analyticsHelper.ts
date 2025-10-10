@@ -1,5 +1,6 @@
 import { getApp } from '@react-native-firebase/app';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
+import logger from './logger';
 
 type FirebaseEvent = 'screen_view' | 'custom_event' | string;
 
@@ -16,8 +17,8 @@ export const trackScreenView = async (screenName: string) => {
       screen_name: screenName,
       screen_class: screenName,
     });
-    console.log(`Tracked screen: ${screenName}`);
+    logger.debug(`Tracked screen: ${screenName}`);
   } catch (error) {
-    console.error('Error tracking screen:', error);
+    logger.error('Error tracking screen:', error);
   }
 };

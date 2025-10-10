@@ -51,6 +51,7 @@ import Share from 'react-native-share';
 
 import { MIN_AVG_PERCENT } from '../constants/displayConfig';
 import useScreenTracking from '../hooks/useScreenTracking';
+import logger from '../utils/logger';
 import { cropImageToFace } from '../utils/imageCropping';
 import { transformCoordinates } from '../utils/coordinateTransform';
 import DetailArea from '../components/DetailArea';
@@ -106,7 +107,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                 setIsImageLoading(false);
               },
               error => {
-                console.error('Error loading image:', error);
+                logger.error('Error loading image:', error);
                 setDisplayImage(image); // Fallback to original image
                 setIsImageLoading(false);
               },
@@ -119,7 +120,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
           setIsImageLoading(false);
         }
       } catch (error) {
-        console.error('Error processing image:', error);
+        logger.error('Error processing image:', error);
         setDisplayImage(image); // Fallback to original image
         setIsImageLoading(false);
       }
@@ -154,9 +155,6 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   const [modalVisible, setModalVisible] = React.useState(false);
 
   const [details, setDetails] = React.useState<any[]>([]);
-
-  const viewWidth = responsive.widthPixel(375); // Assuming this is the width of the image
-  const viewHeight = responsive.widthPixel(375); // Assuming this is the height of the image
 
   const [detailModalVisible, setDetailModalVisible] = React.useState(false);
   const [selectedAcneData, setSelectedAcneData] = React.useState<any | null>(
@@ -292,7 +290,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
         type: 'image/jpeg',
       });
     } catch (err) {
-      console.log(err);
+      logger.error(err);
     }
   };
 
@@ -357,7 +355,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
       );
       setModalVisible(true);
     } catch (error) {
-      console.error('Error:', error);
+      logger.error('Error:', error);
     }
   };
 
@@ -450,7 +448,10 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'top', 'bottom']}>
+    <SafeAreaView
+      style={styles.container}
+      edges={['left', 'right', 'top', 'bottom']}
+    >
       <Header
         onBack={backToMain}
         title={t('resultDiagnosis')}
@@ -489,7 +490,7 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
                     resizeMode="cover"
                     style={[styles.image, zoomed ? zoomStyle : null]}
                     onError={error => {
-                      console.error('Image loading error:', error);
+                      logger.error('Image loading error:', error);
                       setIsImageLoading(false);
                     }}
                   />

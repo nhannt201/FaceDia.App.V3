@@ -37,6 +37,7 @@ import {
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
 import useScreenTracking from '../hooks/useScreenTracking';
+import logger from '../utils/logger';
 
 interface ChatMessage {
   id: string;
@@ -138,7 +139,7 @@ const ChatBotScreen: React.FC = () => {
     const adLoadedListener = rewardedAd.addAdEventListener(
       RewardedAdEventType.LOADED,
       () => {
-        console.log('RewardedAd loaded');
+        logger.debug('RewardedAd loaded');
       },
     );
 
@@ -185,7 +186,7 @@ const ChatBotScreen: React.FC = () => {
     const unsubscribeInterstitialLoaded = interstitialAd.addAdEventListener(
       AdEventType.LOADED,
       () => {
-        console.log('Interstitial Ad loaded');
+        logger.debug('Interstitial Ad loaded');
       },
     );
 
@@ -212,7 +213,7 @@ const ChatBotScreen: React.FC = () => {
     try {
       rewardedAd.show();
     } catch (error) {
-      console.log('Lỗi khi hiển thị Rewarded Ad:', error);
+      logger.error('Lỗi khi hiển thị Rewarded Ad:', error);
       // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
       try {
         interstitialAd.show();

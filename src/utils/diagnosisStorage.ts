@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DiagnosisRecord, DiagnosisStorage } from '../types';
 import { imageStorage } from './imageStorage';
+import logger from './logger';
 
 // Constants
 const STORAGE_KEY = 'diagnosisResults';
@@ -21,7 +22,7 @@ export const diagnosisStorage = {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
       return true;
     } catch (error) {
-      console.error('Error saving diagnosis:', error);
+      logger.error('Error saving diagnosis:', error);
       throw error;
     }
   },
@@ -44,7 +45,7 @@ export const diagnosisStorage = {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
       return true;
     } catch (error) {
-      console.error('Error deleting diagnosis:', error);
+      logger.error('Error deleting diagnosis:', error);
       throw error;
     }
   },
@@ -67,14 +68,14 @@ export const diagnosisStorage = {
             record.imageUri,
           );
         } catch (error) {
-          console.error('Image not found for record:', refId);
+          logger.error('Image not found for record:', refId);
           return null;
         }
       }
 
       return record || null;
     } catch (error) {
-      console.error('Error getting diagnosis:', error);
+      logger.error('Error getting diagnosis:', error);
       throw error;
     }
   },
@@ -96,14 +97,14 @@ export const diagnosisStorage = {
             storage[key].imageUri,
           );
         } catch (error) {
-          console.error('Image not found for record:', key);
+          logger.error('Image not found for record:', key);
           delete storage[key]; // Remove records with missing images
         }
       }
 
       return storage;
     } catch (error) {
-      console.error('Error getting all diagnoses:', error);
+      logger.error('Error getting all diagnoses:', error);
       throw error;
     }
   },
@@ -116,7 +117,7 @@ export const diagnosisStorage = {
       await AsyncStorage.removeItem(STORAGE_KEY);
       return true;
     } catch (error) {
-      console.error('Error clearing diagnoses:', error);
+      logger.error('Error clearing diagnoses:', error);
       throw error;
     }
   },
@@ -146,7 +147,7 @@ export const diagnosisStorage = {
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(storage));
       return { success: true, deletedCount };
     } catch (error) {
-      console.error('Error deleting multiple diagnoses:', error);
+      logger.error('Error deleting multiple diagnoses:', error);
       throw error;
     }
   },

@@ -34,6 +34,7 @@ import {
   RewardedInterstitialAd,
   TestIds,
 } from 'react-native-google-mobile-ads';
+import logger from '../utils/logger';
 import AppConfig from '../constants/appConfig';
 import { imageStorage } from '../utils/imageStorage';
 import useScreenTracking from '../hooks/useScreenTracking';
@@ -105,9 +106,12 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const [processedImageForUpload, setProcessedImageForUpload] = useState<
     string | null
   >(null);
-  const [processedCropRect, setProcessedCropRect] = useState<
-    { x: number; y: number; width: number; height: number } | null
-  >(null);
+  const [processedCropRect, setProcessedCropRect] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const [processedImageDimensions, setProcessedImageDimensions] = useState<{
     width: number;
     height: number;
@@ -135,7 +139,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
         setProcessedImageForUpload(resized.uri);
         setProcessedCropRect(null);
       } catch (err) {
-        console.error('Error preparing processed image:', err);
+        logger.error('Error preparing processed image:', err);
         if (mounted) setProcessedImageForUpload(image);
       }
     };
@@ -151,7 +155,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const unsubscribeRewardedLoaded = rewardedInterstitialAd.addAdEventListener(
       RewardedAdEventType.LOADED,
       () => {
-        console.log('Rewarded Ad loaded');
+        logger.debug('Rewarded Ad loaded');
         rewardEarnedRef.current = false; // Reset lại flag khi tải ad mới
       },
     );
@@ -159,7 +163,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const unsubscribeRewardedEarned = rewardedInterstitialAd.addAdEventListener(
       RewardedAdEventType.EARNED_REWARD,
       () => {
-        console.log('User earned reward');
+        logger.debug('User earned reward');
         rewardEarnedRef.current = true;
         // Nếu người dùng nhận thưởng, chuyển ngay sang kết quả
         navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
@@ -173,7 +177,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const unsubscribeRewardedClosed = rewardedInterstitialAd.addAdEventListener(
       AdEventType.CLOSED,
       () => {
-        console.log('Rewarded Ad closed');
+        logger.debug('Rewarded Ad closed');
         // Nếu chưa nhận thưởng (người dùng đóng sớm)
         if (!rewardEarnedRef.current) {
           try {
@@ -205,7 +209,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     const unsubscribeInterstitialLoaded = interstitialAd.addAdEventListener(
       AdEventType.LOADED,
       () => {
-        console.log('Interstitial Ad loaded');
+        logger.debug('Interstitial Ad loaded');
         setInterstitialAdLoaded(true);
       },
     );
@@ -238,7 +242,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     try {
       rewardedInterstitialAd.show();
     } catch (error) {
-      console.log('Lỗi khi hiển thị Rewarded Xen kẽ Ad:', error);
+      logger.error('Lỗi khi hiển thị Rewarded Xen kẽ Ad:', error);
       // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
       try {
         interstitialAd.show();
@@ -255,7 +259,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     // Use processedImageForUpload for face detection to avoid allocating huge native buffers
     let mounted = true;
     const detectFace = async () => {
-  try {
+      try {
         const targetImage = processedImageForUpload || image;
 
         const faces = await FaceDetection.detect(
@@ -288,29 +292,32 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
               }
             },
           );
-          const { width: widthImage, height: heightImage } =
-            await sizePromise;
-          if (mounted) setProcessedImageDimensions({ width: widthImage, height: heightImage });
+          const { width: widthImage, height: heightImage } = await sizePromise;
+          if (mounted)
+            setProcessedImageDimensions({
+              width: widthImage,
+              height: heightImage,
+            });
           if (widthImage > 0 && widthFace < widthImage * 0.6) {
             setMessageError(t('faceTooSmall'));
           }
         }
-  } catch (err) {
+      } catch (err) {
         // Detailed logging/metrics for detection failure to aid diagnosis
         try {
-          console.error('Face detection FAILED', {
+          logger.error('Face detection FAILED', {
             image,
             processedImageForUpload,
             error: err,
             timestamp: new Date().toISOString(),
           });
         } catch (loggingErr) {
-          console.error('Failed logging detection error:', loggingErr);
+          logger.error('Failed logging detection error:', loggingErr);
         }
 
         // If detect fails due to OOM or other native errors, provide a user-friendly message
         setMessageError(t('detectionFailed') || 'Detection failed');
-  } finally {
+      } finally {
         if (mounted) setIsDone(true);
       }
     };
@@ -383,11 +390,11 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
         setUploadProgress(5); // Reset về 5%
       };
 
-  // Save image to permanent storage first (keep original full quality)
-  const permanentUri = await imageStorage.saveImage(image);
+      // Save image to permanent storage first (keep original full quality)
+      const permanentUri = await imageStorage.saveImage(image);
 
-  // Use processed (cropped/resized) image for ML analysis to avoid OOM
-  const imageForAnalysis = processedImageForUpload || image;
+      // Use processed (cropped/resized) image for ML analysis to avoid OOM
+      const imageForAnalysis = processedImageForUpload || image;
 
       let result: any;
       const maxRetry = 5;
@@ -400,82 +407,111 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           // quality while only sending the face region.
           let uploadUri = permanentUri;
           try {
-              if (detectedFaces && detectedFaces.length === 1 && processedImageDimensions) {
-                const face = detectedFaces[0];
-                const frame = face.frame; // coordinates relative to processed image
+            if (
+              detectedFaces &&
+              detectedFaces.length === 1 &&
+              processedImageDimensions
+            ) {
+              const face = detectedFaces[0];
+              const frame = face.frame; // coordinates relative to processed image
 
-                // If we have a cropRect (processed image is a crop of original), map processed cropRect + frame back to original
-                if (processedCropRect) {
-                  // processed image = cropRect of original, so originalCoord = cropRect.offset + frame
-                  const cropRect = {
-                    x: processedCropRect.x + Math.round(frame.left),
-                    y: processedCropRect.y + Math.round(frame.top),
-                    width: Math.round(frame.width),
-                    height: Math.round(frame.height),
-                  };
+              // If we have a cropRect (processed image is a crop of original), map processed cropRect + frame back to original
+              if (processedCropRect) {
+                // processed image = cropRect of original, so originalCoord = cropRect.offset + frame
+                const cropRect = {
+                  x: processedCropRect.x + Math.round(frame.left),
+                  y: processedCropRect.y + Math.round(frame.top),
+                  width: Math.round(frame.width),
+                  height: Math.round(frame.height),
+                };
 
-                  // Ensure within original bounds by getting original size
-                  const origSize = await new Promise<{ width: number; height: number }>(resolve => {
-                    Image.getSize(image, (w, h) => resolve({ width: w, height: h }), () => resolve({ width: 0, height: 0 }));
-                  });
-                  const origW = origSize.width || cropRect.x + cropRect.width;
-                  const origH = origSize.height || cropRect.y + cropRect.height;
+                // Ensure within original bounds by getting original size
+                const origSize = await new Promise<{
+                  width: number;
+                  height: number;
+                }>(resolve => {
+                  Image.getSize(
+                    image,
+                    (w, h) => resolve({ width: w, height: h }),
+                    () => resolve({ width: 0, height: 0 }),
+                  );
+                });
+                const origW = origSize.width || cropRect.x + cropRect.width;
+                const origH = origSize.height || cropRect.y + cropRect.height;
 
-                  cropRect.x = Math.max(0, Math.min(cropRect.x, origW - 1));
-                  cropRect.y = Math.max(0, Math.min(cropRect.y, origH - 1));
-                  cropRect.width = Math.min(cropRect.width, origW - cropRect.x);
-                  cropRect.height = Math.min(cropRect.height, origH - cropRect.y);
+                cropRect.x = Math.max(0, Math.min(cropRect.x, origW - 1));
+                cropRect.y = Math.max(0, Math.min(cropRect.y, origH - 1));
+                cropRect.width = Math.min(cropRect.width, origW - cropRect.x);
+                cropRect.height = Math.min(cropRect.height, origH - cropRect.y);
 
-                  const croppedFromOriginal = await RNPhotoManipulator.crop(permanentUri, cropRect, {
+                const croppedFromOriginal = await RNPhotoManipulator.crop(
+                  permanentUri,
+                  cropRect,
+                  {
                     width: cropRect.width,
                     height: cropRect.height,
-                  });
-                  if (croppedFromOriginal) uploadUri = croppedFromOriginal;
-                } else {
-                  // processed image is a resized version of original; map via scale
-                  const procW = processedImageDimensions.width;
-                  const procH = processedImageDimensions.height;
+                  },
+                );
+                if (croppedFromOriginal) uploadUri = croppedFromOriginal;
+              } else {
+                // processed image is a resized version of original; map via scale
+                const procW = processedImageDimensions.width;
+                const procH = processedImageDimensions.height;
 
-                  // Get original image dimensions
-                  const origSize = await new Promise<{ width: number; height: number }>(resolve => {
-                    Image.getSize(image, (w, h) => resolve({ width: w, height: h }), () => resolve({ width: 0, height: 0 }));
-                  });
+                // Get original image dimensions
+                const origSize = await new Promise<{
+                  width: number;
+                  height: number;
+                }>(resolve => {
+                  Image.getSize(
+                    image,
+                    (w, h) => resolve({ width: w, height: h }),
+                    () => resolve({ width: 0, height: 0 }),
+                  );
+                });
 
-                  const origW = origSize.width || procW;
-                  const origH = origSize.height || procH;
+                const origW = origSize.width || procW;
+                const origH = origSize.height || procH;
 
-                  // Compute scale factors
-                  const scaleX = origW / procW;
-                  const scaleY = origH / procH;
+                // Compute scale factors
+                const scaleX = origW / procW;
+                const scaleY = origH / procH;
 
-                  const cropRect = {
-                    x: Math.max(0, Math.round(frame.left * scaleX)),
-                    y: Math.max(0, Math.round(frame.top * scaleY)),
-                    width: Math.min(Math.round(frame.width * scaleX), origW),
-                    height: Math.min(Math.round(frame.height * scaleY), origH),
-                  };
+                const cropRect = {
+                  x: Math.max(0, Math.round(frame.left * scaleX)),
+                  y: Math.max(0, Math.round(frame.top * scaleY)),
+                  width: Math.min(Math.round(frame.width * scaleX), origW),
+                  height: Math.min(Math.round(frame.height * scaleY), origH),
+                };
 
-                  const croppedFromOriginal = await RNPhotoManipulator.crop(permanentUri, cropRect, {
+                const croppedFromOriginal = await RNPhotoManipulator.crop(
+                  permanentUri,
+                  cropRect,
+                  {
                     width: cropRect.width,
                     height: cropRect.height,
-                  });
+                  },
+                );
 
-                  if (croppedFromOriginal) {
-                    uploadUri = croppedFromOriginal;
-                  }
+                if (croppedFromOriginal) {
+                  uploadUri = croppedFromOriginal;
                 }
               }
+            }
           } catch (cropErr) {
-             if (__DEV__) {
-            console.warn('Failed to crop original image for upload, using full image', cropErr);
-             }
+            if (__DEV__) {
+              logger.warn(
+                'Failed to crop original image for upload, using full image',
+                cropErr,
+              );
+            }
             uploadUri = permanentUri;
           }
 
           // Log which URI will be uploaded (helps detect fallback to full image)
-           if (__DEV__) {
-             console.log('Using cropped image URI for upload:', uploadUri);
-           }
+          if (__DEV__) {
+            logger.debug('Using cropped image URI for upload:', uploadUri);
+          }
           result = await dispatch(
             performDiagnosis({
               imageFile: {
@@ -552,7 +588,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       }
     } catch (error) {
       clearInterval(progressInterval);
-      console.error('Error in diagnosis process:', error);
+      logger.error('Error in diagnosis process:', error);
       setMessageError(t('diagnosisFailed'));
       setIsLoading(false);
       setUploadProgress(5);
@@ -576,7 +612,10 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     };
   }, []);
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'top', 'bottom']}>
+    <SafeAreaView
+      style={styles.container}
+      edges={['left', 'right', 'top', 'bottom']}
+    >
       <View>
         <Header
           onBack={() => navigation.goBack()}

@@ -36,6 +36,7 @@ import DeviceInfo from 'react-native-device-info';
 import InAppReview from 'react-native-in-app-review';
 import AppConfig from '../constants/appConfig';
 import useScreenTracking from '../hooks/useScreenTracking';
+import logger from '../utils/logger';
 
 interface HomeScreenProps {
   navigation: StackNavigationProp<any>;
@@ -81,7 +82,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     })();
     // Không cần abort, chỉ tạo signal cho đúng chuẩn
   }, []);
-
 
   useEffect(() => {
     const backAction = () => {
@@ -131,14 +131,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       setTimeout(() => {
         InAppReview.RequestInAppReview()
           .then(hasFlowFinishedSuccessfully => {
-            console.log('InAppReview in android', hasFlowFinishedSuccessfully);
+            logger.debug('InAppReview in android', hasFlowFinishedSuccessfully);
             if (hasFlowFinishedSuccessfully) {
               Linking.openURL(AppConfig.playStoreUrl);
             }
             setLoadingRate(false);
           })
           .catch(error => {
-            console.log(error);
+            logger.error(error);
             setLoadingRate(false);
           });
       }, 1000);
@@ -167,7 +167,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       setIsFeedbackModalVisible(false);
       ToastAndroid.show(t('feedbackSent'), ToastAndroid.SHORT);
     } catch (error) {
-      console.error('Error submitting feedback:', error);
+      logger.error('Error submitting feedback:', error);
       ToastAndroid.show(t('feedbackError'), ToastAndroid.SHORT);
     } finally {
       setLoadingFeedback(false);
@@ -200,7 +200,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             const newVersion = getValue(remoteConfig, 'version').asString();
             setIsNewVersion(newVersion !== currentVersion);
           } catch (error) {
-            console.error('Error fetching remote config:', error);
+            logger.error('Error fetching remote config:', error);
           }
           handleRateApp();
         }}

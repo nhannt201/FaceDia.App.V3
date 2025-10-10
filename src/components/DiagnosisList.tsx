@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import logger from '../utils/logger';
 import {
   View,
   StyleSheet,
@@ -72,7 +73,7 @@ export const DiagnosisList: React.FC<Props> = ({
         );
       setDiagnosisHistory(historyArray);
     } catch (error) {
-      console.error('Error loading diagnosis history:', error);
+      logger.error('Error loading diagnosis history:', error);
     }
   }, [dateRange]);
 

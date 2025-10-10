@@ -18,6 +18,7 @@ interface DiagnosisRecord {
 }
 
 import React, { useState } from 'react';
+import logger from '../utils/logger';
 import {
   View,
   Text,
@@ -125,7 +126,7 @@ const AnalysisScreen: React.FC = () => {
       setLocalDiagnosisData(records);
       filterDataByDateRange(records, dateRange.start, dateRange.end);
     } catch (error) {
-      console.error('Error loading diagnosis data:', error);
+      logger.error('Error loading diagnosis data:', error);
     } finally {
       setIsLoading(false);
     }
@@ -139,7 +140,7 @@ const AnalysisScreen: React.FC = () => {
       const parsedData = JSON.parse(acneData);
       setAcneDataConfig(parsedData);
     } catch (error) {
-      console.error('Error loading acne data:', error);
+      logger.error('Error loading acne data:', error);
     }
   };
 

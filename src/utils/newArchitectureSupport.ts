@@ -11,7 +11,9 @@ import { Platform, UIManager } from 'react-native';
 const isFabricEnabled = (): boolean => {
   if (Platform.OS === 'android') {
     try {
-      type GlobalWithTurbo = typeof globalThis & { __turboModuleProxy?: unknown };
+      type GlobalWithTurbo = typeof globalThis & {
+        __turboModuleProxy?: unknown;
+      };
       const g = globalThis as GlobalWithTurbo;
 
       // Check for TurboModules availability (most reliable Fabric indicator)

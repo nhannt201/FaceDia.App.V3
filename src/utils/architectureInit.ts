@@ -1,5 +1,6 @@
 import { Platform, UIManager } from 'react-native';
 import { isFabricEnabled } from './fabricUtils';
+import logger from './logger';
 
 /**
  * Initialize app with New Architecture compatibility settings
@@ -19,7 +20,7 @@ export const initializeNewArchitectureSupport = (): void => {
         ) => {
           // Silently ignore the call in New Architecture
           if (__DEV__) {
-            console.log(
+            logger.debug(
               `[New Architecture] Layout animation ${
                 enabled ? 'enable' : 'disable'
               } call ignored - not supported in Fabric`,
@@ -41,18 +42,18 @@ export const initializeNewArchitectureSupport = (): void => {
  */
 export const logArchitectureInfo = (): void => {
   if (__DEV__) {
-    console.log('=== React Native Architecture Info ===');
-    console.log(`Platform: ${Platform.OS}`);
-    console.log(
+    logger.debug('=== React Native Architecture Info ===');
+    logger.debug(`Platform: ${Platform.OS}`);
+    logger.debug(
       `Architecture: ${
         isFabricEnabled()
           ? 'New Architecture (Fabric)'
           : 'Legacy Architecture (Paper)'
       }`,
     );
-    console.log(
+    logger.debug(
       `Layout Animations: ${isFabricEnabled() ? 'Not Supported' : 'Supported'}`,
     );
-    console.log('=====================================');
+    logger.debug('=====================================');
   }
 };

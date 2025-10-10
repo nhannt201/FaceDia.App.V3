@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
+import logger from './logger';
 
 const IMAGE_DIR = 'diagnosis_images';
 const MAX_IMAGES = 100; // Giới hạn số lượng ảnh lưu trữ
@@ -41,11 +42,11 @@ export const imageStorage = {
         try {
           await RNFS.unlink(file.path);
         } catch (err) {
-          console.warn('Failed to delete old image:', file.path, err);
+          logger.warn('Failed to delete old image:', file.path, err);
         }
       }
     } catch (error) {
-      console.warn('Error cleaning up old images:', error);
+      logger.warn('Error cleaning up old images:', error);
     }
   },
 
@@ -61,9 +62,9 @@ export const imageStorage = {
         await RNFS.mkdir(dirPath);
       }
 
-  // Ensure there's room for 1 new image by removing only the minimal
-  // number of oldest files required.
-  await imageStorage.cleanupOldImages(1);
+      // Ensure there's room for 1 new image by removing only the minimal
+      // number of oldest files required.
+      await imageStorage.cleanupOldImages(1);
 
       // Generate unique filename
       const filename = `${Date.now()}.jpg`;
@@ -79,7 +80,7 @@ export const imageStorage = {
       // Return the permanent URI
       return `file://${destPath}`;
     } catch (error) {
-      console.error('Error saving image:', error);
+      logger.error('Error saving image:', error);
       throw error;
     }
   },
@@ -94,7 +95,7 @@ export const imageStorage = {
         await RNFS.unlink(path);
       }
     } catch (error) {
-      console.error('Error deleting image:', error);
+      logger.error('Error deleting image:', error);
       throw error;
     }
   },
@@ -119,7 +120,7 @@ export const imageStorage = {
       // If neither new nor old path exists, throw error
       throw new Error('Image not found');
     } catch (error) {
-      console.error('Error getting valid image uri:', error);
+      logger.error('Error getting valid image uri:', error);
       throw error;
     }
   },
@@ -132,7 +133,7 @@ export const imageStorage = {
       const dirPath = `${RNFS.DocumentDirectoryPath}/${IMAGE_DIR}`;
       await RNFS.unlink(dirPath);
     } catch (error) {
-      console.warn('Error cleaning up image storage:', error);
+      logger.warn('Error cleaning up image storage:', error);
     }
   },
 };

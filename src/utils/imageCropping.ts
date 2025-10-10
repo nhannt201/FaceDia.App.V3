@@ -3,6 +3,7 @@ import FaceDetection, {
 } from '@react-native-ml-kit/face-detection';
 import { Image } from 'react-native';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
+import logger from './logger';
 // Helper: resize image for ML Kit to avoid OOM. Returns original uri if no resize needed.
 export const resizeImageForMlKit = async (
   sourceImage: string,
@@ -32,7 +33,7 @@ export const resizeImageForMlKit = async (
     return { uri: resized, scale };
   } catch (error) {
     // If resize fails, return original and scale=1
-    console.warn('resizeImageForMlKit failed, using original image', {
+    logger.warn('resizeImageForMlKit failed, using original image', {
       sourceImage,
       maxDimension,
       error,
@@ -48,10 +49,10 @@ export const CUSTOM_FACE_DETECION_OPTIONS: FaceDetectionOptions = {
 
 export const cropImageToFace = async (
   sourceImage: string,
-): Promise<
-  | { uri: string; cropRect?: { x: number; y: number; width: number; height: number } }
-  | null
-> => {
+): Promise<{
+  uri: string;
+  cropRect?: { x: number; y: number; width: number; height: number };
+} | null> => {
   try {
     const faces = await FaceDetection.detect(
       sourceImage,
@@ -65,15 +66,19 @@ export const cropImageToFace = async (
       // Giảm kích thước ảnh nếu quá lớn
       const dimensions = await new Promise<{ width: number; height: number }>(
         resolve => {
-          Image.getSize(sourceImage, (width, height) => {
-            // Scale down nếu ảnh quá lớn, giới hạn 4k px
-            const MAX_SIZE = 4096;
-            const scale = Math.min(1, MAX_SIZE / Math.max(width, height));
-            resolve({
-              width: Math.round(width * scale),
-              height: Math.round(height * scale),
-            });
-          }, () => resolve({ width: 0, height: 0 }));
+          Image.getSize(
+            sourceImage,
+            (width, height) => {
+              // Scale down nếu ảnh quá lớn, giới hạn 4k px
+              const MAX_SIZE = 4096;
+              const scale = Math.min(1, MAX_SIZE / Math.max(width, height));
+              resolve({
+                width: Math.round(width * scale),
+                height: Math.round(height * scale),
+              });
+            },
+            () => resolve({ width: 0, height: 0 }),
+          );
         },
       );
 
@@ -83,7 +88,10 @@ export const cropImageToFace = async (
           const croppedImage = await RNPhotoManipulator.crop(
             sourceImage,
             cropConfig,
-            { width: Math.round(cropConfig.width), height: Math.round(cropConfig.height) },
+            {
+              width: Math.round(cropConfig.width),
+              height: Math.round(cropConfig.height),
+            },
           );
 
           // Verify face is still detectable after crop
@@ -96,7 +104,7 @@ export const cropImageToFace = async (
           }
           return null;
         } catch (error) {
-          console.log('Crop attempt failed:', error);
+          logger.debug('Crop attempt failed:', error);
           return null;
         }
       };
@@ -108,10 +116,13 @@ export const cropImageToFace = async (
         width: Math.max(1, Math.round(frame.width)),
         height: Math.max(1, Math.round(frame.height)),
       };
-      console.log('Attempting exact crop');
+      logger.debug('Attempting exact crop');
       const exactResult = await attemptCrop(exactCrop);
       if (exactResult)
-        return { uri: exactResult.croppedImage, cropRect: exactResult.cropConfig };
+        return {
+          uri: exactResult.croppedImage,
+          cropRect: exactResult.cropConfig,
+        };
 
       // Phương án 2: Thêm padding 20% cho khuôn mặt
       const paddingPercent = 0.2;
@@ -120,17 +131,22 @@ export const cropImageToFace = async (
         y: Math.max(0, Math.round(frame.top - frame.height * paddingPercent)),
         width: Math.min(
           Math.round(frame.width * (1 + paddingPercent * 2)),
-          dimensions.width || Math.round(frame.width * (1 + paddingPercent * 2)),
+          dimensions.width ||
+            Math.round(frame.width * (1 + paddingPercent * 2)),
         ),
         height: Math.min(
           Math.round(frame.height * (1 + paddingPercent * 2)),
-          dimensions.height || Math.round(frame.height * (1 + paddingPercent * 2)),
+          dimensions.height ||
+            Math.round(frame.height * (1 + paddingPercent * 2)),
         ),
       };
-      console.log('Attempting padded crop');
+      logger.debug('Attempting padded crop');
       const paddedResult = await attemptCrop(paddedCrop);
       if (paddedResult)
-        return { uri: paddedResult.croppedImage, cropRect: paddedResult.cropConfig };
+        return {
+          uri: paddedResult.croppedImage,
+          cropRect: paddedResult.cropConfig,
+        };
 
       // Phương án 3: Scale toàn bộ frame nếu tọa độ vượt quá
       const scale = Math.min(
@@ -143,19 +159,22 @@ export const cropImageToFace = async (
         width: Math.max(1, Math.round(frame.width * scale)),
         height: Math.max(1, Math.round(frame.height * scale)),
       };
-      console.log('Attempting scaled crop');
+      logger.debug('Attempting scaled crop');
       const scaledResult = await attemptCrop(scaledCrop);
       if (scaledResult)
-        return { uri: scaledResult.croppedImage, cropRect: scaledResult.cropConfig };
+        return {
+          uri: scaledResult.croppedImage,
+          cropRect: scaledResult.cropConfig,
+        };
 
       // Nếu tất cả phương án trên đều thất bại, trả về null để cho caller quyết định
-      console.log('All crop attempts failed, returning null');
+      logger.debug('All crop attempts failed, returning null');
       return null;
     }
 
     return null;
   } catch (error) {
-    console.error('Error in cropImageToFace:', error);
+    logger.error('Error in cropImageToFace:', error);
     return null;
   }
 };

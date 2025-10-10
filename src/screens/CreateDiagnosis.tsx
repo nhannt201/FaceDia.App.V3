@@ -18,6 +18,7 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 import { Camera, useCameraDevices } from 'react-native-vision-camera';
+import logger from '../utils/logger';
 import AppImages from '../assets/images';
 import GuideScreen from '../components/GuildeModal';
 import Header from '../components/Header';
@@ -67,6 +68,8 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
 
   // Thêm ref để đảm bảo callback chỉ được xử lý một lần
   const imageProcessedRef = React.useRef(false);
+  // Thêm ref để track mounted state - prevent crash khi callback được gọi sau unmount
+  const isMountedRef = React.useRef(true);
 
   useScreenTracking();
 
@@ -75,15 +78,33 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
     React.useCallback(() => {
       imageProcessedRef.current = false;
       setIsCameraActive(true); // Active camera khi focus lại
+      isMountedRef.current = true; // Mark as mounted
+      return () => {
+        isMountedRef.current = false; // Mark as unmounted when screen loses focus
+      };
     }, []),
   );
+
+  // Cleanup on unmount
+  React.useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      imageProcessedRef.current = false;
+      logger.debug('[CreateDiagnosis] Component unmounted, cleanup complete');
+    };
+  }, []);
 
   React.useEffect(() => {
     checkPermission();
     const backHandler = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        navigation.goBack();
+        if (navigation.canGoBack()) {
+          navigation.goBack();
+        } else {
+          navigation.navigate(SCREENS.MAIN_TAB);
+        }
         return true;
       },
     );
@@ -107,10 +128,30 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
   };
 
   const validateToContinue = async (imageUri: string) => {
-    setIsCameraActive(false); // Deactive camera trước khi navigate
-    navigation.navigate(SCREENS.PREVIEW_IMAGE, {
-      image: imageUri,
-    });
+    // Check if component is still mounted before navigation
+    if (!isMountedRef.current) {
+      logger.debug(
+        '[CreateDiagnosis] Component unmounted, skipping navigation',
+      );
+      return;
+    }
+
+    try {
+      setIsCameraActive(false); // Deactive camera trước khi navigate
+
+      // Use setTimeout to defer navigation to next tick, preventing potential native crash
+      setTimeout(() => {
+        if (isMountedRef.current && navigation) {
+          navigation.navigate(SCREENS.PREVIEW_IMAGE, {
+            image: imageUri,
+          });
+        }
+      }, 100); // Small delay to ensure native callback completes
+    } catch (error) {
+      logger.error('[CreateDiagnosis] Navigation error:', error);
+      imageProcessedRef.current = false;
+      setIsCameraActive(true);
+    }
   };
 
   const takePicture = async () => {
@@ -119,41 +160,80 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
         const photo = await camera.current.takePhoto();
         await validateToContinue(`file://${photo.path}`);
       } catch (e) {
-        console.error('Failed to take photo:', e);
+        logger.error('Failed to take photo:', e);
       }
     }
   };
 
   const selectImageFromGallery = async () => {
     // Nếu đã xử lý ảnh rồi, không làm gì thêm
-    if (imageProcessedRef.current) return;
+    if (imageProcessedRef.current) {
+      logger.debug('[ImagePicker] Already processing, skipping...');
+    }
+
+    // Check if component is still mounted
+    if (!isMountedRef.current) {
+      logger.debug('[ImagePicker] Component unmounted, skipping...');
+      return;
+    }
 
     try {
+      // Mark as processing before launching picker
+      imageProcessedRef.current = true;
+
       // Explicitly disable base64 to avoid huge JS memory allocations on selection
       const result = await launchImageLibrary({
         mediaType: 'photo',
-        // Request highest available quality so we can keep an original full-quality copy
-        // (we won't keep base64 in JS memory).
         quality: 1,
-        selectionLimit: 1, // Giới hạn chọn 1 ảnh
-        includeBase64: false, // IMPORTANT: prevent large base64 payloads
-        // Do not set maxWidth/maxHeight here — keep the picker-provided file intact so
-        // we can save/upload the original full-quality image. ML will use a resized
-        // / cropped copy later to avoid OOM.
+        selectionLimit: 1,
+        includeBase64: false,
+        // Add presentationStyle to prevent potential crash on some Android devices
+        presentationStyle: 'fullScreen',
       });
 
-      // Kiểm tra nếu người dùng hủy
-      if (result.didCancel) return;
-      if (!result.assets || result.assets.length === 0) return;
+      // Check if component is still mounted after async operation
+      if (!isMountedRef.current) {
+        logger.debug(
+          '[ImagePicker] Component unmounted during picker, aborting...',
+        );
+        imageProcessedRef.current = false;
+        return;
+      }
 
-      const asset = result.assets && result.assets[0];
-      if (!asset) return;
+      // Reset flag if user cancelled or no result
+      if (result.didCancel) {
+        logger.debug('[ImagePicker] User cancelled');
+        imageProcessedRef.current = false;
+        return;
+      }
 
-      // Prefer file/content uri when available
+      if (result.errorCode) {
+        logger.error(
+          '[ImagePicker] Error:',
+          result.errorCode,
+          result.errorMessage,
+        );
+        imageProcessedRef.current = false;
+        return;
+      }
+
+      if (!result.assets || result.assets.length === 0) {
+        logger.debug('[ImagePicker] No assets returned');
+        imageProcessedRef.current = false;
+        return;
+      }
+
+      const asset = result.assets[0];
+      if (!asset || !asset.uri) {
+        logger.debug('[ImagePicker] Invalid asset');
+        imageProcessedRef.current = false;
+        return;
+      }
+
+      // Get the image URI
       let imageUri = asset.uri;
 
-      // If the picker still returned base64 (rare since includeBase64=false),
-      // write it to a temporary file to avoid keeping a large base64 string in memory
+      // Fallback: If the picker returned base64 (rare since includeBase64=false)
       if (!imageUri && (asset as any).base64) {
         const filename = `${Date.now()}.jpg`;
         const tempPath = `${RNFS.TemporaryDirectoryPath}/${filename}`;
@@ -161,12 +241,29 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
         imageUri = `file://${tempPath}`;
       }
 
+      // Final mounted check before navigation
+      if (!isMountedRef.current) {
+        logger.debug(
+          '[ImagePicker] Component unmounted before navigation, aborting...',
+        );
+        imageProcessedRef.current = false;
+        return;
+      }
+
       if (imageUri) {
-        imageProcessedRef.current = true;
+        logger.debug('[ImagePicker] Processing image:', imageUri);
+        // Keep flag set, will be reset on screen focus
         await validateToContinue(imageUri);
+      } else {
+        logger.error('[ImagePicker] No valid URI');
+        imageProcessedRef.current = false;
       }
     } catch (error) {
-      console.error('Error selecting image:', error);
+      logger.error('[ImagePicker] Exception:', error);
+      // Only reset if still mounted
+      if (isMountedRef.current) {
+        imageProcessedRef.current = false;
+      }
     }
   };
 
@@ -175,10 +272,18 @@ const CreateDiagnosisScreen = ({ navigation }: { navigation: any }) => {
       prevPosition === 'front' ? 'back' : 'front',
     );
   };
+  const handleGoBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate(SCREENS.MAIN_TAB);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <Header
-        onBack={() => navigation.goBack()}
+        onBack={handleGoBack}
         title={t('createNew')}
         rightIcon={
           <TouchableOpacity
