@@ -1,4 +1,4 @@
-import { StackNavigationProp } from '@react-navigation/stack';
+﻿import { StackNavigationProp } from '@react-navigation/stack';
 import React, { useEffect } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import AppImages from '../assets/images';
@@ -34,7 +34,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
           { marginBottom: responsive.heightPixel(40) },
         ]}
       >
-        Copyright © {new Date().getFullYear()} FaceDia Labs
+        A product of 5CANH APPS © {new Date().getFullYear()}
       </Text>
     </View>
   );
