@@ -101,7 +101,7 @@ android {
     }
     signingConfigs {
         release {
-                storeFile file('D:\\App (Key Android Public)\\facedia.jks')
+                storeFile file('D:\\AppPlayKeystore\\facedia.jks')
                 storePassword '09112001'
                 keyAlias 'key0'
                 keyPassword '09112001'   
