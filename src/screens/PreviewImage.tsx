@@ -596,6 +596,40 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
     }
   };
 
+  // Trước khi chạy chẩn đoán trên Android, yêu cầu người dùng xem quảng cáo
+  const handleDiagnoseWithConsent = () => {
+    if (Platform.OS === 'android') {
+      Alert.alert(
+        t('adConsentTitle'),
+        t('adConsentMessage'),
+        [
+          {
+            text: t('adConsentDecline'),
+            onPress: () => {
+              // Try to navigate to Home inside MainTab; if nested, navigate with params
+              try {
+                navigation.navigate(SCREENS.MAIN_TAB, { screen: SCREENS.HOME });
+              } catch (e) {
+                // Fallback to goBack if navigate fails
+                if (navigation.goBack) navigation.goBack();
+              }
+            },
+            style: 'cancel',
+          },
+          {
+            text: t('adConsentWatch'),
+            onPress: () => {
+              handleDiagnose();
+            },
+          },
+        ],
+        { cancelable: false },
+      );
+    } else {
+      handleDiagnose();
+    }
+  };
+
   const handleCancelDiagnosis = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -665,7 +699,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           }
           variant="primary"
           title={t('diagnose')}
-          onPress={handleDiagnose}
+          onPress={handleDiagnoseWithConsent}
           flex
         />
       </View>

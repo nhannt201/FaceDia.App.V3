@@ -21,6 +21,10 @@ export default {
     'Chúng tôi cần quyền sử dụng camera của bạn',
   ok: 'OK',
   cancel: 'Hủy bỏ',
+  adConsentTitle: 'Bạn cần xem quảng cáo để thực hiện chẩn đoán',
+  adConsentMessage: 'Quảng cáo giúp chúng tôi có kinh phí để duy trì hệ thống',
+  adConsentWatch: 'Xem quảng cáo',
+  adConsentDecline: 'Không',
   guide: 'Hướng dẫn',
   adjustYourFaceIntoTheFrame:
     'Điều chỉnh khuôn mặt của bạn vào trong khung hình',

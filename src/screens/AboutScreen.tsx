@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import DeviceInfo from 'react-native-device-info';
 import AppConfig from '../constants/appConfig';
 import Share from 'react-native-share';
+import logger from '../utils/logger';
 import useScreenTracking from '../hooks/useScreenTracking';
 
 const AboutScreen = () => {
@@ -29,12 +30,25 @@ const AboutScreen = () => {
     <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('aboutApp')}</Text>
-        <TouchableOpacity
-          onPress={() =>
-            Share.open({
-              message: `${t('downloadApp')} ${AppConfig.playStoreUrl}`,
-            })
-          }
+        <TouchableOpacity onPress={() => {
+          const handleShare = async () => {
+            try {
+              await Share.open({
+                message: `${t('downloadApp')} ${AppConfig.playStoreUrl}`,
+              });
+            } catch (err: any) {
+              // Ignore user-cancelled share action to avoid uncaught promise
+              if (
+                err &&
+                (err.message === 'User did not share' || err.error === 'User did not share' || err.code === 'ECANCELLED')
+              ) {
+                return;
+              }
+              logger.error(err);
+            }
+          };
+          handleShare();
+        }}
         >
           <Image
             resizeMode="contain"

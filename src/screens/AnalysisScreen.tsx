@@ -182,7 +182,7 @@ const AnalysisScreen: React.FC = () => {
     if (allAverages.length === 0) return [];
 
     // Tính trung bình theo type
-    const groupedByType = allAverages.reduce((acc: any, curr) => {
+    const groupedByType = allAverages.reduce((acc: any, curr: AcneData) => {
       if (!acc[curr.type]) {
         acc[curr.type] = {
           type: curr.type,

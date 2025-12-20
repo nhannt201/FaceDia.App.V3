@@ -1,4 +1,4 @@
-export const API_URL = 'https://chat.trungnhan.name.vn/chat'; // API thật của bạn
+export const API_URL = 'https://fdchat.trungnhan.name.vn/chat'; // API thật của bạn
 export const AUTH_TOKEN = 'fBFYbcXZ0n975U5GU8Q4uoPbQEcOaTghkcwn2baYrfgCYyLSMU'; // Token API
 export const API_TIMEOUT = 10000; // 10 giây timeout
 

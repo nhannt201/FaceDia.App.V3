@@ -17,7 +17,9 @@ class ImageAnalysisAPI {
   ): Promise<ImageAnalysisResponse> {
     try {
       const formData = new FormData();
-      formData.append('imageFile', {
+      // React Native FormData expects an object with { uri, type, name } but
+      // TypeScript's DOM lib typings don't include this overload. Cast to any.
+      (formData as any).append('imageFile', {
         uri: imageFile.uri,
         type: imageFile.type,
         name: imageFile.name,
