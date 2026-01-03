@@ -52,7 +52,6 @@ import Share from 'react-native-share';
 import { MIN_AVG_PERCENT } from '../constants/displayConfig';
 import useScreenTracking from '../hooks/useScreenTracking';
 import logger from '../utils/logger';
-import { cropImageToFace } from '../utils/imageCropping';
 import { transformCoordinates } from '../utils/coordinateTransform';
 import DetailArea from '../components/DetailArea';
 import LottieView from 'lottie-react-native';
@@ -93,35 +92,28 @@ const ResultDiagnosis = ({ route, navigation }: ResultDiagnosisProps) => {
     const processImageForDisplay = async () => {
       try {
         setIsImageLoading(true);
-        // Only attempt to crop if image exists
+        // Use original image for display to ensure bounding box coordinates match
+        // The API returns coordinates based on original image dimensions
         if (image) {
-          const cropResult = await cropImageToFace(image);
-          const croppedImageUri = cropResult?.uri ?? null;
-          // Verify the cropped image exists before setting
-          if (croppedImageUri) {
-            Image.getSize(
-              croppedImageUri,
-              (width, height) => {
-                setOriginalImageDimensions({ width, height });
-                setDisplayImage(croppedImageUri);
-                setIsImageLoading(false);
-              },
-              error => {
-                logger.error('Error loading image:', error);
-                setDisplayImage(image); // Fallback to original image
-                setIsImageLoading(false);
-              },
-            );
-          } else {
-            setDisplayImage(image); // Fallback to original image
-            setIsImageLoading(false);
-          }
+          Image.getSize(
+            image,
+            (width, height) => {
+              setOriginalImageDimensions({ width, height });
+              setDisplayImage(image); // Use original image, not cropped
+              setIsImageLoading(false);
+            },
+            error => {
+              logger.error('Error loading image:', error);
+              setDisplayImage(image);
+              setIsImageLoading(false);
+            },
+          );
         } else {
           setIsImageLoading(false);
         }
       } catch (error) {
         logger.error('Error processing image:', error);
-        setDisplayImage(image); // Fallback to original image
+        setDisplayImage(image);
         setIsImageLoading(false);
       }
     };
