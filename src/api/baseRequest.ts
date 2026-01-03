@@ -4,10 +4,25 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 import { ApiError } from '../types/api.types';
+import {
+  getRemoteConfig,
+  getValue,
+} from '@react-native-firebase/remote-config';
+import { getApp } from '@react-native-firebase/app';
 
-const BASE_URL = 'https://api-v3.trungnhan.name.vn';
-const API_KEY = 'detectAcneRandomFace2001VNZ';
+const BASE_URL = 'https://fadi.trungnhan.name.vn/';
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB in bytes
+
+// Lấy API key từ Firebase Remote Config
+const getApiKey = (): string => {
+  try {
+    const remoteConfig = getRemoteConfig(getApp());
+    const apiKey = getValue(remoteConfig, 'detect_api_key').asString();
+    return apiKey || '';
+  } catch {
+    return '';
+  }
+};
 
 class BaseRequest {
   private instance: AxiosInstance;
@@ -16,7 +31,6 @@ class BaseRequest {
     this.instance = axios.create({
       baseURL: BASE_URL,
       headers: {
-        Authorization: `Apikey ${API_KEY}`,
         'Content-Type': 'multipart/form-data',
       },
       timeout: 60000, // timeout 60s cho mobile
@@ -30,6 +44,10 @@ class BaseRequest {
   private setupInterceptors(): void {
     this.instance.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
+        // Lấy API key mới nhất từ Remote Config mỗi request
+        const apiKey = getApiKey();
+        config.headers.Authorization = `Apikey ${apiKey}`;
+
         if (config.data && config.data.size > MAX_FILE_SIZE) {
           return Promise.reject({
             status: 413,

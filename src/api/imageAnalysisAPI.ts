@@ -3,16 +3,9 @@ import { ImageAnalysisResponse, ImageFile } from '../types/api.types';
 import logger from '../utils/logger';
 
 class ImageAnalysisAPI {
-  public async wakeUp(signal?: AbortSignal): Promise<boolean> {
-    try {
-      const response = await baseRequest.post('/wakeUp', undefined, { signal });
-      return response.status === 200;
-    } catch (error) {
-      return false;
-    }
-  }
   public async analyzeImage(
     imageFile: ImageFile,
+    // eslint-disable-next-line no-undef
     signal?: AbortSignal,
   ): Promise<ImageAnalysisResponse> {
     try {
