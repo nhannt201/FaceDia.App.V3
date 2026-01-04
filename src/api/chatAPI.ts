@@ -4,8 +4,19 @@ import {
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
 
-export const API_URL = 'https://fadi.trungnhan.name.vn/chat';
+const DEFAULT_CHAT_API_URL = 'https://fadi.trungnhan.name.vn/chat';
 export const API_TIMEOUT = 60000; // 60 giây timeout
+
+// Lấy Chat API URL từ Firebase Remote Config
+const getChatApiUrl = (): string => {
+  try {
+    const remoteConfig = getRemoteConfig(getApp());
+    const chatApiUrl = getValue(remoteConfig, 'chat_api_url').asString();
+    return chatApiUrl || DEFAULT_CHAT_API_URL;
+  } catch {
+    return DEFAULT_CHAT_API_URL;
+  }
+};
 
 interface ApiResponse {
   response: string;
@@ -29,8 +40,9 @@ export const callChatApi = async (
   question: string,
 ): Promise<ApiResponse> => {
   const authToken = getAuthToken();
+  const apiUrl = getChatApiUrl();
 
-  const fetchPromise: Promise<ApiResponse> = fetch(API_URL, {
+  const fetchPromise: Promise<ApiResponse> = fetch(apiUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

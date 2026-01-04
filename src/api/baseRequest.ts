@@ -10,8 +10,19 @@ import {
 } from '@react-native-firebase/remote-config';
 import { getApp } from '@react-native-firebase/app';
 
-const BASE_URL = 'https://fadi.trungnhan.name.vn/';
+const DEFAULT_BASE_URL = 'https://fadi.trungnhan.name.vn/';
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB in bytes
+
+// Lấy API base URL từ Firebase Remote Config
+const getBaseUrl = (): string => {
+  try {
+    const remoteConfig = getRemoteConfig(getApp());
+    const baseUrl = getValue(remoteConfig, 'api_base_url').asString();
+    return baseUrl || DEFAULT_BASE_URL;
+  } catch {
+    return DEFAULT_BASE_URL;
+  }
+};
 
 // Lấy API key từ Firebase Remote Config
 const getApiKey = (): string => {
@@ -29,7 +40,7 @@ class BaseRequest {
 
   constructor() {
     this.instance = axios.create({
-      baseURL: BASE_URL,
+      baseURL: getBaseUrl(),
       headers: {
         'Content-Type': 'multipart/form-data',
       },
