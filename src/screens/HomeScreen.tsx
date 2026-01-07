@@ -34,12 +34,21 @@ import {
 import DeviceInfo from 'react-native-device-info';
 import InAppReview from 'react-native-in-app-review';
 import AppConfig from '../constants/appConfig';
+import {
+  BannerAd,
+  BannerAdSize,
+  TestIds,
+} from 'react-native-google-mobile-ads';
 import useScreenTracking from '../hooks/useScreenTracking';
 import logger from '../utils/logger';
 
 interface HomeScreenProps {
   navigation: StackNavigationProp<any>;
 }
+
+const bannerAdUnitId = __DEV__
+  ? TestIds.BANNER
+  : 'ca-app-pub-9135456019257946/1009589098';
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { t } = useTranslation();
@@ -52,6 +61,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
   const [loadingFeedback, setLoadingFeedback] = useState(false);
+
+  // Control banner visibility: hidden by default until ad loads successfully
+  const [isBannerVisible, setIsBannerVisible] = useState(false);
 
   useEffect(() => {
     const remoteConfig = getRemoteConfig(getApp());
@@ -66,7 +78,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     } else {
       setIsNewVersion(false);
     }
-  }, []);
+  }, [currentVersion]);
 
   useEffect(() => {
     const backAction = () => {
@@ -169,6 +181,27 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       />
       <View style={styles.body}>
         <NewDiagnosisButton navigation={navigation} />
+
+        <View
+          style={[
+            styles.bannerContainer,
+            !isBannerVisible && styles.bannerHidden,
+          ]}
+        >
+          <BannerAd
+            unitId={bannerAdUnitId}
+            size={BannerAdSize.LEADERBOARD}
+            requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+            onAdLoaded={() => {
+              setIsBannerVisible(true);
+            }}
+            onAdFailedToLoad={error => {
+              setIsBannerVisible(false);
+              logger.error('Banner ad failed to load', error);
+            }}
+          />
+        </View>
+
         <DiagnosisList
           navigation={navigation}
           isSelectionMode={isSelectionMode}
@@ -209,6 +242,16 @@ const styles = StyleSheet.create({
   body: {
     flex: 1,
     backgroundColor: AppColors.white,
+  },
+  bannerContainer: {
+    alignItems: 'center',
+    marginBottom: 16, // reduce spacing to keep UI compact
+    width: '100%',
+  },
+  bannerHidden: {
+    height: 0,
+    opacity: 0,
+    overflow: 'hidden',
   },
 });
 

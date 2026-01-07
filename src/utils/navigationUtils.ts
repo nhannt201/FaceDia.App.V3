@@ -1,17 +1,24 @@
 /**
  * Safely navigate after current interactions complete
- * Uses setTimeout instead of deprecated InteractionManager
+ * Uses requestIdleCallback instead of deprecated InteractionManager
  *
- * React Native recommends using setTimeout or requestIdleCallback
- * instead of InteractionManager for long-running tasks
+ * requestIdleCallback allows the callback to be executed when the browser is idle,
+ * which is more efficient than setTimeout for navigation tasks
  */
 export const safeNavigate = (
   navigation: any,
   routeName: string,
   params?: any,
 ) => {
-  // Use setTimeout to ensure navigation happens after current render cycle
-  setTimeout(() => {
-    navigation.navigate(routeName, params);
-  }, 0);
+  // Use requestIdleCallback for optimal performance
+  // Falls back to setTimeout for environments that don't support it
+  if (typeof requestIdleCallback !== 'undefined') {
+    requestIdleCallback(() => {
+      navigation.navigate(routeName, params);
+    });
+  } else {
+    setTimeout(() => {
+      navigation.navigate(routeName, params);
+    }, 0);
+  }
 };

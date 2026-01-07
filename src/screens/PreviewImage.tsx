@@ -396,7 +396,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           } else {
             clearInterval(progressInterval);
             Alert.alert(t('error'), error.message || t('diagnosisFailed'), [
-              { text: t('ok'), onPress: () => { } },
+              { text: t('ok'), onPress: () => {} },
             ]);
             setIsLoading(false);
             setUploadProgress(5);

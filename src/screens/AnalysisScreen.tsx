@@ -28,6 +28,11 @@ import {
   NativeModules,
   Platform,
 } from 'react-native';
+import {
+  BannerAd,
+  BannerAdSize,
+  TestIds,
+} from 'react-native-google-mobile-ads';
 import { responsive } from '../utils/responsive';
 import AppColors from '../constants/colors';
 import { Typography } from '../constants/typography';
@@ -82,12 +87,16 @@ const windowWidth = Dimensions.get('window').width;
 const containerPadding = responsive.widthPixel(32);
 const chartWidth = windowWidth - containerPadding - responsive.widthPixel(32);
 
+const bannerAdUnitId = __DEV__
+  ? TestIds.BANNER
+  : 'ca-app-pub-9135456019257946/1009589098';
+
 // Get device locale
 const getDeviceLocale = () => {
   const deviceLanguage =
     Platform.OS === 'ios'
       ? NativeModules.SettingsManager.settings.AppleLocale ||
-        NativeModules.SettingsManager.settings.AppleLanguages[0]
+      NativeModules.SettingsManager.settings.AppleLanguages[0]
       : NativeModules.I18nManager.localeIdentifier;
 
   return deviceLanguage;
@@ -96,6 +105,8 @@ const getDeviceLocale = () => {
 const AnalysisScreen: React.FC = () => {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(true);
+  // Control banner visibility: hidden by default until ad loads successfully
+  const [isBannerVisible, setIsBannerVisible] = useState(false);
 
   const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>({
     start: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
@@ -557,9 +568,28 @@ const AnalysisScreen: React.FC = () => {
             <HistoryHeader
               isSelectionMode={false}
               selectedCount={0}
-              onCancel={() => {}}
+              onCancel={() => { }}
               onDateRangeSelect={handleDateRangeSelect}
               dateRange={dateRange}
+            />
+          </View>
+          <View
+            style={[
+              styles.bannerContainer,
+              !isBannerVisible && styles.bannerHidden,
+            ]}
+          >
+            <BannerAd
+              unitId={bannerAdUnitId}
+              size={BannerAdSize.BANNER}
+              requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+              onAdLoaded={() => {
+                setIsBannerVisible(true);
+              }}
+              onAdFailedToLoad={error => {
+                setIsBannerVisible(false);
+                logger.error('Banner ad failed to load', error);
+              }}
             />
           </View>
 
@@ -709,6 +739,16 @@ const styles = StyleSheet.create({
     backgroundColor: AppColors.white,
     borderBottomWidth: 1,
     borderBottomColor: AppColors.stroke,
+  },
+  bannerContainer: {
+    alignItems: 'center',
+    marginBottom: 16, // reduce spacing to keep UI compact
+    width: '100%',
+  },
+  bannerHidden: {
+    height: 0,
+    opacity: 0,
+    overflow: 'hidden',
   },
   headerTitle: {
     ...Typography.title2,
