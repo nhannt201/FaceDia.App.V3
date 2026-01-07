@@ -146,6 +146,8 @@ export default {
   answering: 'កំពុងឆ្លើយ...',
   clickToReceiveMoreChat: 'ចុចដើម្បីទទួលបានការជជែកបន្ថែម',
   enterQuestion: 'បញ្ចូលសំណួររបស់អ្នក',
+  watchingAd: 'កំពុងមើលផ្សេងផ្សាយ',
+  waitForReward: 'សូមរោចាំដើម្បីទទួលបាណរ៉ាង្វាន់',
   send: 'ផ្ញើ',
   remaining: 'នៅសល់',
   newVersionAvailable: 'មានកំណែថ្មី',

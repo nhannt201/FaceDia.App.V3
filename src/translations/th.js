@@ -144,6 +144,8 @@ export default {
   answering: 'กำลังตอบ...',
   clickToReceiveMoreChat: 'คลิกเพื่อรับเซสชันแชทเพิ่มเติม',
   enterQuestion: 'ใส่คำถามของคุณ',
+  watchingAd: 'กำลังดูโฆษณา',
+  waitForReward: 'กรุณารอเพื่อรับรางวัล',
   send: 'ส่ง',
   remaining: 'เหลือ',
   newVersionAvailable: 'มีเวอร์ชันใหม่',

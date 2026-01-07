@@ -148,6 +148,8 @@ export default {
   answering: 'जवाफ दिँदै...',
   clickToReceiveMoreChat: 'अधिक च्याट सत्रहरू प्राप्त गर्न क्लिक गर्नुहोस्',
   enterQuestion: 'तपाईंको प्रश्न प्रविष्ट गर्नुहोस्',
+  watchingAd: 'विज्ञापन हेर्दै',
+  waitForReward: 'कृपया इनाम प्राप्त गर्न पर्खनुहोस्',
   send: 'पठाउनुहोस्',
   remaining: 'बाँकी',
   newVersionAvailable: 'नयाँ संस्करण उपलब्ध छ',

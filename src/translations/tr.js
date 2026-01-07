@@ -151,6 +151,8 @@ export default {
   answering: 'Cevaplanıyor...',
   clickToReceiveMoreChat: 'Daha fazla sohbet oturumu almak için tıklayın',
   enterQuestion: 'Sorunuzu girin',
+  watchingAd: 'Reklam İzleniyor',
+  waitForReward: 'Ödül almak için lütfen bekleyin',
   send: 'Gönder',
   remaining: 'Kalan',
   newVersionAvailable: 'Yeni Sürüm Mevcut',

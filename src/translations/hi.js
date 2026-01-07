@@ -150,6 +150,8 @@ export default {
   answering: 'जवाब दिया जा रहा है...',
   clickToReceiveMoreChat: 'अधिक चैट प्राप्त करने के लिए क्लिक करें',
   enterQuestion: 'अपना प्रश्न दर्ज करें',
+  watchingAd: 'विज्ञापन देख रहे हैं',
+  waitForReward: 'कृपया पुरस्कार प्राप्त करने के लिए प्रतीक्षा करें',
   send: 'भेजें',
   remaining: 'शेष',
   newVersionAvailable: 'नया संस्करण उपलब्ध',

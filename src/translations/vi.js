@@ -148,6 +148,8 @@ export default {
   answering: 'Đang trả lời...',
   clickToReceiveMoreChat: 'Nhấn để nhận thêm lượt chat',
   enterQuestion: 'Nhập câu hỏi của bạn',
+  watchingAd: 'Đang xem quảng cáo',
+  waitForReward: 'Vui lòng chờ để nhận thưởng',
   send: 'Gửi',
   remaining: 'Còn lại',
   newVersionAvailable: 'Đã Có Phiên Bản Mới',

@@ -138,6 +138,8 @@ export default {
   answering: '正在回答...',
   clickToReceiveMoreChat: '点击以获得更多聊天次数',
   enterQuestion: '请输入您的问题',
+  watchingAd: '观看广告',
+  waitForReward: '请等待领取奖励',
   send: '发送',
   remaining: '剩余',
   newVersionAvailable: '新版本可用',

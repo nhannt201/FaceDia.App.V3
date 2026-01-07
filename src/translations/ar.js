@@ -143,6 +143,8 @@ export default {
   answering: 'جارٍ الرد...',
   clickToReceiveMoreChat: 'اضغط للحصول على المزيد من الدردشات',
   enterQuestion: 'أدخل سؤالك',
+  watchingAd: 'مشاهدة الإعلان',
+  waitForReward: 'يرجى الانتظار للحصول على المكافأة',
   send: 'إرسال',
   remaining: 'المتبقي',
   newVersionAvailable: 'إصدار جديد متاح',

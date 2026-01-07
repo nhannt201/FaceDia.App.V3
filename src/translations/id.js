@@ -151,6 +151,8 @@ export default {
   answering: 'Menjawab...',
   clickToReceiveMoreChat: 'Klik untuk menerima lebih banyak obrolan',
   enterQuestion: 'Masukkan pertanyaan Anda',
+  watchingAd: 'Menonton Iklan',
+  waitForReward: 'Harap tunggu untuk menerima hadiah',
   send: 'Kirim',
   remaining: 'Tersisa',
   newVersionAvailable: 'Versi Baru Tersedia',

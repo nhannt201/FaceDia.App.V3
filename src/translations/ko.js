@@ -146,6 +146,8 @@ export default {
   answering: '답변 중...',
   clickToReceiveMoreChat: '클릭하여 더 많은 채팅 세션 받기',
   enterQuestion: '질문을 입력하세요',
+  watchingAd: '광고 시청 중',
+  waitForReward: '보상을 받으려면 기다려주세요',
   send: '보내기',
   remaining: '남은',
   newVersionAvailable: '새 버전 사용 가능',

@@ -24,13 +24,10 @@ import { useTranslation } from 'react-i18next';
 import LottieView from 'lottie-react-native';
 import { callChatApi } from '../api/chatAPI';
 import {
-  AdEventType,
-  InterstitialAd,
-  RewardedAd,
-  RewardedAdEventType,
+  BannerAd,
+  BannerAdSize,
   TestIds,
 } from 'react-native-google-mobile-ads';
-import AppConfig from '../constants/appConfig';
 import {
   getRemoteConfig,
   getValue,
@@ -50,24 +47,9 @@ const MAX_CHAT_COUNT = 30;
 const CHAT_COUNT_KEY = 'CHAT_COUNT';
 const MAX_INPUT_LENGTH = 256;
 
-const adUnitId = __DEV__
-  ? TestIds.REWARDED
-  : 'ca-app-pub-9135456019257946/1129213446';
-
-const rewardedAd = RewardedAd.createForAdRequest(adUnitId, {
-  requestNonPersonalizedAdsOnly: true,
-  keywords: AppConfig.adKeywords,
-});
-
-// Khởi tạo Interstitial Ad để hiển thị khi đóng reward sớm
-const interstitialAdUnitId = __DEV__
-  ? TestIds.INTERSTITIAL
-  : 'ca-app-pub-9135456019257946/1810948144'; // Thay bằng ad unit id của bạn
-
-const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
-  requestNonPersonalizedAdsOnly: true,
-  keywords: AppConfig.adKeywords,
-});
+const bannerAdUnitId = __DEV__
+  ? TestIds.BANNER
+  : 'ca-app-pub-9135456019257946/1009589098';
 
 const ChatBotScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -80,10 +62,12 @@ const ChatBotScreen: React.FC = () => {
   const inputPaddingBottom = isKeyboardVisible
     ? Math.max(insets.bottom - 8, 5) // Minimal padding khi keyboard hiển thị
     : Platform.OS === 'android'
-    ? Math.max(insets.bottom - 8, 10) // Thêm 15px phòng tab nav khi keyboard ẩn
-    : Math.max(insets.bottom, 10) + 18; // Thêm 18px phòng tab nav cho iOS khi keyboard ẩn
+      ? Math.max(insets.bottom - 8, 10) // Thêm 15px phòng tab nav khi keyboard ẩn
+      : Math.max(insets.bottom, 10) + 18; // Thêm 18px phòng tab nav cho iOS khi keyboard ẩn
 
   const [isSupportChat, setIsSupportChat] = useState<boolean>(false);
+  const [isViewingAd, setIsViewingAd] = useState(false);
+  const [adCountdown, setAdCountdown] = useState(30);
   const language = t('language');
 
   useScreenTracking();
@@ -135,30 +119,22 @@ const ChatBotScreen: React.FC = () => {
     AsyncStorage.setItem(CHAT_COUNT_KEY, remainingChats.toString());
   }, [remainingChats]);
 
+  // Countdown timer khi đang xem banner ad
   useEffect(() => {
-    const adLoadedListener = rewardedAd.addAdEventListener(
-      RewardedAdEventType.LOADED,
-      () => {
-        logger.debug('RewardedAd loaded');
-      },
-    );
+    if (!isViewingAd) return;
 
-    const rewardedListener = rewardedAd.addAdEventListener(
-      RewardedAdEventType.EARNED_REWARD,
-      () => {
-        setRemainingChats(MAX_CHAT_COUNT);
-      },
-    );
-
-    // Load quảng cáo khi component được mount
-    rewardedAd.load();
-
-    return () => {
-      // Xóa bỏ listener khi component unmount
-      adLoadedListener();
-      rewardedListener();
-    };
-  }, [setRemainingChats]);
+    if (adCountdown > 0) {
+      const timer = setTimeout(() => {
+        setAdCountdown(prev => prev - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else {
+      // Hết 30s, cấp reward và ẩn banner
+      setRemainingChats(MAX_CHAT_COUNT);
+      setIsViewingAd(false);
+      setAdCountdown(30);
+    }
+  }, [isViewingAd, adCountdown]);
 
   // Keyboard listeners để điều chỉnh padding động
   useEffect(() => {
@@ -181,46 +157,10 @@ const ChatBotScreen: React.FC = () => {
     };
   }, []);
 
-  // Cấu hình Interstitial Ad
-  useEffect(() => {
-    const unsubscribeInterstitialLoaded = interstitialAd.addAdEventListener(
-      AdEventType.LOADED,
-      () => {
-        logger.debug('Interstitial Ad loaded');
-      },
-    );
-
-    const unsubscribeInterstitialClosed = interstitialAd.addAdEventListener(
-      AdEventType.CLOSED,
-      () => {
-        // Reset trạng thái và tải lại Interstitial Ad cho lần sử dụng sau
-        setRemainingChats(MAX_CHAT_COUNT);
-        interstitialAd.load();
-      },
-    );
-
-    // Tải Interstitial Ad lần đầu
-    interstitialAd.load();
-
-    return () => {
-      unsubscribeInterstitialLoaded();
-      unsubscribeInterstitialClosed();
-    };
-  }, [setRemainingChats]);
-
-  // Hàm hiển thị quảng cáo khi người dùng click
-  const showRewardedAd = () => {
-    try {
-      rewardedAd.show();
-    } catch (error) {
-      logger.error('Lỗi khi hiển thị Rewarded Ad:', error);
-      // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
-      try {
-        interstitialAd.show();
-      } catch {
-        setRemainingChats(MAX_CHAT_COUNT);
-      }
-    }
+  // Hàm bắt đầu hiển thị banner ad và đếm ngược
+  const showBannerAd = () => {
+    setIsViewingAd(true);
+    setAdCountdown(30);
   };
 
   // Trong hàm handleSend thay vì gọi API trực tiếp, ta gọi callChatApi
@@ -340,9 +280,9 @@ const ChatBotScreen: React.FC = () => {
     }
   };
 
-  // Nhận thêm lượt chat (reset về 20) – sau này có thể tích hợp quảng cáo
+  // Nhận thêm lượt chat - hiển thị banner ad 30s
   const onResetChatCount = (): void => {
-    showRewardedAd();
+    showBannerAd();
   };
 
   return (
@@ -449,7 +389,7 @@ const ChatBotScreen: React.FC = () => {
             ) : null}
 
             {/* Nếu lượt chat về 0, hiển thị nút ở cuối danh sách chat */}
-            {remainingChats === 0 && (
+            {remainingChats === 0 && !isViewingAd && (
               <TouchableOpacity
                 style={styles.outOfChatsContainer}
                 onPress={onResetChatCount}
@@ -458,6 +398,27 @@ const ChatBotScreen: React.FC = () => {
                   {t('clickToReceiveMoreChat')}
                 </Text>
               </TouchableOpacity>
+            )}
+
+            {/* Hiển thị Banner Ad khi đang xem quảng cáo */}
+            {isViewingAd && (
+              <View style={styles.bannerAdContainer}>
+                <Text style={styles.adCountdownText}>
+                  {t('watchingAd')}: {adCountdown}s
+                </Text>
+                <View style={styles.bannerWrapper}>
+                  <BannerAd
+                    unitId={bannerAdUnitId}
+                    size={BannerAdSize.MEDIUM_RECTANGLE}
+                    requestOptions={{ requestNonPersonalizedAdsOnly: true }}
+                    onAdLoaded={() => logger.debug('Banner ad loaded')}
+                    onAdFailedToLoad={error => {
+                      logger.error('Banner ad failed to load', error);
+                    }}
+                  />
+                </View>
+                <Text style={styles.adInfoText}>{t('waitForReward')}</Text>
+              </View>
             )}
           </ScrollView>
           {/* Khu vực nhập tin nhắn */}
@@ -614,6 +575,31 @@ const styles = StyleSheet.create({
   outOfChatsText: {
     ...Typography.bodySmallMedium,
     color: AppColors.white,
+  },
+  bannerAdContainer: {
+    backgroundColor: AppColors.white,
+    padding: responsive.spacing(16),
+    alignItems: 'center',
+    marginVertical: responsive.spacing(10),
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: AppColors.primary,
+  },
+  adCountdownText: {
+    color: AppColors.primary,
+    marginBottom: responsive.spacing(12),
+    fontWeight: 'bold',
+  },
+  bannerWrapper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: responsive.spacing(8),
+  },
+  adInfoText: {
+    ...Typography.bodySmallRegular,
+    color: AppColors.dark,
+    marginTop: responsive.spacing(12),
+    textAlign: 'center',
   },
   inputContainer: {
     flexDirection: 'row',

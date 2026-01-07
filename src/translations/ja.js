@@ -146,6 +146,8 @@ export default {
   answering: '回答中...',
   clickToReceiveMoreChat: 'クリックしてより多くのチャットセッションを受信',
   enterQuestion: '質問を入力してください',
+  watchingAd: '広告視聴中',
+  waitForReward: '報酬を受け取るためお待ちください',
   send: '送信',
   remaining: '残り',
   newVersionAvailable: '新しいバージョンが利用可能',

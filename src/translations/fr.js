@@ -159,6 +159,8 @@ export default {
   answering: 'Réponse en cours...',
   clickToReceiveMoreChat: 'Cliquez pour recevoir plus de sessions de chat',
   enterQuestion: 'Entrez votre question',
+  watchingAd: 'Visionnage de publicité',
+  waitForReward: 'Veuillez patienter pour recevoir la récompense',
   send: 'Envoyer',
   remaining: 'Restant',
   newVersionAvailable: 'Nouvelle version disponible',
