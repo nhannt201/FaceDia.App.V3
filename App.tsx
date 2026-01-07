@@ -70,10 +70,7 @@ const App: React.FC = () => {
               translucent
             />
           ) : (
-            <StatusBar
-              barStyle="dark-content"
-              translucent
-            />
+            <StatusBar barStyle="dark-content" translucent />
           )}
           <AppNavigator />
         </NavigationContainer>

@@ -27,15 +27,7 @@ import {
 import { diagnosisStorage } from '../utils/diagnosisStorage';
 import NetInfo from '@react-native-community/netinfo';
 import FaceDetection from '@react-native-ml-kit/face-detection';
-import {
-  AdEventType,
-  InterstitialAd,
-  RewardedAdEventType,
-  RewardedInterstitialAd,
-  TestIds,
-} from 'react-native-google-mobile-ads';
 import logger from '../utils/logger';
-import AppConfig from '../constants/appConfig';
 import { imageStorage } from '../utils/imageStorage';
 import useScreenTracking from '../hooks/useScreenTracking';
 import RNPhotoManipulator from 'react-native-photo-manipulator';
@@ -44,29 +36,6 @@ import {
   CUSTOM_FACE_DETECION_OPTIONS,
   resizeImageForMlKit,
 } from '../utils/imageCropping';
-
-// Test ID (dùng ID thực khi deploy)
-const adUnitId = __DEV__
-  ? TestIds.REWARDED_INTERSTITIAL
-  : 'ca-app-pub-9135456019257946/2905205830';
-
-const rewardedInterstitialAd = RewardedInterstitialAd.createForAdRequest(
-  adUnitId,
-  {
-    requestNonPersonalizedAdsOnly: true,
-    keywords: AppConfig.adKeywords,
-  },
-);
-
-// Khởi tạo Interstitial Ad để hiển thị khi đóng reward sớm
-const interstitialAdUnitId = __DEV__
-  ? TestIds.INTERSTITIAL
-  : 'ca-app-pub-9135456019257946/1810948144'; // Thay bằng ad unit id của bạn
-
-const interstitialAd = InterstitialAd.createForAdRequest(interstitialAdUnitId, {
-  requestNonPersonalizedAdsOnly: true,
-  keywords: AppConfig.adKeywords,
-});
 
 type PreviewImageProps = {
   route: {
@@ -96,12 +65,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
   const [isDone, setIsDone] = React.useState(false);
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const [retryAttempt, setRetryAttempt] = useState(0);
-
-  const [resultData, setResultData] = useState<unknown>(null);
-  const [interstitialAdLoaded, setInterstitialAdLoaded] = useState(false);
-
-  // Dùng useRef để theo dõi xem người dùng đã nhận thưởng từ Rewarded Ad hay chưa
-  const rewardEarnedRef = useRef(false);
 
   const [processedImageForUpload, setProcessedImageForUpload] = useState<
     string | null
@@ -149,111 +112,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       mounted = false;
     };
   }, [image]);
-
-  // Cấu hình Rewarded Ad
-  useEffect(() => {
-    const unsubscribeRewardedLoaded = rewardedInterstitialAd.addAdEventListener(
-      RewardedAdEventType.LOADED,
-      () => {
-        logger.debug('Rewarded Ad loaded');
-        rewardEarnedRef.current = false; // Reset lại flag khi tải ad mới
-      },
-    );
-
-    const unsubscribeRewardedEarned = rewardedInterstitialAd.addAdEventListener(
-      RewardedAdEventType.EARNED_REWARD,
-      () => {
-        logger.debug('User earned reward');
-        rewardEarnedRef.current = true;
-        // Nếu người dùng nhận thưởng, chuyển ngay sang kết quả
-        navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
-          image,
-          diagnosisResult: resultData,
-        });
-      },
-    );
-
-    // Sự kiện khi Rewarded Ad bị đóng
-    const unsubscribeRewardedClosed = rewardedInterstitialAd.addAdEventListener(
-      AdEventType.CLOSED,
-      () => {
-        logger.debug('Rewarded Ad closed');
-        // Nếu chưa nhận thưởng (người dùng đóng sớm)
-        if (!rewardEarnedRef.current) {
-          try {
-            interstitialAd.show();
-          } catch {
-            navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
-              image,
-              diagnosisResult: resultData,
-            });
-          }
-        }
-        // Reset trạng thái và tải lại Rewarded Ad cho lần sử dụng sau
-        rewardedInterstitialAd.load();
-      },
-    );
-
-    // Tải Rewarded Ad lần đầu
-    rewardedInterstitialAd.load();
-
-    return () => {
-      unsubscribeRewardedLoaded();
-      unsubscribeRewardedEarned();
-      unsubscribeRewardedClosed();
-    };
-  }, [image, navigation, resultData, interstitialAdLoaded]);
-
-  // Cấu hình Interstitial Ad
-  useEffect(() => {
-    const unsubscribeInterstitialLoaded = interstitialAd.addAdEventListener(
-      AdEventType.LOADED,
-      () => {
-        logger.debug('Interstitial Ad loaded');
-        setInterstitialAdLoaded(true);
-      },
-    );
-
-    const unsubscribeInterstitialClosed = interstitialAd.addAdEventListener(
-      AdEventType.CLOSED,
-      () => {
-        // Khi Interstitial Ad đóng, chuyển sang kết quả
-        navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
-          image,
-          diagnosisResult: resultData,
-        });
-        // Reset trạng thái và tải lại Interstitial Ad cho lần sử dụng sau
-        setInterstitialAdLoaded(false);
-        interstitialAd.load();
-      },
-    );
-
-    // Tải Interstitial Ad lần đầu
-    interstitialAd.load();
-
-    return () => {
-      unsubscribeInterstitialLoaded();
-      unsubscribeInterstitialClosed();
-    };
-  }, [image, navigation, resultData]);
-
-  // Hàm xử lý hiển thị quảng cáo
-  const showAds = (resultParam: unknown) => {
-    try {
-      rewardedInterstitialAd.show();
-    } catch (error) {
-      logger.error('Lỗi khi hiển thị Rewarded Xen kẽ Ad:', error);
-      // Nếu có lỗi hiển thị Rewarded Ad, thử hiển thị Interstitial Ad
-      try {
-        interstitialAd.show();
-      } catch {
-        navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
-          image,
-          diagnosisResult: resultParam,
-        });
-      }
-    }
-  };
 
   React.useEffect(() => {
     // Use processedImageForUpload for face detection to avoid allocating huge native buffers
@@ -392,9 +250,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
 
       // Save image to permanent storage first (keep original full quality)
       const permanentUri = await imageStorage.saveImage(image);
-
-      // Use processed (cropped/resized) image for ML analysis to avoid OOM
-      const imageForAnalysis = processedImageForUpload || image;
 
       let result: any;
       const maxRetry = 5;
@@ -573,15 +428,16 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           result,
         });
 
-        setResultData(result);
-
         // Set progress to 100% when done
         setUploadProgress(100);
 
         cleanup();
         // Thêm timeout nhỏ để đảm bảo animation nodes được cleanup
         setTimeout(() => {
-          showAds(result);
+          navigation.navigate(SCREENS.RESULT_DIAGNOSIS, {
+            image,
+            diagnosisResult: result,
+          });
         }, 0);
       } else {
         setMessageError(result?.toString() ?? t('diagnosisFailed'));
@@ -593,40 +449,6 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
       setIsLoading(false);
       setUploadProgress(5);
       setRetryAttempt(0);
-    }
-  };
-
-  // Trước khi chạy chẩn đoán trên Android, yêu cầu người dùng xem quảng cáo
-  const handleDiagnoseWithConsent = () => {
-    if (Platform.OS === 'android') {
-      Alert.alert(
-        t('adConsentTitle'),
-        t('adConsentMessage'),
-        [
-          {
-            text: t('adConsentDecline'),
-            onPress: () => {
-              // Try to navigate to Home inside MainTab; if nested, navigate with params
-              try {
-                navigation.navigate(SCREENS.MAIN_TAB, { screen: SCREENS.HOME });
-              } catch (e) {
-                // Fallback to goBack if navigate fails
-                if (navigation.goBack) navigation.goBack();
-              }
-            },
-            style: 'cancel',
-          },
-          {
-            text: t('adConsentWatch'),
-            onPress: () => {
-              handleDiagnose();
-            },
-          },
-        ],
-        { cancelable: false },
-      );
-    } else {
-      handleDiagnose();
     }
   };
 
@@ -699,7 +521,7 @@ const PreviewImage = ({ navigation, route }: PreviewImageProps) => {
           }
           variant="primary"
           title={t('diagnose')}
-          onPress={handleDiagnoseWithConsent}
+          onPress={handleDiagnose}
           flex
         />
       </View>

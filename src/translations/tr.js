@@ -22,7 +22,8 @@ export default {
   ok: 'Tamam',
   cancel: 'İptal',
   adConsentTitle: 'Tanı yapmak için reklam izlemeniz gerekiyor',
-  adConsentMessage: 'Reklamlar sistemin sürdürülmesi için bize finansman sağlar',
+  adConsentMessage:
+    'Reklamlar sistemin sürdürülmesi için bize finansman sağlar',
   adConsentWatch: 'Reklamı izle',
   adConsentDecline: 'Hayır',
   guide: 'Kılavuz',

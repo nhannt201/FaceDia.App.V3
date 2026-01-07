@@ -30,25 +30,28 @@ const AboutScreen = () => {
     <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('aboutApp')}</Text>
-        <TouchableOpacity onPress={() => {
-          const handleShare = async () => {
-            try {
-              await Share.open({
-                message: `${t('downloadApp')} ${AppConfig.playStoreUrl}`,
-              });
-            } catch (err: any) {
-              // Ignore user-cancelled share action to avoid uncaught promise
-              if (
-                err &&
-                (err.message === 'User did not share' || err.error === 'User did not share' || err.code === 'ECANCELLED')
-              ) {
-                return;
+        <TouchableOpacity
+          onPress={() => {
+            const handleShare = async () => {
+              try {
+                await Share.open({
+                  message: `${t('downloadApp')} ${AppConfig.playStoreUrl}`,
+                });
+              } catch (err: any) {
+                // Ignore user-cancelled share action to avoid uncaught promise
+                if (
+                  err &&
+                  (err.message === 'User did not share' ||
+                    err.error === 'User did not share' ||
+                    err.code === 'ECANCELLED')
+                ) {
+                  return;
+                }
+                logger.error(err);
               }
-              logger.error(err);
-            }
-          };
-          handleShare();
-        }}
+            };
+            handleShare();
+          }}
         >
           <Image
             resizeMode="contain"

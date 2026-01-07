@@ -132,12 +132,12 @@ export const cropImageToFace = async (
         width: Math.min(
           Math.round(frame.width * (1 + paddingPercent * 2)),
           dimensions.width ||
-          Math.round(frame.width * (1 + paddingPercent * 2)),
+            Math.round(frame.width * (1 + paddingPercent * 2)),
         ),
         height: Math.min(
           Math.round(frame.height * (1 + paddingPercent * 2)),
           dimensions.height ||
-          Math.round(frame.height * (1 + paddingPercent * 2)),
+            Math.round(frame.height * (1 + paddingPercent * 2)),
         ),
       };
       logger.debug('Attempting padded crop');

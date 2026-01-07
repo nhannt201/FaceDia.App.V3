@@ -21,8 +21,10 @@ export default {
     'Wir benötigen Ihre Erlaubnis, um die Kamera zu verwenden',
   ok: 'OK',
   cancel: 'Abbrechen',
-  adConsentTitle: 'Sie müssen eine Anzeige ansehen, um die Diagnose durchzuführen',
-  adConsentMessage: 'Werbung hilft uns, das System zu finanzieren und zu warten',
+  adConsentTitle:
+    'Sie müssen eine Anzeige ansehen, um die Diagnose durchzuführen',
+  adConsentMessage:
+    'Werbung hilft uns, das System zu finanzieren und zu warten',
   adConsentWatch: 'Anzeige ansehen',
   adConsentDecline: 'Nein',
   guide: 'Anleitung',

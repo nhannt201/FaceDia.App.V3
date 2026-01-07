@@ -21,7 +21,8 @@ export default {
     'Precisamos da sua permissão para usar a câmera',
   ok: 'OK',
   cancel: 'Cancelar',
-  adConsentTitle: 'Você precisa assistir a um anúncio para realizar o diagnóstico',
+  adConsentTitle:
+    'Você precisa assistir a um anúncio para realizar o diagnóstico',
   adConsentMessage: 'Os anúncios nos ajudam a financiar e manter o sistema',
   adConsentWatch: 'Assistir anúncio',
   adConsentDecline: 'Não',

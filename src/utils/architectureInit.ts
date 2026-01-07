@@ -21,7 +21,8 @@ export const initializeNewArchitectureSupport = (): void => {
           // Silently ignore the call in New Architecture
           if (__DEV__) {
             logger.debug(
-              `[New Architecture] Layout animation ${enabled ? 'enable' : 'disable'
+              `[New Architecture] Layout animation ${
+                enabled ? 'enable' : 'disable'
               } call ignored - not supported in Fabric`,
             );
           }
@@ -44,9 +45,10 @@ export const logArchitectureInfo = (): void => {
     logger.debug('=== React Native Architecture Info ===');
     logger.debug(`Platform: ${Platform.OS}`);
     logger.debug(
-      `Architecture: ${isFabricEnabled()
-        ? 'New Architecture (Fabric)'
-        : 'Legacy Architecture (Paper)'
+      `Architecture: ${
+        isFabricEnabled()
+          ? 'New Architecture (Fabric)'
+          : 'Legacy Architecture (Paper)'
       }`,
     );
     logger.debug(

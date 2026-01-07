@@ -44,7 +44,7 @@ const LoadingModal = ({
             <View
               style={[
                 styles.progressFill,
-                { width: `${Math.min(uploadProgress, 100)}%` }
+                { width: `${Math.min(uploadProgress, 100)}%` },
               ]}
             />
           </View>

@@ -50,6 +50,7 @@ useFocusEffect(
 ### 2. Multiple Mounted Checks
 
 Kiểm tra mounted state ở nhiều điểm:
+
 - Trước khi mở ImagePicker
 - Sau khi ImagePicker trả về kết quả
 - Trước khi xử lý file
@@ -96,7 +97,7 @@ const validateToContinue = async (imageUri: string) => {
 
   try {
     setIsCameraActive(false);
-    
+
     // Defer navigation to next tick
     setTimeout(() => {
       if (isMountedRef.current && navigation) {
@@ -129,7 +130,7 @@ try {
   if (result.didCancel) { ... }
   if (result.errorCode) { ... }
   if (!result.assets || result.assets.length === 0) { ... }
-  
+
 } catch (error) {
   console.error('[ImagePicker] Exception:', error);
   if (isMountedRef.current) {

@@ -22,7 +22,8 @@ export default {
   ok: 'ठीक है',
   cancel: 'रद्द करें',
   adConsentTitle: 'निदान करने के लिए आपको विज्ञापन देखना होगा',
-  adConsentMessage: 'विज्ञापन हमें सिस्टम बनाए रखने के लिए धन जुटाने में मदद करते हैं',
+  adConsentMessage:
+    'विज्ञापन हमें सिस्टम बनाए रखने के लिए धन जुटाने में मदद करते हैं',
   adConsentWatch: 'विज्ञापन देखें',
   adConsentDecline: 'नहीं',
   guide: 'मार्गदर्शिका',

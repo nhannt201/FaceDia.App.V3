@@ -21,8 +21,10 @@ export default {
     'Nous avons besoin de votre permission pour utiliser votre caméra',
   ok: 'OK',
   cancel: 'Annuler',
-  adConsentTitle: 'Vous devez regarder une publicité pour effectuer le diagnostic',
-  adConsentMessage: "Les publicités nous aident à financer et maintenir le système",
+  adConsentTitle:
+    'Vous devez regarder une publicité pour effectuer le diagnostic',
+  adConsentMessage:
+    'Les publicités nous aident à financer et maintenir le système',
   adConsentWatch: 'Regarder la publicité',
   adConsentDecline: 'Non',
   guide: 'Guide',

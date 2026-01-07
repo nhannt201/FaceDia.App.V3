@@ -137,7 +137,7 @@ const DetailArea: React.FC<DetailAreaProps> = ({
                   style={[
                     styles.navButton,
                     currentIndex === totalDetails - 1 &&
-                    styles.navButtonDisabled,
+                      styles.navButtonDisabled,
                   ]}
                 >
                   <Image
