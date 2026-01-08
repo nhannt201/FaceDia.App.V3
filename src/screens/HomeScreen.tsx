@@ -190,7 +190,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         >
           <BannerAd
             unitId={bannerAdUnitId}
-            size={BannerAdSize.LEADERBOARD}
+            size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
             requestOptions={{ requestNonPersonalizedAdsOnly: true }}
             onAdLoaded={() => {
               setIsBannerVisible(true);
