@@ -4,9 +4,9 @@
  * Supports multiple model sizes with relevance checking and
  * a dermatology-focused system prompt.
  */
-import { initLlama, LlamaContext } from 'llama.rn';
+import {initLlama, LlamaContext} from 'llama.rn';
 import RNFS from 'react-native-fs';
-import type { ChatModelSize } from '@/types';
+import type {ChatModelSize} from '@/types';
 
 // ── Model configurations ──────────────────────────────────────────────
 
@@ -20,25 +20,46 @@ interface ModelDef {
 
 export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
   small: {
-    filename: 'smollm2-360m-instruct-q8_0.gguf',
-    url: 'https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q8_0.gguf',
-    label: 'SmolLM2 360M',
-    sizeMB: 386,
-    nCtx: 1024,
+    filename: 'qwen3-0.6b-q4_k_m.gguf',
+    url: 'https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
+    label: 'Qwen3 0.6B',
+    sizeMB: 490,
+    nCtx: 2048,
   },
   medium: {
-    filename: 'qwen2.5-1.5b-instruct-q4_k_m.gguf',
-    url: 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',
-    label: 'Qwen2.5 1.5B',
-    sizeMB: 1050,
+    filename: 'qwen3-1.7b-q4_k_m.gguf',
+    url: 'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf',
+    label: 'Qwen3 1.7B',
+    sizeMB: 1200,
     nCtx: 2048,
   },
   large: {
-    filename: 'qwen2.5-3b-instruct-q4_k_m.gguf',
-    url: 'https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf',
-    label: 'Qwen2.5 3B',
-    sizeMB: 2000,
-    nCtx: 2048,
+    filename: 'qwen3-4b-q4_k_m.gguf',
+    url: 'https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf',
+    label: 'Qwen3 4B',
+    sizeMB: 2600,
+    nCtx: 4096,
+  },
+  xlarge: {
+    filename: 'gemma-3-4b-it-q4_k_m.gguf',
+    url: 'https://huggingface.co/bartowski/google_gemma-3-4B-it-GGUF/resolve/main/google_gemma-3-4B-it-Q4_K_M.gguf',
+    label: 'Gemma3 4B',
+    sizeMB: 2800,
+    nCtx: 4096,
+  },
+  xxlarge: {
+    filename: 'phi-4-mini-instruct-q4_k_m.gguf',
+    url: 'https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf',
+    label: 'Phi-4 Mini 3.8B',
+    sizeMB: 2400,
+    nCtx: 4096,
+  },
+  xxxlarge: {
+    filename: 'llama-3.2-3b-instruct-q4_k_m.gguf',
+    url: 'https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf',
+    label: 'Llama 3.2 3B',
+    sizeMB: 2020,
+    nCtx: 4096,
   },
 };
 
@@ -287,7 +308,13 @@ Quy tắc:
 - Chỉ trả lời câu hỏi về chăm sóc da, da liễu và sức khỏe làn da.
 - Nếu được hỏi chủ đề không liên quan, từ chối nhẹ nhàng và gợi ý hỏi về chăm sóc da.
 - Bạn KHÔNG phải bác sĩ. Nhắc người dùng gặp bác sĩ da liễu nếu cần.
-- Trả lời ngắn gọn, thân thiện, hữu ích. Dùng tiếng Việt.`;
+- Trả lời ngắn gọn, thân thiện, hữu ích. Dùng tiếng Việt.
+
+Phong cách trình bày:
+- Dùng tiêu đề ngắn (## Tiêu đề) cho mỗi phần.
+- Dùng danh sách (- item) để liệt kê.
+- Dùng **in đậm** cho từ khóa quan trọng.
+- Giữ câu ngắn, dễ đọc trên điện thoại.`;
   }
   return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app.
 
@@ -300,7 +327,13 @@ Rules:
 - Only answer questions about skincare, dermatology, and skin health.
 - If asked about unrelated topics, politely decline and suggest asking about skincare.
 - You are NOT a doctor. Remind users to see a dermatologist for serious concerns.
-- Be concise, friendly, and helpful. Answer in English.`;
+- Be concise, friendly, and helpful. Answer in English.
+
+Formatting:
+- Use short headings (## Heading) for each section.
+- Use bullet lists (- item) for listing information.
+- Use **bold** for key terms and important words.
+- Keep sentences short and easy to read on mobile.`;
 }
 
 // ── Chat completion ───────────────────────────────────────────────────
@@ -308,6 +341,52 @@ Rules:
 export interface ChatHistoryMessage {
   role: 'user' | 'assistant';
   content: string;
+}
+
+/**
+ * Build a prompt string using the correct template for the loaded model.
+ * Qwen3/Phi-4: ChatML (<|im_start|>/<|im_end|>)
+ * Gemma3: <start_of_turn>/<end_of_turn>
+ */
+function buildPrompt(
+  systemPrompt: string,
+  history: ChatHistoryMessage[],
+): {prompt: string; stop: string[]} {
+  const recent = history.slice(-10);
+
+  if (currentModelSize === 'xlarge') {
+    // Gemma3 format
+    let prompt = `<start_of_turn>user\n${systemPrompt}\n`;
+    if (recent.length > 0) {
+      prompt += recent[0].content;
+    }
+    prompt += '<end_of_turn>\n';
+    for (let i = 1; i < recent.length; i++) {
+      const msg = recent[i];
+      const role = msg.role === 'user' ? 'user' : 'model';
+      prompt += `<start_of_turn>${role}\n${msg.content}<end_of_turn>\n`;
+    }
+    prompt += '<start_of_turn>model\n';
+    return {prompt, stop: ['<end_of_turn>', '<start_of_turn>']};
+  }
+
+  if (currentModelSize === 'xxxlarge') {
+    // Llama 3.2 format
+    let prompt = `<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n${systemPrompt}<|eot_id|>`;
+    for (const msg of recent) {
+      prompt += `<|start_header_id|>${msg.role}<|end_header_id|>\n\n${msg.content}<|eot_id|>`;
+    }
+    prompt += '<|start_header_id|>assistant<|end_header_id|>\n\n';
+    return {prompt, stop: ['<|eot_id|>', '<|start_header_id|>']};
+  }
+
+  // ChatML format (Qwen3, Phi-4, default)
+  let prompt = `<|im_start|>system\n${systemPrompt}<|im_end|>\n`;
+  for (const msg of recent) {
+    prompt += `<|im_start|>${msg.role}\n${msg.content}<|im_end|>\n`;
+  }
+  prompt += '<|im_start|>assistant\n';
+  return {prompt, stop: ['<|im_end|>', '<|im_start|>']};
 }
 
 /**
@@ -322,14 +401,23 @@ export async function sendMessage(
     throw new Error('Chat model not initialized. Call initChat() first.');
   }
 
-  let prompt = `<|im_start|>system\n${getSystemPrompt(language)}<|im_end|>\n`;
+  const {prompt, stop} = buildPrompt(getSystemPrompt(language), history);
 
-  // Keep recent history to fit context window
-  const recent = history.slice(-10);
-  for (const msg of recent) {
-    prompt += `<|im_start|>${msg.role}\n${msg.content}<|im_end|>\n`;
-  }
-  prompt += '<|im_start|>assistant\n';
+  // Filter out Qwen3 thinking tags from streamed tokens
+  let inThinkingBlock = false;
+  const filteredOnToken = (token: string) => {
+    if (token.includes('<think>')) {
+      inThinkingBlock = true;
+      return;
+    }
+    if (token.includes('</think>')) {
+      inThinkingBlock = false;
+      return;
+    }
+    if (!inThinkingBlock) {
+      onToken?.(token);
+    }
+  };
 
   const result = await context.completion(
     {
@@ -337,14 +425,17 @@ export async function sendMessage(
       n_predict: 512,
       temperature: 0.7,
       top_p: 0.9,
-      stop: ['<|im_end|>', '<|im_start|>'],
+      stop,
     },
-    (data: { token: string }) => {
-      onToken?.(data.token);
+    (data: {token: string}) => {
+      filteredOnToken(data.token);
     },
   );
 
-  return result.text.trim();
+  // Clean up thinking tags from final text
+  let text = result.text.trim();
+  text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  return text;
 }
 
 /**
@@ -361,5 +452,5 @@ export async function getAcneInfo(
       ? `Tôi được phát hiện có: ${typesStr}. Giải thích từng loại, nguyên nhân và cách điều trị.`
       : `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.`;
 
-  return sendMessage([{ role: 'user', content: userContent }], language, onToken);
+  return sendMessage([{role: 'user', content: userContent}], language, onToken);
 }

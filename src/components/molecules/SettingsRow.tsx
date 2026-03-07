@@ -11,6 +11,7 @@ interface SettingsRowProps {
   onPress?: () => void;
   rightElement?: React.ReactNode;
   danger?: boolean;
+  noBorder?: boolean;
 }
 
 const SettingsRow = ({
@@ -19,13 +20,14 @@ const SettingsRow = ({
   onPress,
   rightElement,
   danger = false,
+  noBorder = false,
 }: SettingsRowProps) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
     <TouchableOpacity
-      style={styles.row}
+      style={[styles.row, noBorder && styles.noBorder]}
       onPress={onPress}
       disabled={!onPress}
       activeOpacity={onPress ? 0.6 : 1}>
@@ -49,6 +51,9 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: Spacing.lg,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.divider,
+    },
+    noBorder: {
+      borderBottomWidth: 0,
     },
     label: {
       ...Typography.bodyMedium,

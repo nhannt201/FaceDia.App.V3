@@ -23,7 +23,7 @@ describe('chatService', () => {
       const result = await isModelAvailable('small');
       expect(result).toBe(true);
       expect(RNFS.exists).toHaveBeenCalledWith(
-        expect.stringContaining('smollm2-360m-instruct-q8_0.gguf'),
+        expect.stringContaining('qwen3-0.6b-q4_k_m.gguf'),
       );
     });
 
@@ -37,7 +37,7 @@ describe('chatService', () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       await isModelAvailable('medium');
       expect(RNFS.exists).toHaveBeenCalledWith(
-        expect.stringContaining('qwen2.5-1.5b-instruct-q4_k_m.gguf'),
+        expect.stringContaining('qwen3-1.7b-q4_k_m.gguf'),
       );
     });
   });
@@ -56,8 +56,8 @@ describe('chatService', () => {
       expect(result).toBe(true);
       expect(initLlama).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: expect.stringContaining('smollm2-360m-instruct-q8_0.gguf'),
-          n_ctx: 1024,
+          model: expect.stringContaining('qwen3-0.6b-q4_k_m.gguf'),
+          n_ctx: 2048,
         }),
       );
     });

@@ -1,4 +1,4 @@
-import React, {useMemo, useState, useCallback, useEffect, useRef} from 'react';
+import React, {useMemo, useState, useCallback} from 'react';
 import {
   View,
   Text,
@@ -21,12 +21,15 @@ import {
   CheckCircle,
   X,
 } from 'lucide-react-native';
+import {useDispatch} from 'react-redux';
 import {useThemeColors} from '@/theme/ThemeProvider';
 import {ColorPalette} from '@/theme/colors';
 import {Typography} from '@/theme/typography';
 import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
 import {Card, AppButton, DisclaimerBanner} from '@/components';
 import {ScreenName} from '@/navigation/ScreenName';
+import {clearChat} from '@/store/slices/chatSlice';
+import {AppDispatch} from '@/store/store';
 import {ScanResult, ClassificationResult, DetectionDetail} from '@/types';
 
 const acneTypeColors: Record<string, string> = {
@@ -46,6 +49,7 @@ const ResultScreen = () => {
   const navigation = useNavigation<StackNavigationProp<any>>();
   const route = useRoute();
   const {t} = useTranslation();
+  const dispatch = useDispatch<AppDispatch>();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const result = (route.params as any)?.result as ScanResult;
@@ -87,17 +91,9 @@ const ResultScreen = () => {
 
   const handleAskAI = useCallback(() => {
     const acneTypes = result.average.map(a => a.type);
+    dispatch(clearChat());
     navigation.navigate(ScreenName.CHAT, {acneTypes});
-  }, [result, navigation]);
-
-  // Auto-send results to AI chat when acne is detected
-  const hasAutoSent = useRef(false);
-  useEffect(() => {
-    if (hasAcne && !hasAutoSent.current) {
-      hasAutoSent.current = true;
-      handleAskAI();
-    }
-  }, [hasAcne, handleAskAI]);
+  }, [result, navigation, dispatch]);
 
   if (!result) {
     return (

@@ -58,6 +58,7 @@ export default {
     requestPermission: 'Grant Permission',
     analyzing: 'Analyzing your skin...',
     pleaseWait: 'Please wait a moment.',
+    cropHint: 'Draw a rectangle on the area to diagnose',
   },
   result: {
     title: 'Scan Results',
@@ -84,9 +85,14 @@ export default {
       'Higher values show more potential detections. Lower values show only high-confidence results.',
     sensitivityLow: 'Low',
     sensitivityHigh: 'High',
-    chatModel: 'AI Model',
+    chatModel: 'AI Chat Model',
     chatModelDesc:
-      'Larger models are smarter but require more storage and memory. Download happens in Chat screen.',
+      'Larger models are smarter but require more storage and memory. This model is used for the chat assistant only.',
+    modelVersions: 'Scan Models',
+    detectionModel: 'Acne Detection',
+    classificationModel: 'Acne Classification',
+    modelVersionsDesc:
+      'These models run the acne scan. Sensitivity setting above controls their detection threshold.',
     about: 'About',
     version: 'Version',
     privacy: 'Privacy Policy',

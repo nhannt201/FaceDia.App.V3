@@ -1,4 +1,4 @@
-import React, {useState, useMemo} from 'react';
+import React, {useState, useMemo, useCallback, useRef} from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import {
   Platform,
   Image,
   ActivityIndicator,
+  PanResponder,
+  Dimensions,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
@@ -16,7 +18,15 @@ import {StackNavigationProp} from '@react-navigation/stack';
 import {useTranslation} from 'react-i18next';
 import {useDispatch, useSelector} from 'react-redux';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
-import {ArrowLeft, Camera, Lightbulb, Focus, Ban} from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Camera,
+  Lightbulb,
+  Focus,
+  Ban,
+  Crop,
+  Maximize,
+} from 'lucide-react-native';
 import {useThemeColors} from '@/theme/ThemeProvider';
 import {ColorPalette} from '@/theme/colors';
 import {Typography} from '@/theme/typography';
@@ -28,6 +38,16 @@ import {startScan, scanSuccess, scanFailed} from '@/store/slices/scanSlice';
 import {runInference, generateScanId} from '@/services/mlService';
 import {scanStorage} from '@/services/storage';
 import {ScanResult} from '@/types';
+import ImageEditor from '@react-native-community/image-editor';
+
+interface CropRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const MIN_CROP_SIZE = 80;
 
 const ScanScreen = () => {
   const insets = useSafeAreaInsets();
@@ -39,8 +59,77 @@ const ScanScreen = () => {
   );
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [cropEnabled, setCropEnabled] = useState(false);
+  const [cropRegion, setCropRegion] = useState<CropRegion | null>(null);
+  const [previewSize, setPreviewSize] = useState({width: 0, height: 0});
+  const [imageNaturalSize, setImageNaturalSize] = useState({
+    width: 0,
+    height: 0,
+  });
+  const dragStart = useRef({x: 0, y: 0});
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const cropPanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => cropEnabled,
+        onMoveShouldSetPanResponder: () => cropEnabled,
+        onPanResponderGrant: evt => {
+          dragStart.current = {
+            x: evt.nativeEvent.locationX,
+            y: evt.nativeEvent.locationY,
+          };
+          setCropRegion({
+            x: evt.nativeEvent.locationX,
+            y: evt.nativeEvent.locationY,
+            width: 0,
+            height: 0,
+          });
+        },
+        onPanResponderMove: evt => {
+          const curX = evt.nativeEvent.locationX;
+          const curY = evt.nativeEvent.locationY;
+          const x = Math.max(0, Math.min(dragStart.current.x, curX));
+          const y = Math.max(0, Math.min(dragStart.current.y, curY));
+          const w = Math.min(
+            Math.abs(curX - dragStart.current.x),
+            previewSize.width - x,
+          );
+          const h = Math.min(
+            Math.abs(curY - dragStart.current.y),
+            previewSize.height - y,
+          );
+          setCropRegion({x, y, width: w, height: h});
+        },
+        onPanResponderRelease: () => {
+          setCropRegion(prev => {
+            if (
+              prev &&
+              (prev.width < MIN_CROP_SIZE || prev.height < MIN_CROP_SIZE)
+            ) {
+              return null;
+            }
+            return prev;
+          });
+        },
+      }),
+    [cropEnabled, previewSize],
+  );
+
+  const handlePreviewLayout = useCallback((e: any) => {
+    const {width, height} = e.nativeEvent.layout;
+    setPreviewSize({width, height});
+  }, []);
+
+  const handleImageSelected = useCallback((uri: string) => {
+    setSelectedImage(uri);
+    setCropEnabled(false);
+    setCropRegion(null);
+    Image.getSize(uri, (w, h) => {
+      setImageNaturalSize({width: w, height: h});
+    });
+  }, []);
 
   const requestCameraPermission = async (): Promise<boolean> => {
     if (Platform.OS !== 'android') return true;
@@ -67,7 +156,7 @@ const ScanScreen = () => {
       },
       response => {
         if (response.assets && response.assets[0]?.uri) {
-          setSelectedImage(response.assets[0].uri);
+          handleImageSelected(response.assets[0].uri);
         }
       },
     );
@@ -83,7 +172,7 @@ const ScanScreen = () => {
       },
       response => {
         if (response.assets && response.assets[0]?.uri) {
-          setSelectedImage(response.assets[0].uri);
+          handleImageSelected(response.assets[0].uri);
         }
       },
     );
@@ -96,7 +185,31 @@ const ScanScreen = () => {
     dispatch(startScan());
 
     try {
-      const {average, details} = await runInference(selectedImage, sensitivity);
+      let imageToScan = selectedImage;
+
+      // Crop image if crop region is set
+      if (
+        cropEnabled &&
+        cropRegion &&
+        previewSize.width > 0 &&
+        imageNaturalSize.width > 0
+      ) {
+        const scaleX = imageNaturalSize.width / previewSize.width;
+        const scaleY = imageNaturalSize.height / previewSize.height;
+        const cropData = {
+          offset: {
+            x: Math.round(cropRegion.x * scaleX),
+            y: Math.round(cropRegion.y * scaleY),
+          },
+          size: {
+            width: Math.round(cropRegion.width * scaleX),
+            height: Math.round(cropRegion.height * scaleY),
+          },
+        };
+        imageToScan = await ImageEditor.cropImage(selectedImage, cropData);
+      }
+
+      const {average, details} = await runInference(imageToScan, sensitivity);
       const scanId = generateScanId();
 
       const result: ScanResult = {
@@ -139,11 +252,58 @@ const ScanScreen = () => {
       <View style={styles.content}>
         {selectedImage ? (
           <View style={styles.previewContainer}>
-            <Image
-              source={{uri: selectedImage}}
-              style={styles.previewImage}
-              resizeMode="contain"
-            />
+            <View
+              style={styles.previewImageWrap}
+              onLayout={handlePreviewLayout}
+              {...(cropEnabled ? cropPanResponder.panHandlers : {})}>
+              <Image
+                source={{uri: selectedImage}}
+                style={styles.previewImage}
+                resizeMode="contain"
+              />
+              {cropEnabled && cropRegion && cropRegion.width > 0 && (
+                <View
+                  style={[
+                    styles.cropOverlay,
+                    {
+                      left: cropRegion.x,
+                      top: cropRegion.y,
+                      width: cropRegion.width,
+                      height: cropRegion.height,
+                      borderColor: colors.primary,
+                    },
+                  ]}
+                />
+              )}
+            </View>
+            <TouchableOpacity
+              style={[
+                styles.cropToggle,
+                {
+                  backgroundColor: cropEnabled
+                    ? colors.primary
+                    : colors.surface,
+                },
+              ]}
+              onPress={() => {
+                setCropEnabled(prev => !prev);
+                if (cropEnabled) {
+                  setCropRegion(null);
+                }
+              }}>
+              {cropEnabled ? (
+                <Maximize size={18} color={colors.white} strokeWidth={2} />
+              ) : (
+                <Crop size={18} color={colors.textPrimary} strokeWidth={2} />
+              )}
+            </TouchableOpacity>
+            {cropEnabled && (
+              <View style={styles.cropHint}>
+                <Text style={[styles.cropHintText, {color: colors.white}]}>
+                  {t('scan.cropHint')}
+                </Text>
+              </View>
+            )}
             {isAnalyzing && (
               <View style={styles.analyzingOverlay}>
                 <ActivityIndicator size="large" color={colors.white} />
@@ -190,7 +350,11 @@ const ScanScreen = () => {
             <AppButton
               title={t('common.cancel')}
               variant="secondary"
-              onPress={() => setSelectedImage(null)}
+              onPress={() => {
+                setSelectedImage(null);
+                setCropEnabled(false);
+                setCropRegion(null);
+              }}
               style={styles.actionButton}
               disabled={isAnalyzing}
             />
@@ -261,9 +425,45 @@ const createStyles = (colors: ColorPalette) =>
       overflow: 'hidden',
       backgroundColor: colors.black,
     },
+    previewImageWrap: {
+      flex: 1,
+      position: 'relative',
+    },
     previewImage: {
       width: '100%',
       height: '100%',
+    },
+    cropOverlay: {
+      position: 'absolute',
+      borderWidth: 2,
+      borderStyle: 'dashed',
+      backgroundColor: 'rgba(255,255,255,0.1)',
+    },
+    cropToggle: {
+      position: 'absolute',
+      top: Spacing.sm,
+      right: Spacing.sm,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      ...Shadow.sm,
+    },
+    cropHint: {
+      position: 'absolute',
+      bottom: Spacing.sm,
+      left: 0,
+      right: 0,
+      alignItems: 'center',
+    },
+    cropHintText: {
+      ...Typography.small,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.sm,
+      overflow: 'hidden',
     },
     analyzingOverlay: {
       ...StyleSheet.absoluteFillObject,

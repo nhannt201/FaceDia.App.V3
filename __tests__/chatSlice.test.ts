@@ -14,6 +14,8 @@ describe('chatSlice', () => {
     isGenerating: false,
     isModelLoaded: false,
     isModelAvailable: false,
+    isDownloading: false,
+    downloadProgress: 0,
     error: null,
   };
 

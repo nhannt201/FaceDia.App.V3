@@ -7,6 +7,8 @@ import {
   Alert,
   RefreshControl,
   Image,
+  TouchableOpacity,
+  Linking,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
@@ -22,7 +24,19 @@ import {ScreenName} from '@/navigation/ScreenName';
 import {DisclaimerBanner, ScanHistoryList, AppButton} from '@/components';
 import {RootState, AppDispatch} from '@/store/store';
 import {setHistory, deleteHistoryItem} from '@/store/slices/scanSlice';
+import {
+  setModelAvailable,
+  setModelLoaded,
+  setDownloading,
+  setDownloadProgress,
+} from '@/store/slices/chatSlice';
 import {scanStorage} from '@/services/storage';
+import {initModels} from '@/services/mlService';
+import {
+  isModelAvailable as checkModelAvailable,
+  downloadModel,
+  initChat,
+} from '@/services/chatService';
 import {ScanHistoryItem} from '@/types';
 
 const getTimeGreeting = (t: any): string => {
@@ -50,6 +64,7 @@ const HomeScreen = () => {
   const {t} = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const history = useSelector((state: RootState) => state.scan.history);
+  const chatModel = useSelector((state: RootState) => state.settings.chatModel);
   const [refreshing, setRefreshing] = useState(false);
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -64,6 +79,33 @@ const HomeScreen = () => {
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
+
+  // Initialize ML models and auto-download default chat model on first launch
+  useEffect(() => {
+    const init = async () => {
+      await initModels();
+      const available = await checkModelAvailable(chatModel);
+      if (!available) {
+        dispatch(setDownloading(true));
+        downloadModel(chatModel, progress => {
+          dispatch(setDownloadProgress(progress));
+        }).then(async success => {
+          dispatch(setDownloading(false));
+          if (success) {
+            dispatch(setModelAvailable(true));
+            const loaded = await initChat(chatModel);
+            dispatch(setModelLoaded(loaded));
+          }
+        });
+      } else {
+        dispatch(setModelAvailable(true));
+        const loaded = await initChat(chatModel);
+        dispatch(setModelLoaded(loaded));
+      }
+    };
+    init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -108,15 +150,26 @@ const HomeScreen = () => {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerTextContainer}>
+            <Text style={styles.appNameText}>{t('app.name')}</Text>
             <Text style={styles.welcomeText}>{greeting}</Text>
             <Text style={styles.subtitleText}>{subtitle}</Text>
           </View>
-          <View style={styles.logoContainer}>
+          <TouchableOpacity
+            style={styles.logoContainer}
+            onPress={() => {
+              Linking.openURL('market://details?id=com.fivecanh.acnoryx').catch(
+                () =>
+                  Linking.openURL(
+                    'https://play.google.com/store/apps/details?id=com.fivecanh.acnoryx',
+                  ),
+              );
+            }}
+            activeOpacity={0.7}>
             <Image
               source={require('@/assets/images/ic_launcher.webp')}
               style={styles.logoImage}
             />
-          </View>
+          </TouchableOpacity>
         </View>
 
         {/* Scan Button */}
@@ -200,6 +253,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     headerTextContainer: {
       flex: 1,
+    },
+    appNameText: {
+      ...Typography.h3,
+      color: colors.primary,
+      marginBottom: 2,
     },
     welcomeText: {
       ...Typography.h2,

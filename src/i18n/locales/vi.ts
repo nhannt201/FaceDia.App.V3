@@ -58,6 +58,7 @@ export default {
     requestPermission: 'Cấp quyền',
     analyzing: 'Đang phân tích làn da của bạn...',
     pleaseWait: 'Chờ chút xíu nhé.',
+    cropHint: 'Vẽ khung lên vùng cần chẩn đoán',
   },
   result: {
     title: 'Kết quả quét',
@@ -84,9 +85,14 @@ export default {
       'Giá trị cao hơn sẽ hiển thị nhiều kết quả hơn. Giá trị thấp chỉ hiển thị kết quả có độ tin cậy cao.',
     sensitivityLow: 'Thấp',
     sensitivityHigh: 'Cao',
-    chatModel: 'Mô hình AI',
+    chatModel: 'Mô hình AI Chat',
     chatModelDesc:
-      'Mô hình lớn hơn thông minh hơn nhưng cần nhiều bộ nhớ hơn. Tải xuống trong màn hình Chat.',
+      'Mô hình lớn hơn thông minh hơn nhưng cần nhiều bộ nhớ hơn. Mô hình này chỉ dùng cho trợ lý chat.',
+    modelVersions: 'Mô hình quét',
+    detectionModel: 'Nhận diện mụn',
+    classificationModel: 'Phân loại mụn',
+    modelVersionsDesc:
+      'Các mô hình này thực hiện quét mụn. Cài đặt độ nhạy ở trên điều chỉnh ngưỡng phát hiện.',
     about: 'Về ứng dụng',
     version: 'Phiên bản',
     privacy: 'Chính sách bảo mật',

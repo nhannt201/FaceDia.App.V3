@@ -12,6 +12,8 @@ interface ChatState {
   isGenerating: boolean;
   isModelLoaded: boolean;
   isModelAvailable: boolean;
+  isDownloading: boolean;
+  downloadProgress: number;
   error: string | null;
 }
 
@@ -20,6 +22,8 @@ const initialState: ChatState = {
   isGenerating: false,
   isModelLoaded: false,
   isModelAvailable: false,
+  isDownloading: false,
+  downloadProgress: 0,
   error: null,
 };
 
@@ -47,6 +51,15 @@ const chatSlice = createSlice({
     setError(state, action: PayloadAction<string | null>) {
       state.error = action.payload;
     },
+    setDownloading(state, action: PayloadAction<boolean>) {
+      state.isDownloading = action.payload;
+      if (!action.payload) {
+        state.downloadProgress = 0;
+      }
+    },
+    setDownloadProgress(state, action: PayloadAction<number>) {
+      state.downloadProgress = action.payload;
+    },
     clearChat(state) {
       state.messages = [];
       state.error = null;
@@ -61,6 +74,8 @@ export const {
   updateLastMessage,
   setGenerating,
   setError,
+  setDownloading,
+  setDownloadProgress,
   clearChat,
 } = chatSlice.actions;
 

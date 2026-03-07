@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, {useState, useEffect, useCallback, useMemo} from 'react';
 import {
   View,
   Text,
@@ -11,34 +11,34 @@ import {
   Image,
   TouchableOpacity,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { Camera, Image as ImageIcon, Lock, HardDrive } from 'lucide-react-native';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { ColorPalette } from '@/theme/colors';
-import { Typography } from '@/theme/typography';
-import { Spacing } from '@/theme/spacing';
-import { SettingsRow, Card } from '@/components';
-import { AppDispatch, RootState } from '@/store/store';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useTranslation} from 'react-i18next';
+import {useDispatch, useSelector} from 'react-redux';
+import {Camera, Image as ImageIcon, Lock, HardDrive} from 'lucide-react-native';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {ColorPalette} from '@/theme/colors';
+import {Typography} from '@/theme/typography';
+import {Spacing} from '@/theme/spacing';
+import {SettingsRow, Card} from '@/components';
+import {AppDispatch, RootState} from '@/store/store';
 import {
   setLanguage,
   setThemeMode,
   setSensitivity,
   setChatModel,
 } from '@/store/slices/settingsSlice';
-import { clearHistory } from '@/store/slices/scanSlice';
-import { scanStorage } from '@/services/storage';
-import { MODEL_CONFIGS } from '@/services/chatService';
+import {clearHistory} from '@/store/slices/scanSlice';
+import {scanStorage} from '@/services/storage';
+import {MODEL_CONFIGS} from '@/services/chatService';
 import i18n from '@/i18n';
-import { ThemeMode, ChatModelSize } from '@/types';
+import {ThemeMode, ChatModelSize} from '@/types';
 const appVersion: string = require('../../package.json').version;
 
 type PermStatus = 'granted' | 'denied' | 'not_asked';
 
 const SettingsScreen = () => {
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const [showAbout, setShowAbout] = useState(false);
   const [cameraStatus, setCameraStatus] = useState<PermStatus>('not_asked');
@@ -53,7 +53,14 @@ const SettingsScreen = () => {
   );
   const chatModel = useSelector((state: RootState) => state.settings.chatModel);
 
-  const modelSizes: ChatModelSize[] = ['small', 'medium', 'large'];
+  const modelSizes: ChatModelSize[] = [
+    'small',
+    'medium',
+    'large',
+    'xlarge',
+    'xxlarge',
+    'xxxlarge',
+  ];
 
   const themeModes: ThemeMode[] = ['system', 'light', 'dark'];
   const themeModeLabels: Record<ThemeMode, string> = {
@@ -113,8 +120,8 @@ const SettingsScreen = () => {
     setCameraStatus(result === 'granted' ? 'granted' : 'denied');
     if (result === 'never_ask_again') {
       Alert.alert(t('settings.permissions'), t('settings.permCamera'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('settings.openSettings'), onPress: handleOpenSettings },
+        {text: t('common.cancel'), style: 'cancel'},
+        {text: t('settings.openSettings'), onPress: handleOpenSettings},
       ]);
     }
   };
@@ -130,8 +137,8 @@ const SettingsScreen = () => {
     setGalleryStatus(result === 'granted' ? 'granted' : 'denied');
     if (result === 'never_ask_again') {
       Alert.alert(t('settings.permissions'), t('settings.permGallery'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('settings.openSettings'), onPress: handleOpenSettings },
+        {text: t('common.cancel'), style: 'cancel'},
+        {text: t('settings.openSettings'), onPress: handleOpenSettings},
       ]);
     }
   };
@@ -144,7 +151,7 @@ const SettingsScreen = () => {
 
   const handleClearData = () => {
     Alert.alert(t('common.confirm'), t('settings.clearDataConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
+      {text: t('common.cancel'), style: 'cancel'},
       {
         text: t('common.confirm'),
         style: 'destructive',
@@ -158,7 +165,7 @@ const SettingsScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, {paddingTop: insets.top}]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -191,36 +198,8 @@ const SettingsScreen = () => {
                 {Math.round(sensitivity * 100)}%
               </Text>
             </View>
-            <View style={styles.sliderContainer}>
-              <Text style={styles.sliderBound}>
-                {t('settings.sensitivityLow')}
-              </Text>
-              <View style={styles.sliderTrack}>
-                <View
-                  style={[
-                    styles.sliderFill,
-                    {
-                      width: `${((sensitivity - 0.01) / 0.49) * 100}%`,
-                      backgroundColor: colors.primary,
-                    },
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.sliderThumb,
-                    {
-                      left: `${((sensitivity - 0.01) / 0.49) * 100}%`,
-                      backgroundColor: colors.primary,
-                    },
-                  ]}
-                />
-              </View>
-              <Text style={styles.sliderBound}>
-                {t('settings.sensitivityHigh')}
-              </Text>
-            </View>
             <View style={styles.sensitivityButtons}>
-              {[0.01, 0.05, 0.1, 0.2, 0.3].map(val => (
+              {[0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5].map(val => (
                 <TouchableOpacity
                   key={val}
                   onPress={() => dispatch(setSensitivity(val))}
@@ -249,49 +228,100 @@ const SettingsScreen = () => {
               {t('settings.sensitivityDesc')}
             </Text>
           </View>
+
+          {/* Detection & Classification Model Versions */}
+          <View style={styles.sensitivityRow}>
+            <View style={styles.sensitivityHeader}>
+              <Text style={styles.sensitivityLabel}>
+                {t('settings.modelVersions')}
+              </Text>
+            </View>
+            <View style={styles.versionRow}>
+              <Text style={styles.versionLabel}>
+                {t('settings.detectionModel')}
+              </Text>
+              <Text style={[styles.versionValue, {color: colors.primary}]}>
+                v2.0.0
+              </Text>
+            </View>
+            <View style={styles.versionRow}>
+              <Text style={styles.versionLabel}>
+                {t('settings.classificationModel')}
+              </Text>
+              <Text style={[styles.versionValue, {color: colors.primary}]}>
+                v1.0.0
+              </Text>
+            </View>
+            <Text style={styles.sensitivityDesc}>
+              {t('settings.modelVersionsDesc')}
+            </Text>
+          </View>
+
+          {/* Chat AI Model Selection */}
           <View style={styles.sensitivityRow}>
             <View style={styles.sensitivityHeader}>
               <Text style={styles.sensitivityLabel}>
                 {t('settings.chatModel')}
               </Text>
             </View>
-            <View style={styles.sensitivityButtons}>
+            <View style={styles.modelList}>
               {modelSizes.map(size => (
                 <TouchableOpacity
                   key={size}
                   onPress={() => dispatch(setChatModel(size))}
                   style={[
-                    styles.modelBtn,
+                    styles.modelRow,
                     chatModel === size && {
                       backgroundColor: colors.primaryLight,
                       borderColor: colors.primary,
                     },
                   ]}>
-                  <Text
+                  <View
                     style={[
-                      styles.modelBtnLabel,
+                      styles.radioOuter,
                       {
-                        color:
-                          chatModel === size
-                            ? colors.primary
-                            : colors.textPrimary,
+                        borderColor:
+                          chatModel === size ? colors.primary : colors.border,
                       },
                     ]}>
-                    {MODEL_CONFIGS[size].label}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.modelBtnSize,
-                      {
-                        color:
-                          chatModel === size ? colors.primary : colors.textHint,
-                      },
-                    ]}>
-                    ~
-                    {MODEL_CONFIGS[size].sizeMB >= 1000
-                      ? `${(MODEL_CONFIGS[size].sizeMB / 1000).toFixed(1)} GB`
-                      : `${MODEL_CONFIGS[size].sizeMB} MB`}
-                  </Text>
+                    {chatModel === size && (
+                      <View
+                        style={[
+                          styles.radioInner,
+                          {backgroundColor: colors.primary},
+                        ]}
+                      />
+                    )}
+                  </View>
+                  <View style={styles.modelInfo}>
+                    <Text
+                      style={[
+                        styles.modelRowLabel,
+                        {
+                          color:
+                            chatModel === size
+                              ? colors.primary
+                              : colors.textPrimary,
+                        },
+                      ]}>
+                      {MODEL_CONFIGS[size].label}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.modelRowSize,
+                        {
+                          color:
+                            chatModel === size
+                              ? colors.primary
+                              : colors.textHint,
+                        },
+                      ]}>
+                      ~
+                      {MODEL_CONFIGS[size].sizeMB >= 1000
+                        ? `${(MODEL_CONFIGS[size].sizeMB / 1000).toFixed(1)} GB`
+                        : `${MODEL_CONFIGS[size].sizeMB} MB`}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               ))}
             </View>
@@ -317,6 +347,7 @@ const SettingsScreen = () => {
             onPress={
               cameraStatus !== 'granted' ? handleRequestCamera : undefined
             }
+            noBorder
             rightElement={
               <Camera
                 size={18}
@@ -338,6 +369,7 @@ const SettingsScreen = () => {
             onPress={
               galleryStatus !== 'granted' ? handleRequestGallery : undefined
             }
+            noBorder
             rightElement={
               <ImageIcon
                 size={18}
@@ -615,41 +647,9 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.bodyMedium,
       color: colors.primary,
     },
-    sliderContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: Spacing.sm,
-    },
-    sliderTrack: {
-      flex: 1,
-      height: 4,
-      backgroundColor: colors.border,
-      borderRadius: 2,
-      position: 'relative',
-    },
-    sliderFill: {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      height: 4,
-      borderRadius: 2,
-    },
-    sliderThumb: {
-      position: 'absolute',
-      top: -6,
-      width: 16,
-      height: 16,
-      borderRadius: 8,
-      marginLeft: -8,
-    },
-    sliderBound: {
-      ...Typography.small,
-      color: colors.textHint,
-    },
     sensitivityButtons: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginTop: Spacing.md,
       gap: Spacing.xs,
     },
     sensitivityBtn: {
@@ -667,21 +667,59 @@ const createStyles = (colors: ColorPalette) =>
       color: colors.textHint,
       marginTop: Spacing.sm,
     },
-    modelBtn: {
-      flex: 1,
+    versionRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: Spacing.xs,
+    },
+    versionLabel: {
+      ...Typography.body,
+      color: colors.textSecondary,
+    },
+    versionValue: {
+      ...Typography.captionMedium,
+      fontWeight: '700',
+    },
+    modelList: {
+      marginTop: Spacing.sm,
+      gap: Spacing.xs,
+    },
+    modelRow: {
+      flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.md,
       borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.border,
     },
-    modelBtnLabel: {
+    radioOuter: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      borderWidth: 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: Spacing.sm,
+    },
+    radioInner: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    modelInfo: {
+      flex: 1,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    modelRowLabel: {
       ...Typography.captionMedium,
       fontWeight: '600',
     },
-    modelBtnSize: {
+    modelRowSize: {
       ...Typography.small,
-      marginTop: 2,
     },
   });
 

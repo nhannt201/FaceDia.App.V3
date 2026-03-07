@@ -3,10 +3,10 @@ GOOGLE PLAY STORE LISTING — ENGLISH
 ============================================================
 
 APP NAME:
-Acnoryx — AI Acne Scanner
+Acnoryx — Private Acne Scan, Only On Your Phone
 
 SHORT DESCRIPTION (80 char max):
-Smart acne scanner powered by on-device AI. Private, fast & no internet needed.
+Personal acne scanner. On-device AI — your photos never leave your phone.
 
 FULL DESCRIPTION:
 Acnoryx is a privacy-first acne detection app powered by on-device AI. Scan your skin using your camera or photo library, and get instant analysis of acne patterns — all processed directly on your phone.
@@ -14,7 +14,7 @@ Acnoryx is a privacy-first acne detection app powered by on-device AI. Scan your
 KEY FEATURES:
 • On-Device AI — All processing happens directly on your phone. Your data never leaves your device.
 • Privacy-First — No images, scan results, or personal data are ever sent to any server.
-• Smart Detection — Uses advanced machine learning (YOLO + ResNet50) to detect and classify 9 types of acne: blackheads, whiteheads, papules, pustules, nodules, cysts, dark spots, milia, and acne scars.
+• Smart Detection — Advanced on-device AI detects and classifies 9 types of acne: blackheads, whiteheads, papules, pustules, nodules, cysts, dark spots, milia, and acne scars.
 • AI Skincare Chat — Ask the built-in AI assistant about your acne types, causes, and skincare tips.
 • Scan History — View past scan results, track your skin health progress over time.
 • Multi-Language — Available in English and Vietnamese.

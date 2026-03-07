@@ -3,10 +3,10 @@ THÔNG TIN GOOGLE PLAY STORE — TIẾNG VIỆT
 ============================================================
 
 TÊN ỨNG DỤNG:
-Acnoryx — Quét Mụn Bằng AI
+Acnoryx — Quét Mụn Riêng Tư, Ngay Trên Máy Bạn
 
 MÔ TẢ NGẮN (80 ký tự):
-Quét mụn thông minh bằng AI. Riêng tư, nhanh chóng & không cần mạng.
+Quét mụn cá nhân. AI trên thiết bị — ảnh không bao giờ rời điện thoại.
 
 MÔ TẢ ĐẦY ĐỦ:
 Acnoryx là ứng dụng phát hiện mụn thông minh, sử dụng AI trực tiếp trên thiết bị. Quét da bằng camera hoặc thư viện ảnh, nhận phân tích tức thì về các loại mụn — mọi thứ được xử lý ngay trên điện thoại của bạn.
@@ -14,7 +14,7 @@ Acnoryx là ứng dụng phát hiện mụn thông minh, sử dụng AI trực t
 TÍNH NĂNG CHÍNH:
 • AI Trên Thiết Bị — Toàn bộ xử lý diễn ra ngay trên điện thoại. Dữ liệu của bạn không bao giờ rời khỏi thiết bị.
 • Ưu Tiên Quyền Riêng Tư — Không ảnh, kết quả quét hay dữ liệu cá nhân nào được gửi đến máy chủ.
-• Phát Hiện Thông Minh — Sử dụng machine learning tiên tiến (YOLO + ResNet50) để phát hiện và phân loại 9 loại mụn: mụn đầu đen, mụn đầu trắng, mụn sẩn, mụn mủ, mụn nốt, mụn nang, thâm mụn, mụn thịt và sẹo mụn.
+• Phát Hiện Thông Minh — AI tiên tiến chạy trực tiếp trên thiết bị phát hiện và phân loại 9 loại mụn: mụn đầu đen, mụn đầu trắng, mụn sẩn, mụn mủ, mụn nốt, mụn nang, thâm mụn, mụn thịt và sẹo mụn.
 • Chat AI Chăm Sóc Da — Hỏi trợ lý AI tích hợp về loại mụn, nguyên nhân và mẹo chăm sóc da.
 • Lịch Sử Quét — Xem lại kết quả quét, theo dõi tiến trình sức khỏe làn da.
 • Đa Ngôn Ngữ — Hỗ trợ Tiếng Anh và Tiếng Việt.
