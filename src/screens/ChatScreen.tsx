@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, {useState, useEffect, useCallback, useRef, useMemo} from 'react';
 import {
   View,
   Text,
@@ -10,15 +10,15 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { ArrowLeft, Send, RotateCcw } from 'lucide-react-native';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { Typography } from '@/theme/typography';
-import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
-import { RootState, AppDispatch } from '@/store/store';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useNavigation, useRoute} from '@react-navigation/native';
+import {useTranslation} from 'react-i18next';
+import {useDispatch, useSelector} from 'react-redux';
+import {ArrowLeft, Send, RotateCcw} from 'lucide-react-native';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {Typography} from '@/theme/typography';
+import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
+import {RootState, AppDispatch} from '@/store/store';
 import {
   addMessage,
   updateLastMessage,
@@ -47,7 +47,7 @@ const ChatScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute();
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const colors = useThemeColors();
 
@@ -131,7 +131,8 @@ const ChatScreen = () => {
 
       try {
         let accumulated = '';
-        await getAcneInfo(types, i18n.language, (token: string) => {
+        const translatedTypes = types.map(tt => t(`acneTypes.${tt}`));
+        await getAcneInfo(translatedTypes, i18n.language, (token: string) => {
           accumulated += token;
           dispatch(updateLastMessage(accumulated));
         });
@@ -217,69 +218,88 @@ const ChatScreen = () => {
     dispatch(clearChat());
   }, [dispatch]);
 
-  // Simple markdown-like rendering for assistant messages
-  const renderFormattedText = useCallback((text: string, textColor: string) => {
-    const lines = text.split('\n');
-    return lines.map((line, i) => {
-      const trimmed = line.trimStart();
-      // Bullet points
-      if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
-        const content = trimmed.replace(/^[-•]\s/, '');
-        return (
-          <Text key={i} style={[styles.messageText, { color: textColor }]}>
-            {'  • '}
-            {renderInline(content, textColor)}
-            {'\n'}
-          </Text>
-        );
-      }
-      // Numbered list
-      if (/^\d+\.\s/.test(trimmed)) {
-        return (
-          <Text key={i} style={[styles.messageText, { color: textColor }]}>
-            {'  '}
-            {renderInline(trimmed, textColor)}
-            {'\n'}
-          </Text>
-        );
-      }
-      // Heading-like lines (##, ###)
-      if (trimmed.startsWith('## ') || trimmed.startsWith('### ')) {
-        const heading = trimmed.replace(/^#+\s/, '');
-        return (
-          <Text
-            key={i}
-            style={[styles.messageText, { color: textColor, fontWeight: '700' }]}>
-            {heading}
-            {'\n'}
-          </Text>
-        );
-      }
-      return (
-        <Text key={i} style={[styles.messageText, { color: textColor }]}>
-          {renderInline(line, textColor)}
-          {i < lines.length - 1 ? '\n' : ''}
-        </Text>
-      );
-    });
-  }, []);
-
-  // Inline **bold** rendering
-  const renderInline = (text: string, textColor: string) => {
-    const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  // Inline **bold** and *italic* rendering
+  const renderInline = useCallback((text: string, textColor: string) => {
+    const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
     return parts.map((part, j) => {
       if (part.startsWith('**') && part.endsWith('**')) {
         return (
-          <Text key={j} style={{ fontWeight: '700', color: textColor }}>
+          <Text key={j} style={{fontWeight: '700', color: textColor}}>
             {part.slice(2, -2)}
+          </Text>
+        );
+      }
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+        return (
+          <Text key={j} style={{fontStyle: 'italic', color: textColor}}>
+            {part.slice(1, -1)}
           </Text>
         );
       }
       return part;
     });
-  };
+  }, []);
 
-  const renderMessage = ({ item }: { item: ChatMessage }) => {
+  // Markdown-like rendering for assistant messages
+  const renderFormattedText = useCallback(
+    (text: string, textColor: string) => {
+      // Clean up excessive blank lines
+      const cleaned = text.replace(/\n{3,}/g, '\n\n');
+      const lines = cleaned.split('\n');
+      return lines.map((line, i) => {
+        const trimmed = line.trimStart();
+        // Skip empty lines but keep spacing
+        if (trimmed === '') {
+          return <Text key={i}>{'\n'}</Text>;
+        }
+        // Headings (#, ##, ###)
+        if (/^#{1,3}\s/.test(trimmed)) {
+          const heading = trimmed.replace(/^#+\s/, '');
+          return (
+            <Text
+              key={i}
+              style={[
+                styles.messageText,
+                {color: textColor, fontWeight: '700', fontSize: 15},
+              ]}>
+              {renderInline(heading, textColor)}
+              {'\n'}
+            </Text>
+          );
+        }
+        // Bullet points (-, •, *)
+        if (/^[-•*]\s/.test(trimmed)) {
+          const content = trimmed.replace(/^[-•*]\s/, '');
+          return (
+            <Text key={i} style={[styles.messageText, {color: textColor}]}>
+              {'  \u2022 '}
+              {renderInline(content, textColor)}
+              {'\n'}
+            </Text>
+          );
+        }
+        // Numbered list
+        if (/^\d+[.)\s]/.test(trimmed)) {
+          return (
+            <Text key={i} style={[styles.messageText, {color: textColor}]}>
+              {'  '}
+              {renderInline(trimmed, textColor)}
+              {'\n'}
+            </Text>
+          );
+        }
+        return (
+          <Text key={i} style={[styles.messageText, {color: textColor}]}>
+            {renderInline(line, textColor)}
+            {i < lines.length - 1 ? '\n' : ''}
+          </Text>
+        );
+      });
+    },
+    [renderInline],
+  );
+
+  const renderMessage = ({item}: {item: ChatMessage}) => {
     const isUser = item.role === 'user';
     const textColor = isUser ? colors.white : colors.textPrimary;
     return (
@@ -287,22 +307,22 @@ const ChatScreen = () => {
         style={[
           styles.messageBubble,
           isUser
-            ? [styles.messageBubbleUser, { backgroundColor: colors.primary }]
+            ? [styles.messageBubbleUser, {backgroundColor: colors.primary}]
             : [
-              styles.messageBubbleAssistant,
-              { backgroundColor: colors.surface },
-            ],
+                styles.messageBubbleAssistant,
+                {backgroundColor: colors.surface},
+              ],
         ]}>
         {item.content ? (
           isUser ? (
-            <Text style={[styles.messageText, { color: textColor }]}>
+            <Text style={[styles.messageText, {color: textColor}]}>
               {item.content}
             </Text>
           ) : (
             <View>{renderFormattedText(item.content, textColor)}</View>
           )
         ) : (
-          <Text style={[styles.messageText, { color: textColor }]}>
+          <Text style={[styles.messageText, {color: textColor}]}>
             {isGenerating ? '...' : ''}
           </Text>
         )}
@@ -310,53 +330,52 @@ const ChatScreen = () => {
     );
   };
 
-  const Wrapper = Platform.OS === 'ios' ? KeyboardAvoidingView : View;
   const wrapperProps =
     Platform.OS === 'ios'
-      ? { behavior: 'padding' as const, keyboardVerticalOffset: insets.top }
-      : {};
+      ? {behavior: 'padding' as const, keyboardVerticalOffset: insets.top}
+      : {behavior: 'height' as const};
 
   return (
-    <Wrapper
-      style={[styles.container, { backgroundColor: colors.background }]}
+    <KeyboardAvoidingView
+      style={[styles.container, {backgroundColor: colors.background}]}
       {...wrapperProps}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
+      <View style={[styles.header, {paddingTop: insets.top + Spacing.sm}]}>
         <TouchableOpacity
           onPress={handleGoBack}
-          style={[styles.backButton, { backgroundColor: colors.surface }]}>
+          style={[styles.backButton, {backgroundColor: colors.surface}]}>
           <ArrowLeft size={20} color={colors.textPrimary} strokeWidth={2} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+        <Text style={[styles.headerTitle, {color: colors.textPrimary}]}>
           {t('chat.title')}
         </Text>
         <TouchableOpacity
           onPress={handleNewChat}
-          style={[styles.backButton, { backgroundColor: colors.surface }]}>
+          style={[styles.backButton, {backgroundColor: colors.surface}]}>
           <RotateCcw size={18} color={colors.textPrimary} strokeWidth={2} />
         </TouchableOpacity>
       </View>
 
       {/* AI Disclaimer */}
       <View
-        style={[styles.aiDisclaimer, { backgroundColor: colors.disclaimerBg }]}>
-        <Text style={[styles.aiDisclaimerText, { color: colors.disclaimerText }]}>
+        style={[styles.aiDisclaimer, {backgroundColor: colors.disclaimerBg}]}>
+        <Text style={[styles.aiDisclaimerText, {color: colors.disclaimerText}]}>
           {t('chat.aiDisclaimer')}
         </Text>
       </View>
 
       {/* Model status banner */}
       {!modelAvail && !isDownloading && (
-        <View style={[styles.banner, { backgroundColor: colors.disclaimerBg }]}>
+        <View style={[styles.banner, {backgroundColor: colors.disclaimerBg}]}>
           <View style={styles.bannerContent}>
-            <Text style={[styles.bannerText, { color: colors.disclaimerText }]}>
+            <Text style={[styles.bannerText, {color: colors.disclaimerText}]}>
               {t('chat.modelNotAvailable')}
             </Text>
           </View>
           <TouchableOpacity
             onPress={handleDownloadModel}
-            style={[styles.downloadBtn, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.downloadBtnText, { color: colors.white }]}>
+            style={[styles.downloadBtn, {backgroundColor: colors.primary}]}>
+            <Text style={[styles.downloadBtnText, {color: colors.white}]}>
               {t('chat.downloadModel')}
             </Text>
           </TouchableOpacity>
@@ -364,16 +383,16 @@ const ChatScreen = () => {
       )}
 
       {isDownloading && (
-        <View style={[styles.banner, { backgroundColor: colors.primaryLight }]}>
+        <View style={[styles.banner, {backgroundColor: colors.primaryLight}]}>
           <ActivityIndicator size="small" color={colors.primary} />
           <View style={styles.downloadContent}>
-            <Text style={[styles.bannerText, { color: colors.textSecondary }]}>
+            <Text style={[styles.bannerText, {color: colors.textSecondary}]}>
               {t('chat.downloading', {
                 percent: Math.round(downloadProgress * 100),
               })}
             </Text>
             <View
-              style={[styles.progressBar, { backgroundColor: colors.border }]}>
+              style={[styles.progressBar, {backgroundColor: colors.border}]}>
               <View
                 style={[
                   styles.progressFill,
@@ -389,12 +408,12 @@ const ChatScreen = () => {
       )}
 
       {modelAvail && !isModelLoaded && (
-        <View style={[styles.banner, { backgroundColor: colors.primaryLight }]}>
+        <View style={[styles.banner, {backgroundColor: colors.primaryLight}]}>
           <ActivityIndicator size="small" color={colors.primary} />
           <Text
             style={[
               styles.bannerText,
-              { color: colors.textSecondary, marginLeft: Spacing.sm },
+              {color: colors.textSecondary, marginLeft: Spacing.sm},
             ]}>
             {t('chat.loadingModel')}
           </Text>
@@ -409,7 +428,7 @@ const ChatScreen = () => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.messageList}
         onContentSizeChange={() =>
-          flatListRef.current?.scrollToEnd({ animated: true })
+          flatListRef.current?.scrollToEnd({animated: true})
         }
       />
 
@@ -455,12 +474,12 @@ const ChatScreen = () => {
           <Send size={18} color="#FFFFFF" strokeWidth={2.5} />
         </TouchableOpacity>
       </View>
-    </Wrapper>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {flex: 1},
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -476,15 +495,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...Shadow.sm,
   },
-  headerTitle: { ...Typography.subtitle },
-  headerSpacer: { width: 40 },
+  headerTitle: {...Typography.subtitle},
+  headerSpacer: {width: 40},
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
-  bannerText: { ...Typography.caption },
+  bannerText: {...Typography.caption},
   aiDisclaimer: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.xs,
@@ -511,7 +530,7 @@ const styles = StyleSheet.create({
   messageBubbleAssistant: {
     alignSelf: 'flex-start',
   },
-  messageText: { ...Typography.body, lineHeight: 22 },
+  messageText: {...Typography.body, lineHeight: 22},
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
