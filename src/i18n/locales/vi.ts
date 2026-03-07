@@ -139,6 +139,7 @@ export default {
     aiDisclaimer: 'AI có thể sai sót. Hãy kiểm chứng thông tin quan trọng nhé.',
     offTopicResponse:
       'Mình là Acnoryx AI, chuyên về chăm sóc da và mụn. Bạn hỏi mình về vấn đề da liễu nhé! \ud83d\ude0a',
+    modelNotReady: 'Tải mô hình AI trước để bắt đầu trò chuyện...',
   },
   common: {
     ok: 'OK',

@@ -83,6 +83,15 @@ export const scanStorage = {
 };
 
 export const settingsStorage = {
+  async save(settings: Record<string, any>): Promise<void> {
+    await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  },
+
+  async load(): Promise<Record<string, any> | null> {
+    const raw = await AsyncStorage.getItem(SETTINGS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  },
+
   async get<T>(key: string, defaultValue: T): Promise<T> {
     const raw = await AsyncStorage.getItem(`${SETTINGS_KEY}_${key}`);
     return raw ? JSON.parse(raw) : defaultValue;

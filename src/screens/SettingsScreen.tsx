@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, {useState, useEffect, useCallback, useMemo} from 'react';
 import {
   View,
   Text,
@@ -10,39 +10,50 @@ import {
   Linking,
   Image,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { Camera, Image as ImageIcon, Lock, HardDrive } from 'lucide-react-native';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { ColorPalette } from '@/theme/colors';
-import { Typography } from '@/theme/typography';
-import { Spacing } from '@/theme/spacing';
-import { SettingsRow, Card } from '@/components';
-import { AppDispatch, RootState } from '@/store/store';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useTranslation} from 'react-i18next';
+import {useDispatch, useSelector} from 'react-redux';
+import {Camera, Image as ImageIcon, Lock, HardDrive} from 'lucide-react-native';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {ColorPalette} from '@/theme/colors';
+import {Typography} from '@/theme/typography';
+import {Spacing} from '@/theme/spacing';
+import {SettingsRow, Card} from '@/components';
+import {AppDispatch, RootState} from '@/store/store';
 import {
   setLanguage,
   setThemeMode,
   setSensitivity,
   setChatModel,
 } from '@/store/slices/settingsSlice';
-import { clearHistory } from '@/store/slices/scanSlice';
-import { scanStorage } from '@/services/storage';
-import { MODEL_CONFIGS } from '@/services/chatService';
+import {clearHistory} from '@/store/slices/scanSlice';
+import {scanStorage} from '@/services/storage';
+import {
+  MODEL_CONFIGS,
+  isModelAvailable as checkModelAvailable,
+  downloadModel,
+  initChat,
+} from '@/services/chatService';
+import {
+  setModelAvailable,
+  setModelLoaded,
+  setDownloading,
+  setDownloadProgress,
+} from '@/store/slices/chatSlice';
 import i18n from '@/i18n';
-import { ThemeMode, ChatModelSize } from '@/types';
+import {ThemeMode, ChatModelSize} from '@/types';
 const appVersion: string = require('../../package.json').version;
 
 type PermStatus = 'granted' | 'denied' | 'not_asked';
 
 const SettingsScreen = () => {
   const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const [showAbout, setShowAbout] = useState(false);
   const [cameraStatus, setCameraStatus] = useState<PermStatus>('not_asked');
-  const [galleryStatus, setGalleryStatus] = useState<PermStatus>('not_asked');
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -52,6 +63,10 @@ const SettingsScreen = () => {
     (state: RootState) => state.settings.sensitivity,
   );
   const chatModel = useSelector((state: RootState) => state.settings.chatModel);
+  const {isDownloading, downloadProgress} = useSelector(
+    (state: RootState) => state.chat,
+  );
+  const [modelAvailMap, setModelAvailMap] = useState<Record<string, boolean>>({});
 
   const modelSizes: ChatModelSize[] = [
     'small',
@@ -82,19 +97,53 @@ const SettingsScreen = () => {
       PermissionsAndroid.PERMISSIONS.CAMERA,
     );
     setCameraStatus(cam ? 'granted' : 'denied');
-
-    // READ_MEDIA_IMAGES for API 33+, READ_EXTERNAL_STORAGE for older
-    const galleryPerm =
-      Platform.Version >= 33
-        ? PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES
-        : PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
-    const gal = await PermissionsAndroid.check(galleryPerm);
-    setGalleryStatus(gal ? 'granted' : 'denied');
   }, []);
 
   useEffect(() => {
     checkPermissions();
   }, [checkPermissions]);
+
+  // Check availability of all models
+  useEffect(() => {
+    const checkAll = async () => {
+      const map: Record<string, boolean> = {};
+      for (const size of modelSizes) {
+        map[size] = await checkModelAvailable(size);
+      }
+      setModelAvailMap(map);
+    };
+    checkAll();
+  }, [isDownloading]);
+
+  // Auto-download and load when model selection changes
+  const handleModelSelect = useCallback(
+    async (size: ChatModelSize) => {
+      dispatch(setChatModel(size));
+      const available = await checkModelAvailable(size);
+      if (available) {
+        dispatch(setModelAvailable(true));
+        const loaded = await initChat(size);
+        dispatch(setModelLoaded(loaded));
+      } else {
+        dispatch(setModelAvailable(false));
+        dispatch(setModelLoaded(false));
+        // Auto-download the selected model
+        dispatch(setDownloading(true));
+        dispatch(setDownloadProgress(0));
+        const success = await downloadModel(size, progress => {
+          dispatch(setDownloadProgress(progress));
+        });
+        dispatch(setDownloading(false));
+        if (success) {
+          setModelAvailMap(prev => ({...prev, [size]: true}));
+          dispatch(setModelAvailable(true));
+          const loaded = await initChat(size);
+          dispatch(setModelLoaded(loaded));
+        }
+      }
+    },
+    [dispatch],
+  );
 
   const permStatusLabel = (status: PermStatus): string => {
     switch (status) {
@@ -120,25 +169,8 @@ const SettingsScreen = () => {
     setCameraStatus(result === 'granted' ? 'granted' : 'denied');
     if (result === 'never_ask_again') {
       Alert.alert(t('settings.permissions'), t('settings.permCamera'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('settings.openSettings'), onPress: handleOpenSettings },
-      ]);
-    }
-  };
-
-  const handleRequestGallery = async () => {
-    if (Platform.OS !== 'android') return;
-    if (galleryStatus === 'granted') return;
-    const galleryPerm =
-      Platform.Version >= 33
-        ? PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES
-        : PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
-    const result = await PermissionsAndroid.request(galleryPerm);
-    setGalleryStatus(result === 'granted' ? 'granted' : 'denied');
-    if (result === 'never_ask_again') {
-      Alert.alert(t('settings.permissions'), t('settings.permGallery'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('settings.openSettings'), onPress: handleOpenSettings },
+        {text: t('common.cancel'), style: 'cancel'},
+        {text: t('settings.openSettings'), onPress: handleOpenSettings},
       ]);
     }
   };
@@ -151,7 +183,7 @@ const SettingsScreen = () => {
 
   const handleClearData = () => {
     Alert.alert(t('common.confirm'), t('settings.clearDataConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
+      {text: t('common.cancel'), style: 'cancel'},
       {
         text: t('common.confirm'),
         style: 'destructive',
@@ -165,7 +197,7 @@ const SettingsScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, {paddingTop: insets.top}]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -240,7 +272,7 @@ const SettingsScreen = () => {
               <Text style={styles.versionLabel}>
                 {t('settings.detectionModel')}
               </Text>
-              <Text style={[styles.versionValue, { color: colors.primary }]}>
+              <Text style={[styles.versionValue, {color: colors.primary}]}>
                 v2.0.0
               </Text>
             </View>
@@ -248,7 +280,7 @@ const SettingsScreen = () => {
               <Text style={styles.versionLabel}>
                 {t('settings.classificationModel')}
               </Text>
-              <Text style={[styles.versionValue, { color: colors.primary }]}>
+              <Text style={[styles.versionValue, {color: colors.primary}]}>
                 v1.0.0
               </Text>
             </View>
@@ -265,65 +297,86 @@ const SettingsScreen = () => {
               </Text>
             </View>
             <View style={styles.modelList}>
-              {modelSizes.map(size => (
-                <TouchableOpacity
-                  key={size}
-                  onPress={() => dispatch(setChatModel(size))}
-                  style={[
-                    styles.modelRow,
-                    chatModel === size && {
-                      backgroundColor: colors.primaryLight,
-                      borderColor: colors.primary,
-                    },
-                  ]}>
-                  <View
+              {modelSizes.map(size => {
+                const isSelected = chatModel === size;
+                const isAvail = modelAvailMap[size];
+                const isCurrentlyDownloading = isSelected && isDownloading;
+                return (
+                  <TouchableOpacity
+                    key={size}
+                    onPress={() => handleModelSelect(size)}
+                    disabled={isDownloading}
                     style={[
-                      styles.radioOuter,
-                      {
-                        borderColor:
-                          chatModel === size ? colors.primary : colors.border,
+                      styles.modelRow,
+                      isSelected && {
+                        backgroundColor: colors.primaryLight,
+                        borderColor: colors.primary,
                       },
                     ]}>
-                    {chatModel === size && (
-                      <View
-                        style={[
-                          styles.radioInner,
-                          { backgroundColor: colors.primary },
-                        ]}
-                      />
-                    )}
-                  </View>
-                  <View style={styles.modelInfo}>
-                    <Text
+                    <View
                       style={[
-                        styles.modelRowLabel,
+                        styles.radioOuter,
                         {
-                          color:
-                            chatModel === size
-                              ? colors.primary
-                              : colors.textPrimary,
+                          borderColor:
+                            isSelected ? colors.primary : colors.border,
                         },
                       ]}>
-                      {MODEL_CONFIGS[size].label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.modelRowSize,
-                        {
-                          color:
-                            chatModel === size
-                              ? colors.primary
-                              : colors.textHint,
-                        },
-                      ]}>
-                      ~
-                      {MODEL_CONFIGS[size].sizeMB >= 1000
-                        ? `${(MODEL_CONFIGS[size].sizeMB / 1000).toFixed(1)} GB`
-                        : `${MODEL_CONFIGS[size].sizeMB} MB`}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
+                      {isSelected && (
+                        <View
+                          style={[
+                            styles.radioInner,
+                            {backgroundColor: colors.primary},
+                          ]}
+                        />
+                      )}
+                    </View>
+                    <View style={styles.modelInfo}>
+                      <View style={{flex: 1}}>
+                        <Text
+                          style={[
+                            styles.modelRowLabel,
+                            {
+                              color: isSelected
+                                ? colors.primary
+                                : colors.textPrimary,
+                            },
+                          ]}>
+                          {MODEL_CONFIGS[size].label}
+                        </Text>
+                        {isCurrentlyDownloading && (
+                          <View style={styles.downloadRow}>
+                            <ActivityIndicator size="small" color={colors.primary} />
+                            <Text style={[styles.downloadText, {color: colors.primary}]}>
+                              {Math.round(downloadProgress * 100)}%
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                      <View style={{alignItems: 'flex-end'}}>
+                        <Text
+                          style={[
+                            styles.modelRowSize,
+                            {
+                              color: isSelected
+                                ? colors.primary
+                                : colors.textHint,
+                            },
+                          ]}>
+                          ~
+                          {MODEL_CONFIGS[size].sizeMB >= 1000
+                            ? `${(MODEL_CONFIGS[size].sizeMB / 1000).toFixed(1)} GB`
+                            : `${MODEL_CONFIGS[size].sizeMB} MB`}
+                        </Text>
+                        {isAvail && (
+                          <Text style={[styles.modelStatusText, {color: colors.primary}]}>
+                            ✓
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
             <Text style={styles.sensitivityDesc}>
               {t('settings.chatModelDesc')}
@@ -365,19 +418,10 @@ const SettingsScreen = () => {
           </View>
           <SettingsRow
             label={t('settings.permGallery')}
-            value={permStatusLabel(galleryStatus)}
-            onPress={
-              galleryStatus !== 'granted' ? handleRequestGallery : undefined
-            }
+            value={permStatusLabel('granted')}
             noBorder
             rightElement={
-              <ImageIcon
-                size={18}
-                color={
-                  galleryStatus === 'granted' ? colors.primary : colors.textHint
-                }
-                strokeWidth={1.8}
-              />
+              <ImageIcon size={18} color={colors.primary} strokeWidth={1.8} />
             }
           />
           <View style={styles.permDesc}>
@@ -720,6 +764,21 @@ const createStyles = (colors: ColorPalette) =>
     },
     modelRowSize: {
       ...Typography.small,
+    },
+    downloadRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      marginTop: 2,
+    },
+    downloadText: {
+      ...Typography.small,
+      fontWeight: '600',
+    },
+    modelStatusText: {
+      ...Typography.small,
+      fontWeight: '700',
+      marginTop: 2,
     },
   });
 

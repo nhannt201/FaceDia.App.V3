@@ -39,6 +39,7 @@ import {runInference, generateScanId} from '@/services/mlService';
 import {scanStorage} from '@/services/storage';
 import {ScanResult} from '@/types';
 import ImageEditor from '@react-native-community/image-editor';
+import RNFS from 'react-native-fs';
 
 interface CropRegion {
   x: number;
@@ -47,7 +48,7 @@ interface CropRegion {
   height: number;
 }
 
-const MIN_CROP_SIZE = 80;
+const MIN_CROP_SIZE = 20;
 
 const ScanScreen = () => {
   const insets = useSafeAreaInsets();
@@ -66,7 +67,17 @@ const ScanScreen = () => {
     width: 0,
     height: 0,
   });
-  // Actual rendered image rect inside the contain-mode container
+  // Zoom state
+  const [zoomScale, setZoomScale] = useState(1);
+  const [zoomOffset, setZoomOffset] = useState({x: 0, y: 0});
+  const zoomScaleRef = useRef(1);
+  const zoomOffsetRef = useRef({x: 0, y: 0});
+  const pinchBaseScale = useRef(1);
+  const lastPinchDist = useRef(0);
+  const panStartOffset = useRef({x: 0, y: 0});
+  const isPinching = useRef(false);
+
+  // Actual rendered image rect inside the contain-mode container (base, unzoomed)
   const renderedImage = useMemo(() => {
     if (
       previewSize.width === 0 ||
@@ -92,57 +103,116 @@ const ScanScreen = () => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const cropPanResponder = useMemo(
+  const gestureResponder = useMemo(
     () =>
       PanResponder.create({
-        onStartShouldSetPanResponder: () => cropEnabled,
-        onMoveShouldSetPanResponder: () => cropEnabled,
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: evt => {
-          const touchX = evt.nativeEvent.locationX;
-          const touchY = evt.nativeEvent.locationY;
-          // Clamp to rendered image bounds
-          const cx = Math.max(
-            renderedImage.x,
-            Math.min(touchX, renderedImage.x + renderedImage.width),
-          );
-          const cy = Math.max(
-            renderedImage.y,
-            Math.min(touchY, renderedImage.y + renderedImage.height),
-          );
-          dragStart.current = {x: cx, y: cy};
-          setCropRegion({x: cx, y: cy, width: 0, height: 0});
+          const touches = evt.nativeEvent.touches;
+          if (touches && touches.length >= 2) {
+            // Pinch start
+            isPinching.current = true;
+            const dx = touches[1].pageX - touches[0].pageX;
+            const dy = touches[1].pageY - touches[0].pageY;
+            lastPinchDist.current = Math.sqrt(dx * dx + dy * dy);
+            pinchBaseScale.current = zoomScaleRef.current;
+          } else if (cropEnabled) {
+            // Crop draw start
+            isPinching.current = false;
+            const touchX = evt.nativeEvent.locationX;
+            const touchY = evt.nativeEvent.locationY;
+            dragStart.current = {x: touchX, y: touchY};
+            setCropRegion({x: touchX, y: touchY, width: 0, height: 0});
+          } else if (zoomScaleRef.current > 1) {
+            // Pan start
+            isPinching.current = false;
+            panStartOffset.current = {...zoomOffsetRef.current};
+          }
         },
-        onPanResponderMove: evt => {
-          const curX = evt.nativeEvent.locationX;
-          const curY = evt.nativeEvent.locationY;
-          // Clamp to rendered image area
-          const clampedX = Math.max(
-            renderedImage.x,
-            Math.min(curX, renderedImage.x + renderedImage.width),
-          );
-          const clampedY = Math.max(
-            renderedImage.y,
-            Math.min(curY, renderedImage.y + renderedImage.height),
-          );
-          const x = Math.min(dragStart.current.x, clampedX);
-          const y = Math.min(dragStart.current.y, clampedY);
-          const w = Math.abs(clampedX - dragStart.current.x);
-          const h = Math.abs(clampedY - dragStart.current.y);
-          setCropRegion({x, y, width: w, height: h});
+        onPanResponderMove: (evt, gestureState) => {
+          const touches = evt.nativeEvent.touches;
+          if (touches && touches.length >= 2) {
+            // Pinch zoom
+            isPinching.current = true;
+            const dx = touches[1].pageX - touches[0].pageX;
+            const dy = touches[1].pageY - touches[0].pageY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (lastPinchDist.current > 0) {
+              const ratio = dist / lastPinchDist.current;
+              const newScale = Math.max(
+                1,
+                Math.min(4, pinchBaseScale.current * ratio),
+              );
+              zoomScaleRef.current = newScale;
+              // Clamp offset for new scale
+              const maxOffX = previewSize.width * (newScale - 1);
+              const maxOffY = previewSize.height * (newScale - 1);
+              zoomOffsetRef.current = {
+                x: Math.max(0, Math.min(zoomOffsetRef.current.x, maxOffX)),
+                y: Math.max(0, Math.min(zoomOffsetRef.current.y, maxOffY)),
+              };
+              setZoomScale(newScale);
+              setZoomOffset({...zoomOffsetRef.current});
+            }
+          } else if (!isPinching.current) {
+            if (cropEnabled) {
+              // Crop drawing
+              const curX = evt.nativeEvent.locationX;
+              const curY = evt.nativeEvent.locationY;
+              const clampedX = Math.max(
+                0,
+                Math.min(curX, previewSize.width),
+              );
+              const clampedY = Math.max(
+                0,
+                Math.min(curY, previewSize.height),
+              );
+              const x = Math.min(dragStart.current.x, clampedX);
+              const y = Math.min(dragStart.current.y, clampedY);
+              const w = Math.abs(clampedX - dragStart.current.x);
+              const h = Math.abs(clampedY - dragStart.current.y);
+              setCropRegion({x, y, width: w, height: h});
+            } else if (zoomScaleRef.current > 1) {
+              // Pan zoomed view
+              const newOffX = panStartOffset.current.x - gestureState.dx;
+              const newOffY = panStartOffset.current.y - gestureState.dy;
+              const maxOffX =
+                previewSize.width * (zoomScaleRef.current - 1);
+              const maxOffY =
+                previewSize.height * (zoomScaleRef.current - 1);
+              zoomOffsetRef.current = {
+                x: Math.max(0, Math.min(newOffX, maxOffX)),
+                y: Math.max(0, Math.min(newOffY, maxOffY)),
+              };
+              setZoomOffset({...zoomOffsetRef.current});
+            }
+          }
         },
         onPanResponderRelease: () => {
-          setCropRegion(prev => {
-            if (
-              prev &&
-              (prev.width < MIN_CROP_SIZE || prev.height < MIN_CROP_SIZE)
-            ) {
-              return null;
-            }
-            return prev;
-          });
+          lastPinchDist.current = 0;
+          isPinching.current = false;
+          if (cropEnabled) {
+            setCropRegion(prev => {
+              if (
+                prev &&
+                (prev.width < MIN_CROP_SIZE || prev.height < MIN_CROP_SIZE)
+              ) {
+                return null;
+              }
+              return prev;
+            });
+          }
+          // Snap back if zoomed out to near 1
+          if (zoomScaleRef.current <= 1.05) {
+            zoomScaleRef.current = 1;
+            zoomOffsetRef.current = {x: 0, y: 0};
+            setZoomScale(1);
+            setZoomOffset({x: 0, y: 0});
+          }
         },
       }),
-    [cropEnabled, previewSize, renderedImage],
+    [cropEnabled, previewSize],
   );
 
   const handlePreviewLayout = useCallback((e: any) => {
@@ -154,6 +224,11 @@ const ScanScreen = () => {
     setSelectedImage(uri);
     setCropEnabled(false);
     setCropRegion(null);
+    // Reset zoom
+    zoomScaleRef.current = 1;
+    zoomOffsetRef.current = {x: 0, y: 0};
+    setZoomScale(1);
+    setZoomOffset({x: 0, y: 0});
     Image.getSize(uri, (w, h) => {
       setImageNaturalSize({width: w, height: h});
     });
@@ -206,6 +281,18 @@ const ScanScreen = () => {
     );
   };
 
+  // Copy an image to persistent app storage so it survives cache cleanup
+  const persistImage = async (uri: string, scanId: string, suffix: string): Promise<string> => {
+    const ext = uri.includes('.png') ? 'png' : 'jpg';
+    const destDir = `${RNFS.DocumentDirectoryPath}/scans`;
+    if (!(await RNFS.exists(destDir))) {
+      await RNFS.mkdir(destDir);
+    }
+    const dest = `${destDir}/${scanId}_${suffix}.${ext}`;
+    await RNFS.copyFile(uri.replace('file://', ''), dest);
+    return `file://${dest}`;
+  };
+
   const handleAnalyze = async () => {
     if (!selectedImage) return;
 
@@ -218,11 +305,25 @@ const ScanScreen = () => {
       // Crop image if crop region is set
       if (cropEnabled && cropRegion && renderedImage.width > 0) {
         // Convert crop region from screen coords to natural image coords
-        const pixelPerPt = imageNaturalSize.width / renderedImage.width;
+        // Account for zoom: inner view is scaled by zoomScale and offset
+        const zs = zoomScaleRef.current;
+        const zo = zoomOffsetRef.current;
+        const pixelPerPt =
+          imageNaturalSize.width / (renderedImage.width * zs);
         const cropData = {
           offset: {
-            x: Math.round((cropRegion.x - renderedImage.x) * pixelPerPt),
-            y: Math.round((cropRegion.y - renderedImage.y) * pixelPerPt),
+            x: Math.max(
+              0,
+              Math.round(
+                (cropRegion.x + zo.x - renderedImage.x * zs) * pixelPerPt,
+              ),
+            ),
+            y: Math.max(
+              0,
+              Math.round(
+                (cropRegion.y + zo.y - renderedImage.y * zs) * pixelPerPt,
+              ),
+            ),
           },
           size: {
             width: Math.round(cropRegion.width * pixelPerPt),
@@ -236,11 +337,15 @@ const ScanScreen = () => {
       const {average, details} = await runInference(imageToScan, sensitivity);
       const scanId = generateScanId();
 
+      // Persist images to permanent storage
+      const persistedImageUri = await persistImage(imageToScan, scanId, 'scan');
+      const persistedThumbUri = await persistImage(selectedImage, scanId, 'thumb');
+
       const result: ScanResult = {
         id: scanId,
         timestamp: Date.now(),
-        imageUri: imageToScan,
-        thumbnailUri: selectedImage,
+        imageUri: persistedImageUri,
+        thumbnailUri: persistedThumbUri,
         average,
         details,
       };
@@ -277,14 +382,23 @@ const ScanScreen = () => {
         {selectedImage ? (
           <View style={styles.previewContainer}>
             <View
-              style={styles.previewImageWrap}
+              style={[styles.previewImageWrap, {overflow: 'hidden'}]}
               onLayout={handlePreviewLayout}
-              {...(cropEnabled ? cropPanResponder.panHandlers : {})}>
-              <Image
-                source={{uri: selectedImage}}
-                style={styles.previewImage}
-                resizeMode="contain"
-              />
+              {...gestureResponder.panHandlers}>
+              <View
+                style={{
+                  position: 'absolute',
+                  width: previewSize.width * zoomScale,
+                  height: previewSize.height * zoomScale,
+                  left: -zoomOffset.x,
+                  top: -zoomOffset.y,
+                }}>
+                <Image
+                  source={{uri: selectedImage}}
+                  style={styles.previewImage}
+                  resizeMode="contain"
+                />
+              </View>
               {cropEnabled && cropRegion && cropRegion.width > 0 && (
                 <View
                   style={[
@@ -300,6 +414,14 @@ const ScanScreen = () => {
                 />
               )}
             </View>
+            {/* Zoom level indicator */}
+            {zoomScale > 1.05 && (
+              <View style={styles.zoomBadge}>
+                <Text style={styles.zoomBadgeText}>
+                  {zoomScale.toFixed(1)}x
+                </Text>
+              </View>
+            )}
             <TouchableOpacity
               style={[
                 styles.cropToggle,
@@ -378,6 +500,10 @@ const ScanScreen = () => {
                 setSelectedImage(null);
                 setCropEnabled(false);
                 setCropRegion(null);
+                zoomScaleRef.current = 1;
+                zoomOffsetRef.current = {x: 0, y: 0};
+                setZoomScale(1);
+                setZoomOffset({x: 0, y: 0});
               }}
               style={styles.actionButton}
               disabled={isAnalyzing}
@@ -463,6 +589,20 @@ const createStyles = (colors: ColorPalette) =>
       borderWidth: 2,
       borderStyle: 'dashed',
       backgroundColor: 'rgba(255,255,255,0.1)',
+    },
+    zoomBadge: {
+      position: 'absolute',
+      top: Spacing.sm,
+      left: Spacing.sm,
+      backgroundColor: 'rgba(0,0,0,0.6)',
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 2,
+      borderRadius: BorderRadius.sm,
+    },
+    zoomBadgeText: {
+      ...Typography.small,
+      color: colors.white,
+      fontWeight: '600',
     },
     cropToggle: {
       position: 'absolute',

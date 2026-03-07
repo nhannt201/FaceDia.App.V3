@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
 import { useDispatch, useSelector } from 'react-redux';
 import { Lock, ShieldCheck, ClipboardList } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
@@ -22,19 +23,17 @@ import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius } from '@/theme/spacing';
 import { ScreenName } from '@/navigation/ScreenName';
 import { DisclaimerBanner, ScanHistoryList, AppButton } from '@/components';
-import { RootState, AppDispatch } from '@/store/store';
+import { RootState, AppDispatch, loadPersistedSettings, store } from '@/store/store';
 import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
+import { setLanguage } from '@/store/slices/settingsSlice';
 import {
   setModelAvailable,
   setModelLoaded,
-  setDownloading,
-  setDownloadProgress,
 } from '@/store/slices/chatSlice';
-import { scanStorage } from '@/services/storage';
+import { scanStorage, settingsStorage } from '@/services/storage';
 import { initModels } from '@/services/mlService';
 import {
   isModelAvailable as checkModelAvailable,
-  downloadModel,
   initChat,
 } from '@/services/chatService';
 import { ScanHistoryItem } from '@/types';
@@ -68,8 +67,8 @@ const HomeScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [greeting] = useState(() => getTimeGreeting(t));
-  const [subtitle] = useState(() => getRandomSubtitle(t));
+  const greeting = useMemo(() => getTimeGreeting(t), [t]);
+  const subtitle = useMemo(() => getRandomSubtitle(t), [t]);
 
   const loadHistory = useCallback(async () => {
     const items = await scanStorage.getHistory();
@@ -80,26 +79,32 @@ const HomeScreen = () => {
     loadHistory();
   }, [loadHistory]);
 
-  // Initialize ML models and auto-download default chat model on first launch
+  // Initialize persisted settings and ML models
   useEffect(() => {
     const init = async () => {
+      // Restore persisted settings first
+      await loadPersistedSettings();
+      const storeLang = (store.getState() as RootState).settings.language;
+      const i18nLang = i18n.language === 'vi' ? 'vi' : 'en';
+      if (storeLang !== i18nLang) {
+        // If user explicitly chose a language (persisted), apply it to i18n.
+        // Otherwise sync store to match system-detected language.
+        const persisted = await settingsStorage.load();
+        if (persisted?.language) {
+          i18n.changeLanguage(storeLang);
+        } else {
+          dispatch(setLanguage(i18nLang as 'en' | 'vi'));
+        }
+      }
+
       await initModels();
-      const available = await checkModelAvailable(chatModel);
-      if (!available) {
-        dispatch(setDownloading(true));
-        downloadModel(chatModel, progress => {
-          dispatch(setDownloadProgress(progress));
-        }).then(async success => {
-          dispatch(setDownloading(false));
-          if (success) {
-            dispatch(setModelAvailable(true));
-            const loaded = await initChat(chatModel);
-            dispatch(setModelLoaded(loaded));
-          }
-        });
-      } else {
-        dispatch(setModelAvailable(true));
-        const loaded = await initChat(chatModel);
+
+      // Check if currently selected chat model is available
+      const model = (store.getState() as RootState).settings.chatModel;
+      const available = await checkModelAvailable(model);
+      dispatch(setModelAvailable(available));
+      if (available) {
+        const loaded = await initChat(model);
         dispatch(setModelLoaded(loaded));
       }
     };

@@ -139,6 +139,7 @@ export default {
     aiDisclaimer: 'AI can make mistakes. Please verify important information.',
     offTopicResponse:
       "I'm Acnoryx AI, specialized in skincare and acne advice. Could you ask me something about skin health instead? \ud83d\ude0a",
+    modelNotReady: 'Download a model first to start chatting...',
   },
   common: {
     ok: 'OK',

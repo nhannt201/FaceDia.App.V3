@@ -42,6 +42,8 @@ import {
   downloadModel,
   isRelevantQuery,
   getContextualSuggestions,
+  getLoadedModelSize,
+  MODEL_CONFIGS,
 } from '@/services/chatService';
 import i18n from '@/i18n';
 
@@ -71,14 +73,22 @@ const ChatScreen = () => {
   // Check model availability and auto-load
   useEffect(() => {
     const check = async () => {
+      // If a different model is currently loaded, mark as not loaded
+      const loadedSize = getLoadedModelSize();
+      if (loadedSize && loadedSize !== chatModel) {
+        dispatch(setModelLoaded(false));
+      }
+
       let available = await checkModelAvailable(chatModel);
       if (!available) {
         available = await copyModelFromDownloads(chatModel);
       }
       dispatch(setModelAvailable(available));
-      if (available && !isChatReady()) {
+      if (available) {
         const loaded = await initChat(chatModel);
         dispatch(setModelLoaded(loaded));
+      } else {
+        dispatch(setModelLoaded(false));
       }
     };
     check();
@@ -495,22 +505,26 @@ const ChatScreen = () => {
               borderColor: colors.border,
             },
           ]}
-          placeholder={t('chat.placeholder')}
+          placeholder={
+            isModelLoaded
+              ? t('chat.placeholder')
+              : t('chat.modelNotReady')
+          }
           placeholderTextColor={colors.textHint}
           value={inputText}
           onChangeText={setInputText}
-          editable={!isGenerating}
+          editable={!isGenerating && isModelLoaded}
           multiline
           maxLength={500}
         />
         <TouchableOpacity
-          onPress={handleSend}
-          disabled={isGenerating || !inputText.trim()}
+          onPress={() => handleSend()}
+          disabled={isGenerating || !inputText.trim() || !isModelLoaded}
           style={[
             styles.sendButton,
             {
               backgroundColor:
-                isGenerating || !inputText.trim()
+                isGenerating || !inputText.trim() || !isModelLoaded
                   ? colors.border
                   : colors.primary,
             },
@@ -627,18 +641,18 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   suggestionsRow: {
-    maxHeight: 48,
+    maxHeight: 56,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   suggestionsContainer: {
     paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.xs,
+    paddingVertical: Spacing.sm,
     gap: Spacing.sm,
     alignItems: 'center',
   },
   suggestionChip: {
     paddingHorizontal: Spacing.md,
-    paddingVertical: 6,
+    paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.full,
     borderWidth: 1,
   },
