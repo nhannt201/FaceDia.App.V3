@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TextInput,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -40,6 +41,7 @@ import {
   copyModelFromDownloads,
   downloadModel,
   isRelevantQuery,
+  getContextualSuggestions,
 } from '@/services/chatService';
 import i18n from '@/i18n';
 
@@ -63,6 +65,7 @@ const ChatScreen = () => {
 
   const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
   const [inputText, setInputText] = useState('');
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const flatListRef = useRef<FlatList>(null);
 
   // Check model availability and auto-load
@@ -137,6 +140,7 @@ const ChatScreen = () => {
           dispatch(updateLastMessage(accumulated));
         });
         dispatch(setGenerating(false));
+        setSuggestions(getContextualSuggestions(i18n.language, types));
       } catch (err) {
         dispatch(setError(String(err)));
         dispatch(setGenerating(false));
@@ -145,78 +149,91 @@ const ChatScreen = () => {
     [dispatch, t],
   );
 
-  const handleSend = useCallback(async () => {
-    const text = inputText.trim();
-    if (!text || isGenerating) return;
-    setInputText('');
+  const handleSend = useCallback(
+    async (overrideText?: string) => {
+      const text = (overrideText ?? inputText).trim();
+      if (!text || isGenerating) return;
+      setInputText('');
+      setSuggestions([]);
 
-    // Treat any user message as a request about acne types from the input
-    const userMsg: ChatMessage = {
-      id: `msg_${Date.now()}_user`,
-      role: 'user',
-      content: text,
-      timestamp: Date.now(),
-    };
-    dispatch(addMessage(userMsg));
-
-    if (!isModelLoaded) {
-      const errMsg: ChatMessage = {
-        id: `msg_${Date.now()}_err`,
-        role: 'assistant',
-        content: t('chat.modelNotAvailable'),
+      // Treat any user message as a request about acne types from the input
+      const userMsg: ChatMessage = {
+        id: `msg_${Date.now()}_user`,
+        role: 'user',
+        content: text,
         timestamp: Date.now(),
       };
-      dispatch(addMessage(errMsg));
-      return;
-    }
+      dispatch(addMessage(userMsg));
 
-    // Relevance check — silently decline off-topic queries
-    if (!isRelevantQuery(text, messages.length > 0)) {
-      const declineMsg: ChatMessage = {
-        id: `msg_${Date.now()}_decline`,
+      if (!isModelLoaded) {
+        const errMsg: ChatMessage = {
+          id: `msg_${Date.now()}_err`,
+          role: 'assistant',
+          content: t('chat.modelNotAvailable'),
+          timestamp: Date.now(),
+        };
+        dispatch(addMessage(errMsg));
+        return;
+      }
+
+      // Relevance check — silently decline off-topic queries
+      if (!isRelevantQuery(text, messages.length > 0)) {
+        const declineMsg: ChatMessage = {
+          id: `msg_${Date.now()}_decline`,
+          role: 'assistant',
+          content: t('chat.offTopicResponse'),
+          timestamp: Date.now(),
+        };
+        dispatch(addMessage(declineMsg));
+        return;
+      }
+
+      const assistantMsg: ChatMessage = {
+        id: `msg_${Date.now()}_assistant`,
         role: 'assistant',
-        content: t('chat.offTopicResponse'),
+        content: '',
         timestamp: Date.now(),
       };
-      dispatch(addMessage(declineMsg));
-      return;
-    }
+      dispatch(addMessage(assistantMsg));
+      dispatch(setGenerating(true));
 
-    const assistantMsg: ChatMessage = {
-      id: `msg_${Date.now()}_assistant`,
-      role: 'assistant',
-      content: '',
-      timestamp: Date.now(),
-    };
-    dispatch(addMessage(assistantMsg));
-    dispatch(setGenerating(true));
+      try {
+        // Build history from stored messages for context
+        const history = [...messages, userMsg]
+          .filter(m => m.role !== 'system')
+          .map(m => ({
+            role: m.role as 'user' | 'assistant',
+            content: m.content,
+          }));
 
-    try {
-      // Build history from stored messages for context
-      const history = [...messages, userMsg]
-        .filter(m => m.role !== 'system')
-        .map(m => ({
-          role: m.role as 'user' | 'assistant',
-          content: m.content,
-        }));
-
-      let accumulated = '';
-      await sendMessage(history, i18n.language, (token: string) => {
-        accumulated += token;
-        dispatch(updateLastMessage(accumulated));
-      });
-      dispatch(setGenerating(false));
-    } catch (err) {
-      dispatch(setError(String(err)));
-      dispatch(setGenerating(false));
-    }
-  }, [inputText, isGenerating, isModelLoaded, messages, dispatch, t]);
+        let accumulated = '';
+        await sendMessage(history, i18n.language, (token: string) => {
+          accumulated += token;
+          dispatch(updateLastMessage(accumulated));
+        });
+        dispatch(setGenerating(false));
+        setSuggestions(getContextualSuggestions(i18n.language, acneTypes));
+      } catch (err) {
+        dispatch(setError(String(err)));
+        dispatch(setGenerating(false));
+      }
+    },
+    [inputText, isGenerating, isModelLoaded, messages, dispatch, t, acneTypes],
+  );
 
   const handleGoBack = () => navigation.goBack();
 
   const handleNewChat = useCallback(() => {
     dispatch(clearChat());
+    setSuggestions([]);
   }, [dispatch]);
+
+  const handleSendSuggestion = useCallback(
+    (suggestion: string) => {
+      handleSend(suggestion);
+    },
+    [handleSend],
+  );
 
   // Inline **bold** and *italic* rendering
   const renderInline = useCallback((text: string, textColor: string) => {
@@ -432,6 +449,33 @@ const ChatScreen = () => {
         }
       />
 
+      {/* Suggested follow-up questions */}
+      {suggestions.length > 0 && !isGenerating && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.suggestionsRow}
+          contentContainerStyle={styles.suggestionsContainer}>
+          {suggestions.map((s, i) => (
+            <TouchableOpacity
+              key={i}
+              style={[
+                styles.suggestionChip,
+                {
+                  backgroundColor: colors.primaryLight,
+                  borderColor: colors.primary,
+                },
+              ]}
+              onPress={() => handleSendSuggestion(s)}>
+              <Text
+                style={[styles.suggestionChipText, {color: colors.primary}]}>
+                {s}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+
       {/* Input */}
       <View
         style={[
@@ -581,6 +625,26 @@ const styles = StyleSheet.create({
   progressFill: {
     height: 4,
     borderRadius: 2,
+  },
+  suggestionsRow: {
+    maxHeight: 48,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  suggestionsContainer: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.xs,
+    gap: Spacing.sm,
+    alignItems: 'center',
+  },
+  suggestionChip: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  suggestionChipText: {
+    ...Typography.caption,
+    fontWeight: '500',
   },
 });
 

@@ -4,9 +4,9 @@
  * Supports multiple model sizes with relevance checking and
  * a dermatology-focused system prompt.
  */
-import { initLlama, LlamaContext } from 'llama.rn';
+import {initLlama, LlamaContext} from 'llama.rn';
 import RNFS from 'react-native-fs';
-import type { ChatModelSize } from '@/types';
+import type {ChatModelSize} from '@/types';
 
 // ── Model configurations ──────────────────────────────────────────────
 
@@ -351,7 +351,7 @@ export interface ChatHistoryMessage {
 function buildPrompt(
   systemPrompt: string,
   history: ChatHistoryMessage[],
-): { prompt: string; stop: string[] } {
+): {prompt: string; stop: string[]} {
   const recent = history.slice(-10);
 
   if (currentModelSize === 'xlarge') {
@@ -367,7 +367,7 @@ function buildPrompt(
       prompt += `<start_of_turn>${role}\n${msg.content}<end_of_turn>\n`;
     }
     prompt += '<start_of_turn>model\n';
-    return { prompt, stop: ['<end_of_turn>', '<start_of_turn>'] };
+    return {prompt, stop: ['<end_of_turn>', '<start_of_turn>']};
   }
 
   if (currentModelSize === 'xxxlarge') {
@@ -377,7 +377,7 @@ function buildPrompt(
       prompt += `<|start_header_id|>${msg.role}<|end_header_id|>\n\n${msg.content}<|eot_id|>`;
     }
     prompt += '<|start_header_id|>assistant<|end_header_id|>\n\n';
-    return { prompt, stop: ['<|eot_id|>', '<|start_header_id|>'] };
+    return {prompt, stop: ['<|eot_id|>', '<|start_header_id|>']};
   }
 
   // ChatML format (Qwen3, Phi-4, default)
@@ -386,7 +386,7 @@ function buildPrompt(
     prompt += `<|im_start|>${msg.role}\n${msg.content}<|im_end|>\n`;
   }
   prompt += '<|im_start|>assistant\n';
-  return { prompt, stop: ['<|im_end|>', '<|im_start|>'] };
+  return {prompt, stop: ['<|im_end|>', '<|im_start|>']};
 }
 
 /**
@@ -396,12 +396,13 @@ export async function sendMessage(
   history: ChatHistoryMessage[],
   language: string,
   onToken?: (token: string) => void,
+  _attempt = 0,
 ): Promise<string> {
   if (!context) {
     throw new Error('Chat model not initialized. Call initChat() first.');
   }
 
-  const { prompt, stop } = buildPrompt(getSystemPrompt(language), history);
+  const {prompt, stop} = buildPrompt(getSystemPrompt(language), history);
 
   // Filter out Qwen3 thinking tags from streamed tokens
   let inThinkingBlock = false;
@@ -422,12 +423,12 @@ export async function sendMessage(
   const result = await context.completion(
     {
       prompt,
-      n_predict: 512,
-      temperature: 0.7,
+      n_predict: 1536,
+      temperature: _attempt === 0 ? 0.7 : 0.8,
       top_p: 0.9,
       stop,
     },
-    (data: { token: string }) => {
+    (data: {token: string}) => {
       filteredOnToken(data.token);
     },
   );
@@ -435,6 +436,11 @@ export async function sendMessage(
   // Clean up thinking tags from final text
   let text = result.text.trim();
   text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+
+  // Auto-retry once if model replied with empty text (e.g. all-thinking response)
+  if (text.length < 10 && _attempt < 1) {
+    return sendMessage(history, language, onToken, _attempt + 1);
+  }
   return text;
 }
 
@@ -452,5 +458,147 @@ export async function getAcneInfo(
       ? `Tôi được phát hiện có: ${typesStr}. Giải thích từng loại, nguyên nhân và cách điều trị.`
       : `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.`;
 
-  return sendMessage([{ role: 'user', content: userContent }], language, onToken);
+  return sendMessage([{role: 'user', content: userContent}], language, onToken);
+}
+
+// ── Contextual follow-up suggestions ─────────────────────────────────
+
+const SUGGESTIONS: Record<string, {en: string[]; vi: string[]}> = {
+  blackhead: {
+    en: [
+      'How to unclog pores?',
+      'Are pore strips safe for blackheads?',
+      'Best ingredients for blackheads?',
+    ],
+    vi: [
+      'Cách thông tắc lỗ chân lông?',
+      'Miếng lột mụn có an toàn không?',
+      'Thành phần nào tốt cho mụn đầu đen?',
+    ],
+  },
+  whitehead: {
+    en: [
+      'What causes whiteheads?',
+      'Should I pop whiteheads?',
+      'How to prevent whiteheads?',
+    ],
+    vi: [
+      'Nguyên nhân gây mụn đầu trắng?',
+      'Có nên nặn mụn đầu trắng không?',
+      'Cách ngăn ngừa mụn đầu trắng?',
+    ],
+  },
+  papule: {
+    en: [
+      'How long do papules last?',
+      'What not to do with papules?',
+      'Best treatment for papules?',
+    ],
+    vi: [
+      'Mụn sẩn bao lâu thì xẹp?',
+      'Không nên làm gì với mụn sẩn?',
+      'Cách trị mụn sẩn tốt nhất?',
+    ],
+  },
+  pustule: {
+    en: [
+      'Is it safe to pop pustules?',
+      'What causes pustules?',
+      'How to reduce pustule redness?',
+    ],
+    vi: [
+      'Có nên nặn mụn mủ không?',
+      'Nguyên nhân gây mụn mủ?',
+      'Giảm viêm đỏ mụn mủ như thế nào?',
+    ],
+  },
+  nodule: {
+    en: [
+      'Are nodules dangerous?',
+      'Do nodules leave scars?',
+      'What treatments work for nodular acne?',
+    ],
+    vi: [
+      'Mụn nốt có nguy hiểm không?',
+      'Mụn nốt có để lại sẹo không?',
+      'Phương pháp trị mụn nốt hiệu quả?',
+    ],
+  },
+  cyst: {
+    en: [
+      'How to treat cystic acne at home?',
+      'Does diet affect cystic acne?',
+      'Can cystic acne heal on its own?',
+    ],
+    vi: [
+      'Cách trị mụn nang tại nhà?',
+      'Chế độ ăn ảnh hưởng mụn nang không?',
+      'Mụn nang có tự khỏi không?',
+    ],
+  },
+  darkSpot: {
+    en: [
+      'How long do dark spots take to fade?',
+      'Best ingredients for hyperpigmentation?',
+      'Does sunscreen help dark spots?',
+    ],
+    vi: [
+      'Thâm mụn bao lâu thì mờ?',
+      'Thành phần tốt nhất cho thâm sạm?',
+      'Kem chống nắng giảm thâm được không?',
+    ],
+  },
+  milia: {
+    en: [
+      'What causes milia?',
+      'Can milia disappear on their own?',
+      'How to safely remove milia?',
+    ],
+    vi: [
+      'Nguyên nhân nổi mụn thịt?',
+      'Mụn thịt có tự hết không?',
+      'Cách loại bỏ mụn thịt an toàn?',
+    ],
+  },
+  scar: {
+    en: [
+      'Best treatment for acne scars?',
+      'Does vitamin C help fade scars?',
+      'Home remedies for acne scars?',
+    ],
+    vi: [
+      'Phương pháp trị sẹo mụn tốt nhất?',
+      'Vitamin C có mờ sẹo không?',
+      'Mẹo trị sẹo mụn tại nhà?',
+    ],
+  },
+};
+
+const GENERAL_SUGGESTIONS = {
+  en: [
+    'How to build a basic skincare routine?',
+    'What ingredients help with acne?',
+    'When should I see a dermatologist?',
+  ],
+  vi: [
+    'Quy trình skincare cơ bản là gì?',
+    'Thành phần nào giúp giảm mụn?',
+    'Khi nào cần gặp bác sĩ da liễu?',
+  ],
+};
+
+/**
+ * Returns 3 contextual follow-up question suggestions based on acne type and language.
+ * Synchronous — no LLM call needed.
+ */
+export function getContextualSuggestions(
+  language: string,
+  acneTypeKeys?: string[],
+): string[] {
+  const isVi = language === 'vi';
+  const firstKey = acneTypeKeys?.find(k => SUGGESTIONS[k]);
+  if (firstKey) {
+    return isVi ? SUGGESTIONS[firstKey].vi : SUGGESTIONS[firstKey].en;
+  }
+  return isVi ? GENERAL_SUGGESTIONS.vi : GENERAL_SUGGESTIONS.en;
 }
