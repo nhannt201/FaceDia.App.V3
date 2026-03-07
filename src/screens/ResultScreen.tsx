@@ -61,7 +61,15 @@ const ResultScreen = () => {
   const [imageLayout, setImageLayout] = useState({width: 0, height: 0});
 
   const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
-  const imageDisplayHeight = 360;
+
+  // Dynamic height based on actual image aspect ratio
+  const imageDisplayHeight = useMemo(() => {
+    if (imageLayout.width > 0 && imageLayout.height > 0) {
+      const aspect = imageLayout.height / imageLayout.width;
+      return Math.min(Math.round(screenWidth * aspect), 480);
+    }
+    return 360;
+  }, [imageLayout, screenWidth]);
 
   const handleImageLayout = useCallback(() => {
     if (result?.imageUri) {
@@ -120,7 +128,7 @@ const ResultScreen = () => {
         showsVerticalScrollIndicator={false}>
         {/* Image Preview with Acne Region Overlay */}
         {result.imageUri && (
-          <View style={styles.imageContainer}>
+          <View style={[styles.imageContainer, {height: imageDisplayHeight}]}>
             <Image
               source={{uri: result.imageUri}}
               style={styles.image}
@@ -355,7 +363,6 @@ const createStyles = (colors: ColorPalette) =>
       paddingBottom: Spacing.xxxl,
     },
     imageContainer: {
-      height: 360,
       borderRadius: BorderRadius.xl,
       overflow: 'hidden',
       backgroundColor: colors.black,

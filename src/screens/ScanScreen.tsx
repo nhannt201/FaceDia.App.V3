@@ -66,6 +66,28 @@ const ScanScreen = () => {
     width: 0,
     height: 0,
   });
+  // Actual rendered image rect inside the contain-mode container
+  const renderedImage = useMemo(() => {
+    if (
+      previewSize.width === 0 ||
+      previewSize.height === 0 ||
+      imageNaturalSize.width === 0 ||
+      imageNaturalSize.height === 0
+    ) {
+      return {x: 0, y: 0, width: 0, height: 0};
+    }
+    const scaleX = previewSize.width / imageNaturalSize.width;
+    const scaleY = previewSize.height / imageNaturalSize.height;
+    const scale = Math.min(scaleX, scaleY);
+    const rw = imageNaturalSize.width * scale;
+    const rh = imageNaturalSize.height * scale;
+    return {
+      x: (previewSize.width - rw) / 2,
+      y: (previewSize.height - rh) / 2,
+      width: rw,
+      height: rh,
+    };
+  }, [previewSize, imageNaturalSize]);
   const dragStart = useRef({x: 0, y: 0});
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -76,30 +98,36 @@ const ScanScreen = () => {
         onStartShouldSetPanResponder: () => cropEnabled,
         onMoveShouldSetPanResponder: () => cropEnabled,
         onPanResponderGrant: evt => {
-          dragStart.current = {
-            x: evt.nativeEvent.locationX,
-            y: evt.nativeEvent.locationY,
-          };
-          setCropRegion({
-            x: evt.nativeEvent.locationX,
-            y: evt.nativeEvent.locationY,
-            width: 0,
-            height: 0,
-          });
+          const touchX = evt.nativeEvent.locationX;
+          const touchY = evt.nativeEvent.locationY;
+          // Clamp to rendered image bounds
+          const cx = Math.max(
+            renderedImage.x,
+            Math.min(touchX, renderedImage.x + renderedImage.width),
+          );
+          const cy = Math.max(
+            renderedImage.y,
+            Math.min(touchY, renderedImage.y + renderedImage.height),
+          );
+          dragStart.current = {x: cx, y: cy};
+          setCropRegion({x: cx, y: cy, width: 0, height: 0});
         },
         onPanResponderMove: evt => {
           const curX = evt.nativeEvent.locationX;
           const curY = evt.nativeEvent.locationY;
-          const x = Math.max(0, Math.min(dragStart.current.x, curX));
-          const y = Math.max(0, Math.min(dragStart.current.y, curY));
-          const w = Math.min(
-            Math.abs(curX - dragStart.current.x),
-            previewSize.width - x,
+          // Clamp to rendered image area
+          const clampedX = Math.max(
+            renderedImage.x,
+            Math.min(curX, renderedImage.x + renderedImage.width),
           );
-          const h = Math.min(
-            Math.abs(curY - dragStart.current.y),
-            previewSize.height - y,
+          const clampedY = Math.max(
+            renderedImage.y,
+            Math.min(curY, renderedImage.y + renderedImage.height),
           );
+          const x = Math.min(dragStart.current.x, clampedX);
+          const y = Math.min(dragStart.current.y, clampedY);
+          const w = Math.abs(clampedX - dragStart.current.x);
+          const h = Math.abs(clampedY - dragStart.current.y);
           setCropRegion({x, y, width: w, height: h});
         },
         onPanResponderRelease: () => {
@@ -114,7 +142,7 @@ const ScanScreen = () => {
           });
         },
       }),
-    [cropEnabled, previewSize],
+    [cropEnabled, previewSize, renderedImage],
   );
 
   const handlePreviewLayout = useCallback((e: any) => {
@@ -188,22 +216,17 @@ const ScanScreen = () => {
       let imageToScan = selectedImage;
 
       // Crop image if crop region is set
-      if (
-        cropEnabled &&
-        cropRegion &&
-        previewSize.width > 0 &&
-        imageNaturalSize.width > 0
-      ) {
-        const scaleX = imageNaturalSize.width / previewSize.width;
-        const scaleY = imageNaturalSize.height / previewSize.height;
+      if (cropEnabled && cropRegion && renderedImage.width > 0) {
+        // Convert crop region from screen coords to natural image coords
+        const pixelPerPt = imageNaturalSize.width / renderedImage.width;
         const cropData = {
           offset: {
-            x: Math.round(cropRegion.x * scaleX),
-            y: Math.round(cropRegion.y * scaleY),
+            x: Math.round((cropRegion.x - renderedImage.x) * pixelPerPt),
+            y: Math.round((cropRegion.y - renderedImage.y) * pixelPerPt),
           },
           size: {
-            width: Math.round(cropRegion.width * scaleX),
-            height: Math.round(cropRegion.height * scaleY),
+            width: Math.round(cropRegion.width * pixelPerPt),
+            height: Math.round(cropRegion.height * pixelPerPt),
           },
         };
         const cropResult = await ImageEditor.cropImage(selectedImage, cropData);
@@ -422,6 +445,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     previewContainer: {
       flex: 1,
+      maxHeight: 380,
       borderRadius: BorderRadius.xl,
       overflow: 'hidden',
       backgroundColor: colors.black,
