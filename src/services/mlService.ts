@@ -8,145 +8,148 @@
  * Models are bundled encrypted in android/app/src/main/assets/models/
  * and decrypted at runtime only in memory.
  */
-import { NativeModules, Platform } from 'react-native';
-import { ClassificationResult, DetectionDetail, BoundingBox } from '@/types';
+import {NativeModules, Platform} from 'react-native';
+import {ClassificationResult, DetectionDetail, BoundingBox} from '@/types';
 
-const { AcneModelModule } = NativeModules;
+const {AcneModelModule} = NativeModules;
 
 const CLASSIFICATION_LABEL_DISPLAY: Record<string, string> = {
-    blackhead: 'Blackhead',
-    whitehead: 'Whitehead',
-    papule: 'Papule',
-    pustule: 'Pustule',
-    nodule: 'Nodule',
-    cyst: 'Cystic Acne',
-    darkSpot: 'Dark Spot',
-    milia: 'Milia',
-    scar: 'Acne Scar',
+  blackhead: 'Blackhead',
+  whitehead: 'Whitehead',
+  papule: 'Papule',
+  pustule: 'Pustule',
+  nodule: 'Nodule',
+  cyst: 'Cystic Acne',
+  darkSpot: 'Dark Spot',
+  milia: 'Milia',
+  scar: 'Acne Scar',
 };
 
-const MIN_CLASSIFICATION_SCORE = 0.05;
+const DEFAULT_MIN_CLASSIFICATION_SCORE = 0.05;
 
 let modelsLoaded = false;
 
 export async function initModels(): Promise<boolean> {
-    if (Platform.OS !== 'android') {
-        modelsLoaded = false;
-        return false;
-    }
-    try {
-        const loaded: boolean = await AcneModelModule.loadModels();
-        modelsLoaded = loaded;
-        return loaded;
-    } catch {
-        modelsLoaded = false;
-        return false;
-    }
+  if (Platform.OS !== 'android') {
+    modelsLoaded = false;
+    return false;
+  }
+  try {
+    const loaded: boolean = await AcneModelModule.loadModels();
+    modelsLoaded = loaded;
+    return loaded;
+  } catch {
+    modelsLoaded = false;
+    return false;
+  }
 }
 
 export function areModelsLoaded(): boolean {
-    return modelsLoaded;
+  return modelsLoaded;
 }
 
 /**
  * Non-Maximum Suppression (kept for unit-testable pure logic).
  */
 export function nms(boxes: BoundingBox[], iouThreshold: number): BoundingBox[] {
-    if (boxes.length === 0) return [];
-    const sorted = [...boxes].sort((a, b) => b.confidence - a.confidence);
-    const selected: BoundingBox[] = [];
-    const suppressed = new Set<number>();
+  if (boxes.length === 0) return [];
+  const sorted = [...boxes].sort((a, b) => b.confidence - a.confidence);
+  const selected: BoundingBox[] = [];
+  const suppressed = new Set<number>();
 
-    for (let i = 0; i < sorted.length; i++) {
-        if (suppressed.has(i)) continue;
-        selected.push(sorted[i]);
-        for (let j = i + 1; j < sorted.length; j++) {
-            if (suppressed.has(j)) continue;
-            if (computeIoU(sorted[i], sorted[j]) > iouThreshold) {
-                suppressed.add(j);
-            }
-        }
+  for (let i = 0; i < sorted.length; i++) {
+    if (suppressed.has(i)) continue;
+    selected.push(sorted[i]);
+    for (let j = i + 1; j < sorted.length; j++) {
+      if (suppressed.has(j)) continue;
+      if (computeIoU(sorted[i], sorted[j]) > iouThreshold) {
+        suppressed.add(j);
+      }
     }
-    return selected;
+  }
+  return selected;
 }
 
 export function computeIoU(a: BoundingBox, b: BoundingBox): number {
-    const x1 = Math.max(a.x, b.x);
-    const y1 = Math.max(a.y, b.y);
-    const x2 = Math.min(a.x + a.width, b.x + b.width);
-    const y2 = Math.min(a.y + a.height, b.y + b.height);
-    const intersection = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
-    const areaA = a.width * a.height;
-    const areaB = b.width * b.height;
-    const union = areaA + areaB - intersection;
-    return union > 0 ? intersection / union : 0;
+  const x1 = Math.max(a.x, b.x);
+  const y1 = Math.max(a.y, b.y);
+  const x2 = Math.min(a.x + a.width, b.x + b.width);
+  const y2 = Math.min(a.y + a.height, b.y + b.height);
+  const intersection = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+  const areaA = a.width * a.height;
+  const areaB = b.width * b.height;
+  const union = areaA + areaB - intersection;
+  return union > 0 ? intersection / union : 0;
 }
 
 /**
  * Run the full detection + classification pipeline via native module.
  */
-export async function runInference(imageUri: string): Promise<{
-    average: ClassificationResult[];
-    details: DetectionDetail[];
+export async function runInference(
+  imageUri: string,
+  sensitivity: number = DEFAULT_MIN_CLASSIFICATION_SCORE,
+): Promise<{
+  average: ClassificationResult[];
+  details: DetectionDetail[];
 }> {
-    if (!modelsLoaded) {
-        await initModels();
+  if (!modelsLoaded) {
+    await initModels();
+  }
+
+  if (Platform.OS !== 'android' || !AcneModelModule) {
+    throw new Error('ML inference is only supported on Android');
+  }
+
+  // Native module returns JSON string with {details, average}
+  const resultJson: string = await AcneModelModule.runInference(imageUri);
+  const raw = JSON.parse(resultJson) as {
+    details: Array<{
+      box: {x: number; y: number; w: number; h: number; conf: number};
+      classifications: Array<{type: string; percent: number}>;
+    }>;
+  };
+
+  const details: DetectionDetail[] = raw.details.map(d => ({
+    box: {
+      x: d.box.x,
+      y: d.box.y,
+      width: d.box.w,
+      height: d.box.h,
+      confidence: d.box.conf,
+    },
+    classifications: d.classifications
+      .filter(c => c.percent >= sensitivity)
+      .map(c => ({
+        type: c.type,
+        label: CLASSIFICATION_LABEL_DISPLAY[c.type] || c.type,
+        percent: Math.round(c.percent * 100) / 100,
+      })),
+  }));
+
+  // Aggregate average across all boxes
+  const allScores: Record<string, number[]> = {};
+  for (const d of details) {
+    for (const c of d.classifications) {
+      if (!allScores[c.type]) allScores[c.type] = [];
+      allScores[c.type].push(c.percent);
     }
+  }
 
-    if (Platform.OS !== 'android' || !AcneModelModule) {
-        throw new Error('ML inference is only supported on Android');
-    }
+  const average: ClassificationResult[] = Object.entries(allScores)
+    .map(([type, percents]) => ({
+      type,
+      label: CLASSIFICATION_LABEL_DISPLAY[type] || type,
+      percent:
+        Math.round(
+          (percents.reduce((a, b) => a + b, 0) / percents.length) * 100,
+        ) / 100,
+    }))
+    .filter(c => c.percent >= sensitivity)
+    .sort((a, b) => b.percent - a.percent);
 
-    // Native module returns JSON string with {details, average}
-    const resultJson: string = await AcneModelModule.runInference(imageUri);
-    const raw = JSON.parse(resultJson) as {
-        details: Array<{
-            box: { x: number; y: number; w: number; h: number; conf: number };
-            classifications: Array<{ type: string; percent: number }>;
-        }>;
-    };
-
-    const details: DetectionDetail[] = raw.details.map(d => ({
-        box: {
-            x: d.box.x,
-            y: d.box.y,
-            width: d.box.w,
-            height: d.box.h,
-            confidence: d.box.conf,
-        },
-        classifications: d.classifications
-            .filter(c => c.percent >= MIN_CLASSIFICATION_SCORE)
-            .map(c => ({
-                type: c.type,
-                label: CLASSIFICATION_LABEL_DISPLAY[c.type] || c.type,
-                percent: Math.round(c.percent * 100) / 100,
-            })),
-    }));
-
-    // Aggregate average across all boxes
-    const allScores: Record<string, number[]> = {};
-    for (const d of details) {
-        for (const c of d.classifications) {
-            if (!allScores[c.type]) allScores[c.type] = [];
-            allScores[c.type].push(c.percent);
-        }
-    }
-
-    const average: ClassificationResult[] = Object.entries(allScores)
-        .map(([type, percents]) => ({
-            type,
-            label: CLASSIFICATION_LABEL_DISPLAY[type] || type,
-            percent:
-                Math.round(
-                    (percents.reduce((a, b) => a + b, 0) / percents.length) * 100,
-                ) / 100,
-        }))
-        .filter(c => c.percent >= MIN_CLASSIFICATION_SCORE)
-        .sort((a, b) => b.percent - a.percent);
-
-    return { average, details };
+  return {average, details};
 }
 
 export function generateScanId(): string {
-    return `scan_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+  return `scan_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
 }

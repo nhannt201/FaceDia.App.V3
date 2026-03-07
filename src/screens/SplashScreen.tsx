@@ -1,16 +1,16 @@
-﻿import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { ScreenName } from '@/navigation/ScreenName';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { Typography } from '@/theme/typography';
-import { initModels } from '@/services/mlService';
+﻿import React, {useEffect} from 'react';
+import {View, Text, StyleSheet} from 'react-native';
+import {StackNavigationProp} from '@react-navigation/stack';
+import {ScreenName} from '@/navigation/ScreenName';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {Typography} from '@/theme/typography';
+import {initModels} from '@/services/mlService';
 
 interface Props {
   navigation: StackNavigationProp<any>;
 }
 
-const SplashScreen = ({ navigation }: Props) => {
+const SplashScreen = ({navigation}: Props) => {
   const colors = useThemeColors();
 
   useEffect(() => {
@@ -24,15 +24,15 @@ const SplashScreen = ({ navigation }: Props) => {
   }, [navigation]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, {backgroundColor: colors.background}]}>
       <View style={styles.content}>
         <Text style={styles.logo}>🔬</Text>
-        <Text style={[styles.title, { color: colors.primary }]}>Acnoryx</Text>
-        <Text style={[styles.tagline, { color: colors.textSecondary }]}>
+        <Text style={[styles.title, {color: colors.primary}]}>Acnoryx</Text>
+        <Text style={[styles.tagline, {color: colors.textSecondary}]}>
           Offline acne scanner — privacy-first.
         </Text>
       </View>
-      <Text style={[styles.footer, { color: colors.textHint }]}>
+      <Text style={[styles.footer, {color: colors.textHint}]}>
         © {new Date().getFullYear()} 5CANH APPS
       </Text>
     </View>

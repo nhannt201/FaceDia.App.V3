@@ -6,4 +6,5 @@ export enum ScreenName {
   SCAN = 'Scan',
   RESULT = 'Result',
   CHAT = 'Chat',
+  CHAT_TAB = 'ChatTab',
 }

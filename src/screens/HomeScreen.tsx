@@ -1,39 +1,60 @@
-import React, { useEffect, useCallback, useState, useMemo } from 'react';
+import React, {useEffect, useCallback, useState, useMemo} from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   Alert,
   RefreshControl,
+  Image,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { ScanFace, Lock, ShieldCheck, Camera } from 'lucide-react-native';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { ColorPalette } from '@/theme/colors';
-import { Typography } from '@/theme/typography';
-import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
-import { ScreenName } from '@/navigation/ScreenName';
-import { DisclaimerBanner, ScanHistoryList, AppButton } from '@/components';
-import { RootState, AppDispatch } from '@/store/store';
-import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
-import { scanStorage } from '@/services/storage';
-import { ScanHistoryItem } from '@/types';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import {StackNavigationProp} from '@react-navigation/stack';
+import {useTranslation} from 'react-i18next';
+import {useDispatch, useSelector} from 'react-redux';
+import {Lock, ShieldCheck, ClipboardList} from 'lucide-react-native';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {ColorPalette} from '@/theme/colors';
+import {Typography} from '@/theme/typography';
+import {Spacing, BorderRadius} from '@/theme/spacing';
+import {ScreenName} from '@/navigation/ScreenName';
+import {DisclaimerBanner, ScanHistoryList, AppButton} from '@/components';
+import {RootState, AppDispatch} from '@/store/store';
+import {setHistory, deleteHistoryItem} from '@/store/slices/scanSlice';
+import {scanStorage} from '@/services/storage';
+import {ScanHistoryItem} from '@/types';
+
+const getTimeGreeting = (t: any): string => {
+  const hour = new Date().getHours();
+  if (hour < 12) return t('home.greetMorning');
+  if (hour < 14) return t('home.greetNoon');
+  if (hour < 18) return t('home.greetAfternoon');
+  return t('home.greetEvening');
+};
+
+const getRandomSubtitle = (t: any): string => {
+  const keys = [
+    'home.subtitle',
+    'home.subtitle2',
+    'home.subtitle3',
+    'home.subtitle4',
+  ];
+  const key = keys[Math.floor(Math.random() * keys.length)];
+  return t(key);
+};
 
 const HomeScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<any>>();
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const history = useSelector((state: RootState) => state.scan.history);
   const [refreshing, setRefreshing] = useState(false);
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [greeting] = useState(() => getTimeGreeting(t));
+  const [subtitle] = useState(() => getRandomSubtitle(t));
 
   const loadHistory = useCallback(async () => {
     const items = await scanStorage.getHistory();
@@ -57,13 +78,13 @@ const HomeScreen = () => {
   const handleHistoryItemPress = async (item: ScanHistoryItem) => {
     const result = await scanStorage.getResult(item.id);
     if (result) {
-      navigation.navigate(ScreenName.RESULT, { result });
+      navigation.navigate(ScreenName.RESULT, {result});
     }
   };
 
   const handleHistoryItemLongPress = (item: ScanHistoryItem) => {
     Alert.alert(t('common.confirm'), t('home.deleteConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
+      {text: t('common.cancel'), style: 'cancel'},
       {
         text: t('common.delete'),
         style: 'destructive',
@@ -76,7 +97,7 @@ const HomeScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, {paddingTop: insets.top}]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -87,58 +108,60 @@ const HomeScreen = () => {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerTextContainer}>
-            <Text style={styles.welcomeText}>{t('home.welcome')}</Text>
-            <Text style={styles.subtitleText}>{t('home.subtitle')}</Text>
+            <Text style={styles.welcomeText}>{greeting}</Text>
+            <Text style={styles.subtitleText}>{subtitle}</Text>
           </View>
           <View style={styles.logoContainer}>
-            <ScanFace size={24} color={colors.primary} strokeWidth={1.8} />
+            <Image
+              source={require('@/assets/images/ic_launcher.webp')}
+              style={styles.logoImage}
+            />
           </View>
         </View>
 
-        {/* Scan CTA Card */}
-        <TouchableOpacity
-          style={styles.scanCard}
-          onPress={handleScan}
-          activeOpacity={0.85}>
-          <View style={styles.scanCardContent}>
-            <View style={styles.scanCardLeft}>
-              <Text style={styles.scanCardTitle}>{t('app.name')}</Text>
-              <Text style={styles.scanCardSubtitle}>{t('app.tagline')}</Text>
-              <View style={styles.scanButtonContainer}>
-                <AppButton
-                  title={t('home.scanButton')}
-                  onPress={handleScan}
-                  size="md"
-                  style={styles.scanBtn}
-                  textStyle={styles.scanBtnText}
-                />
-              </View>
+        {/* Scan Button */}
+        <View style={styles.scanSection}>
+          <AppButton
+            title={t('home.scanButton')}
+            onPress={handleScan}
+            size="lg"
+            style={styles.scanBtn}
+          />
+        </View>
+
+        {/* Quick Info Row */}
+        <View style={styles.infoRow}>
+          <View style={styles.infoItem}>
+            <View style={styles.infoIcon}>
+              <Lock size={16} color={colors.primary} strokeWidth={1.8} />
             </View>
-            <Camera size={56} color="rgba(255,255,255,0.9)" strokeWidth={1.2} />
+            <Text style={styles.infoLabel}>{t('home.offlineLabel')}</Text>
           </View>
-        </TouchableOpacity>
+          <View style={styles.infoDot} />
+          <View style={styles.infoItem}>
+            <View style={styles.infoIcon}>
+              <ShieldCheck size={16} color={colors.primary} strokeWidth={1.8} />
+            </View>
+            <Text style={styles.infoLabel}>{t('home.privacyLabel')}</Text>
+          </View>
+          <View style={styles.infoDot} />
+          <View style={styles.infoItem}>
+            <View style={styles.infoIcon}>
+              <ClipboardList
+                size={16}
+                color={colors.primary}
+                strokeWidth={1.8}
+              />
+            </View>
+            <Text style={styles.infoLabel}>
+              {t('home.scans', {count: history.length})}
+            </Text>
+          </View>
+        </View>
 
         {/* Disclaimer */}
         <View style={styles.section}>
           <DisclaimerBanner />
-        </View>
-
-        {/* Quick Stats */}
-        <View style={styles.statsRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statNumber}>{history.length}</Text>
-            <Text style={styles.statLabel}>
-              {t('home.scans', { count: history.length })}
-            </Text>
-          </View>
-          <View style={styles.statCard}>
-            <Lock size={24} color={colors.primary} strokeWidth={1.8} />
-            <Text style={styles.statLabel}>{t('home.offlineLabel')}</Text>
-          </View>
-          <View style={styles.statCard}>
-            <ShieldCheck size={24} color={colors.primary} strokeWidth={1.8} />
-            <Text style={styles.statLabel}>{t('home.privacyLabel')}</Text>
-          </View>
         </View>
 
         {/* History */}
@@ -173,7 +196,7 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingTop: Spacing.lg,
-      paddingBottom: Spacing.md,
+      paddingBottom: Spacing.sm,
     },
     headerTextContainer: {
       flex: 1,
@@ -189,45 +212,47 @@ const createStyles = (colors: ColorPalette) =>
       maxWidth: 260,
     },
     logoContainer: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: colors.primaryLight,
-      alignItems: 'center',
-      justifyContent: 'center',
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      overflow: 'hidden',
     },
-    scanCard: {
-      backgroundColor: colors.primary,
-      borderRadius: BorderRadius.xl,
-      padding: Spacing.xl,
-      marginTop: Spacing.md,
-      ...Shadow.lg,
+    logoImage: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
     },
-    scanCardContent: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    scanCardLeft: {
-      flex: 1,
-    },
-    scanCardTitle: {
-      ...Typography.h3,
-      color: colors.textInverse,
-    },
-    scanCardSubtitle: {
-      ...Typography.caption,
-      color: 'rgba(255,255,255,0.8)',
-      marginTop: 4,
-      marginBottom: Spacing.lg,
-    },
-    scanButtonContainer: {
-      alignSelf: 'flex-start',
+    scanSection: {
+      marginTop: Spacing.xl,
     },
     scanBtn: {
-      backgroundColor: colors.white,
+      borderRadius: BorderRadius.lg,
     },
-    scanBtnText: {
-      color: colors.primary,
+    infoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: Spacing.lg,
+      paddingVertical: Spacing.md,
+    },
+    infoItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    infoIcon: {
+      opacity: 0.8,
+    },
+    infoLabel: {
+      ...Typography.small,
+      color: colors.textSecondary,
+    },
+    infoDot: {
+      width: 3,
+      height: 3,
+      borderRadius: 1.5,
+      backgroundColor: colors.textHint,
+      marginHorizontal: Spacing.md,
     },
     section: {
       marginTop: Spacing.xl,
@@ -236,30 +261,6 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.subtitle,
       color: colors.textPrimary,
       marginBottom: Spacing.md,
-    },
-    statsRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginTop: Spacing.xl,
-      gap: Spacing.sm,
-    },
-    statCard: {
-      flex: 1,
-      backgroundColor: colors.surface,
-      borderRadius: BorderRadius.md,
-      padding: Spacing.md,
-      alignItems: 'center',
-      ...Shadow.sm,
-    },
-    statNumber: {
-      ...Typography.h3,
-      color: colors.primary,
-    },
-    statLabel: {
-      ...Typography.small,
-      color: colors.textSecondary,
-      marginTop: 4,
-      textAlign: 'center',
     },
   });
 

@@ -61,4 +61,5 @@ export interface AppSettings {
   language: 'en' | 'vi';
   disclaimerAccepted: boolean;
   themeMode: ThemeMode;
+  sensitivity: number; // 0.01 - 0.50, default 0.05
 }

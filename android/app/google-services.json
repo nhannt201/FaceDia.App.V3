@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "324638113208",
+    "project_id": "acnoryx",
+    "storage_bucket": "acnoryx.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:324638113208:android:69298745503526eda3a34d",
+        "android_client_info": {
+          "package_name": "com.fivecanh.acnoryx"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCBpTufV3CePsAD2te9iWveIcTzr2hgVDs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,65 @@
+============================================================
+GOOGLE PLAY STORE LISTING — ENGLISH
+============================================================
+
+APP NAME:
+Acnoryx — AI Acne Scanner
+
+SHORT DESCRIPTION (80 char max):
+Smart acne scanner powered by on-device AI. Private, fast & no internet needed.
+
+FULL DESCRIPTION:
+Acnoryx is a privacy-first acne detection app powered by on-device AI. Scan your skin using your camera or photo library, and get instant analysis of acne patterns — all processed directly on your phone.
+
+KEY FEATURES:
+• On-Device AI — All processing happens directly on your phone. Your data never leaves your device.
+• Privacy-First — No images, scan results, or personal data are ever sent to any server.
+• Smart Detection — Uses advanced machine learning (YOLO + ResNet50) to detect and classify 9 types of acne: blackheads, whiteheads, papules, pustules, nodules, cysts, dark spots, milia, and acne scars.
+• AI Skincare Chat — Ask the built-in AI assistant about your acne types, causes, and skincare tips.
+• Scan History — View past scan results, track your skin health progress over time.
+• Multi-Language — Available in English and Vietnamese.
+• Dark Mode — Full dark theme support for comfortable use in any lighting.
+
+HOW IT WORKS:
+1. Open the app and tap "Start Scan"
+2. Take a photo or choose one from your gallery
+3. The AI analyzes your skin in seconds
+4. View detailed results with acne type breakdown
+5. Chat with the AI assistant for personalized advice
+
+SUPPORTED ACNE TYPES:
+• Blackhead • Whitehead • Papule • Pustule
+• Nodule • Cystic Acne • Dark Spot • Milia • Acne Scar
+
+MINIMUM REQUIREMENTS:
+• Android 8.0 (API 26) or higher
+• ARM64 or ARMv7 processor
+• At least 2 GB RAM recommended
+• ~100 MB free storage for the app
+• ~400 MB additional storage for the AI chat model (optional)
+
+============================================================
+IMPORTANT MEDICAL DISCLAIMER
+============================================================
+This application is for REFERENCE PURPOSES ONLY and does NOT replace professional medical advice, diagnosis, or treatment. The AI analysis results should not be used as the sole basis for medical decisions.
+
+Always consult a qualified dermatologist or healthcare professional for accurate diagnosis and treatment of skin conditions. Visit your nearest dermatology clinic for a proper examination.
+
+The AI can make mistakes. Please verify important information with a medical professional.
+
+============================================================
+GOOGLE PLAY POLICY COMPLIANCE NOTES
+============================================================
+• This app is classified as a HEALTH & FITNESS reference tool, not a medical device.
+• The app does NOT provide medical diagnoses — it provides reference-only analysis.
+• Medical disclaimer is prominently displayed on the home screen, results screen, and chat screen.
+• No user health data is collected, transmitted, or stored on external servers.
+• All data processing is performed entirely on-device.
+• The app does not claim to cure, treat, or prevent any medical condition.
+• AI disclaimer ("AI can make mistakes") is displayed in the chat interface.
+
+============================================================
+CATEGORY: Health & Fitness
+CONTENT RATING: Everyone
+PRICING: Free
+============================================================
