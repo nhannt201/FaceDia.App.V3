@@ -216,7 +216,7 @@ const ScanScreen = () => {
       const result: ScanResult = {
         id: scanId,
         timestamp: Date.now(),
-        imageUri: selectedImage,
+        imageUri: imageToScan,
         thumbnailUri: selectedImage,
         average,
         details,
