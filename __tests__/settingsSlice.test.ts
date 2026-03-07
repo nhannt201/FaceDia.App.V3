@@ -15,7 +15,7 @@ describe('settingsSlice', () => {
   };
 
   it('returns initial state', () => {
-    const state = settingsReducer(undefined, {type: 'unknown'});
+    const state = settingsReducer(undefined, { type: 'unknown' });
     expect(state).toEqual(initialState);
   });
 
@@ -25,7 +25,7 @@ describe('settingsSlice', () => {
   });
 
   it('setLanguage changes language to en', () => {
-    const prev = {...initialState, language: 'vi' as const};
+    const prev = { ...initialState, language: 'vi' as const };
     const state = settingsReducer(prev, setLanguage('en'));
     expect(state.language).toBe('en');
   });
@@ -46,7 +46,7 @@ describe('settingsSlice', () => {
   });
 
   it('setThemeMode changes to system', () => {
-    const prev = {...initialState, themeMode: 'dark' as const};
+    const prev = { ...initialState, themeMode: 'dark' as const };
     const state = settingsReducer(prev, setThemeMode('system'));
     expect(state.themeMode).toBe('system');
   });

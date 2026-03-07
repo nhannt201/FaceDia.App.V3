@@ -1,5 +1,5 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
-import {AppSettings, ThemeMode} from '@/types';
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { AppSettings, ThemeMode } from '@/types';
 
 const initialState: AppSettings = {
   language: 'en',

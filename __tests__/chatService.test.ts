@@ -6,7 +6,7 @@ import {
   getAcneInfo,
 } from '@/services/chatService';
 import RNFS from 'react-native-fs';
-import {initLlama} from 'llama.rn';
+import { initLlama } from 'llama.rn';
 
 describe('chatService', () => {
   beforeEach(() => {
@@ -90,7 +90,7 @@ describe('chatService', () => {
     it('includes Vietnamese instruction for vi language', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
 
-      const mockCompletion = jest.fn().mockResolvedValue({text: 'Trả lời AI'});
+      const mockCompletion = jest.fn().mockResolvedValue({ text: 'Trả lời AI' });
       (initLlama as jest.Mock).mockResolvedValue({
         completion: mockCompletion,
         release: jest.fn(),

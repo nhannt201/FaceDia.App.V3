@@ -4,7 +4,7 @@
  * Downloads and loads a SmolLM2-360M-Instruct GGUF model for on-device
  * acne-related chat completions in the user's selected language.
  */
-import {initLlama, LlamaContext} from 'llama.rn';
+import { initLlama, LlamaContext } from 'llama.rn';
 import RNFS from 'react-native-fs';
 
 const MODEL_FILENAME = 'smollm2-360m-instruct-q8_0.gguf';
@@ -184,7 +184,7 @@ Keep the response concise and helpful.<|im_end|>
       top_p: 0.9,
       stop: ['<|im_end|>', '<|im_start|>'],
     },
-    (data: {token: string}) => {
+    (data: { token: string }) => {
       onToken?.(data.token);
     },
   );

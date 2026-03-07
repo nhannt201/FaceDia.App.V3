@@ -8,10 +8,10 @@
  * Models are bundled encrypted in android/app/src/main/assets/models/
  * and decrypted at runtime only in memory.
  */
-import {NativeModules, Platform} from 'react-native';
-import {ClassificationResult, DetectionDetail, BoundingBox} from '@/types';
+import { NativeModules, Platform } from 'react-native';
+import { ClassificationResult, DetectionDetail, BoundingBox } from '@/types';
 
-const {AcneModelModule} = NativeModules;
+const { AcneModelModule } = NativeModules;
 
 const CLASSIFICATION_LABEL_DISPLAY: Record<string, string> = {
   blackhead: 'Blackhead',
@@ -104,8 +104,8 @@ export async function runInference(
   const resultJson: string = await AcneModelModule.runInference(imageUri);
   const raw = JSON.parse(resultJson) as {
     details: Array<{
-      box: {x: number; y: number; w: number; h: number; conf: number};
-      classifications: Array<{type: string; percent: number}>;
+      box: { x: number; y: number; w: number; h: number; conf: number };
+      classifications: Array<{ type: string; percent: number }>;
     }>;
   };
 
@@ -147,7 +147,7 @@ export async function runInference(
     .filter(c => c.percent >= sensitivity)
     .sort((a, b) => b.percent - a.percent);
 
-  return {average, details};
+  return { average, details };
 }
 
 export function generateScanId(): string {
