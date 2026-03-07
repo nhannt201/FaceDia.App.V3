@@ -4,9 +4,9 @@
  * Supports multiple model sizes with relevance checking and
  * a dermatology-focused system prompt.
  */
-import {initLlama, LlamaContext} from 'llama.rn';
+import { initLlama, LlamaContext } from 'llama.rn';
 import RNFS from 'react-native-fs';
-import type {ChatModelSize} from '@/types';
+import type { ChatModelSize } from '@/types';
 
 // ── Model configurations ──────────────────────────────────────────────
 
@@ -339,7 +339,7 @@ export async function sendMessage(
       top_p: 0.9,
       stop: ['<|im_end|>', '<|im_start|>'],
     },
-    (data: {token: string}) => {
+    (data: { token: string }) => {
       onToken?.(data.token);
     },
   );
@@ -361,5 +361,5 @@ export async function getAcneInfo(
       ? `Tôi được phát hiện có: ${typesStr}. Giải thích từng loại, nguyên nhân và cách điều trị.`
       : `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.`;
 
-  return sendMessage([{role: 'user', content: userContent}], language, onToken);
+  return sendMessage([{ role: 'user', content: userContent }], language, onToken);
 }
