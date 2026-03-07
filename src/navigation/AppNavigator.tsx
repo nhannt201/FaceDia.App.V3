@@ -1,6 +1,6 @@
 import React from 'react';
-import {createStackNavigator} from '@react-navigation/stack';
-import {ScreenName} from '@/navigation/ScreenName';
+import { createStackNavigator } from '@react-navigation/stack';
+import { ScreenName } from '@/navigation/ScreenName';
 import TabNavigator from '@/navigation/TabNavigator';
 import SplashScreen from '@/screens/SplashScreen';
 import ScanScreen from '@/screens/ScanScreen';
@@ -13,7 +13,7 @@ const AppNavigator = () => {
   return (
     <Stack.Navigator
       initialRouteName={ScreenName.SPLASH}
-      screenOptions={{headerShown: false}}>
+      screenOptions={{ headerShown: false }}>
       <Stack.Screen name={ScreenName.SPLASH} component={SplashScreen} />
       <Stack.Screen name={ScreenName.MAIN_TAB} component={TabNavigator} />
       <Stack.Screen name={ScreenName.SCAN} component={ScanScreen} />

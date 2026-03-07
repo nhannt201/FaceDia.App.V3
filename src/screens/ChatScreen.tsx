@@ -1,374 +1,374 @@
-import React, {useState, useEffect, useCallback, useRef} from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  FlatList,
-  TouchableOpacity,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
+    View,
+    Text,
+    StyleSheet,
+    TextInput,
+    FlatList,
+    TouchableOpacity,
+    ActivityIndicator,
+    KeyboardAvoidingView,
+    Platform,
 } from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useNavigation, useRoute} from '@react-navigation/native';
-import {useTranslation} from 'react-i18next';
-import {useDispatch, useSelector} from 'react-redux';
-import {ArrowLeft, Send} from 'lucide-react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {Typography} from '@/theme/typography';
-import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
-import {RootState, AppDispatch} from '@/store/store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import { ArrowLeft, Send } from 'lucide-react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { Typography } from '@/theme/typography';
+import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { RootState, AppDispatch } from '@/store/store';
 import {
-  addMessage,
-  updateLastMessage,
-  setGenerating,
-  setModelLoaded,
-  setModelAvailable,
-  setError,
-  ChatMessage,
+    addMessage,
+    updateLastMessage,
+    setGenerating,
+    setModelLoaded,
+    setModelAvailable,
+    setError,
+    ChatMessage,
 } from '@/store/slices/chatSlice';
 import {
-  initChat,
-  isChatReady,
-  getAcneInfo,
-  isModelAvailable as checkModelAvailable,
-  copyModelFromDownloads,
+    initChat,
+    isChatReady,
+    getAcneInfo,
+    isModelAvailable as checkModelAvailable,
+    copyModelFromDownloads,
 } from '@/services/chatService';
 import i18n from '@/i18n';
 
 const ChatScreen = () => {
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
-  const route = useRoute();
-  const {t} = useTranslation();
-  const dispatch = useDispatch<AppDispatch>();
-  const colors = useThemeColors();
+    const insets = useSafeAreaInsets();
+    const navigation = useNavigation();
+    const route = useRoute();
+    const { t } = useTranslation();
+    const dispatch = useDispatch<AppDispatch>();
+    const colors = useThemeColors();
 
-  const {
-    messages,
-    isGenerating,
-    isModelLoaded,
-    isModelAvailable: modelAvail,
-  } = useSelector((s: RootState) => s.chat);
+    const {
+        messages,
+        isGenerating,
+        isModelLoaded,
+        isModelAvailable: modelAvail,
+    } = useSelector((s: RootState) => s.chat);
 
-  const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
-  const [inputText, setInputText] = useState('');
-  const flatListRef = useRef<FlatList>(null);
+    const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
+    const [inputText, setInputText] = useState('');
+    const flatListRef = useRef<FlatList>(null);
 
-  // Check model availability and auto-load
-  useEffect(() => {
-    const check = async () => {
-      let available = await checkModelAvailable();
-      if (!available) {
-        // Try to copy from Downloads folder
-        available = await copyModelFromDownloads();
-      }
-      dispatch(setModelAvailable(available));
-      if (available && !isChatReady()) {
-        const loaded = await initChat();
-        dispatch(setModelLoaded(loaded));
-      }
-    };
-    check();
-  }, [dispatch]);
+    // Check model availability and auto-load
+    useEffect(() => {
+        const check = async () => {
+            let available = await checkModelAvailable();
+            if (!available) {
+                // Try to copy from Downloads folder
+                available = await copyModelFromDownloads();
+            }
+            dispatch(setModelAvailable(available));
+            if (available && !isChatReady()) {
+                const loaded = await initChat();
+                dispatch(setModelLoaded(loaded));
+            }
+        };
+        check();
+    }, [dispatch]);
 
-  // Auto-generate acne info on first load if acneTypes provided
-  useEffect(() => {
-    if (
-      acneTypes &&
-      acneTypes.length > 0 &&
-      isModelLoaded &&
-      messages.length === 0
-    ) {
-      generateAcneInfo(acneTypes);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isModelLoaded, acneTypes]);
-
-  const generateAcneInfo = useCallback(
-    async (types: string[]) => {
-      const userMsg: ChatMessage = {
-        id: `msg_${Date.now()}_user`,
-        role: 'user',
-        content: t('chat.askingAbout', {
-          types: types.map(tt => t(`acneTypes.${tt}`)).join(', '),
-        }),
-        timestamp: Date.now(),
-      };
-      dispatch(addMessage(userMsg));
-
-      const assistantMsg: ChatMessage = {
-        id: `msg_${Date.now()}_assistant`,
-        role: 'assistant',
-        content: '',
-        timestamp: Date.now(),
-      };
-      dispatch(addMessage(assistantMsg));
-      dispatch(setGenerating(true));
-
-      try {
-        let accumulated = '';
-        await getAcneInfo(types, i18n.language, (token: string) => {
-          accumulated += token;
-          dispatch(updateLastMessage(accumulated));
-        });
-        dispatch(setGenerating(false));
-      } catch (err) {
-        dispatch(setError(String(err)));
-        dispatch(setGenerating(false));
-      }
-    },
-    [dispatch, t],
-  );
-
-  const handleSend = useCallback(async () => {
-    const text = inputText.trim();
-    if (!text || isGenerating) return;
-    setInputText('');
-
-    // Treat any user message as a request about acne types from the input
-    const userMsg: ChatMessage = {
-      id: `msg_${Date.now()}_user`,
-      role: 'user',
-      content: text,
-      timestamp: Date.now(),
-    };
-    dispatch(addMessage(userMsg));
-
-    if (!isModelLoaded) {
-      const errMsg: ChatMessage = {
-        id: `msg_${Date.now()}_err`,
-        role: 'assistant',
-        content: t('chat.modelNotAvailable'),
-        timestamp: Date.now(),
-      };
-      dispatch(addMessage(errMsg));
-      return;
-    }
-
-    const assistantMsg: ChatMessage = {
-      id: `msg_${Date.now()}_assistant`,
-      role: 'assistant',
-      content: '',
-      timestamp: Date.now(),
-    };
-    dispatch(addMessage(assistantMsg));
-    dispatch(setGenerating(true));
-
-    try {
-      // Use the user text as acne types query
-      let accumulated = '';
-      await getAcneInfo([text], i18n.language, (token: string) => {
-        accumulated += token;
-        dispatch(updateLastMessage(accumulated));
-      });
-      dispatch(setGenerating(false));
-    } catch (err) {
-      dispatch(setError(String(err)));
-      dispatch(setGenerating(false));
-    }
-  }, [inputText, isGenerating, isModelLoaded, dispatch, t]);
-
-  const handleGoBack = () => navigation.goBack();
-
-  // Determine if we arrived from stack navigation (has acneTypes param)
-  const isFromStack = !!(route.params as any)?.acneTypes;
-
-  const renderMessage = ({item}: {item: ChatMessage}) => {
-    const isUser = item.role === 'user';
-    return (
-      <View
-        style={[
-          styles.messageBubble,
-          isUser
-            ? [styles.messageBubbleUser, {backgroundColor: colors.primary}]
-            : [
-                styles.messageBubbleAssistant,
-                {backgroundColor: colors.surface},
-              ],
-        ]}>
-        <Text
-          style={[
-            styles.messageText,
-            {color: isUser ? colors.white : colors.textPrimary},
-          ]}>
-          {item.content || (isGenerating ? '...' : '')}
-        </Text>
-      </View>
-    );
-  };
-
-  return (
-    <KeyboardAvoidingView
-      style={[styles.container, {backgroundColor: colors.background}]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={insets.top}>
-      {/* Header */}
-      <View style={[styles.header, {paddingTop: insets.top + Spacing.sm}]}>
-        {isFromStack ? (
-          <TouchableOpacity
-            onPress={handleGoBack}
-            style={[styles.backButton, {backgroundColor: colors.surface}]}>
-            <ArrowLeft size={20} color={colors.textPrimary} strokeWidth={2} />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
-        <Text style={[styles.headerTitle, {color: colors.textPrimary}]}>
-          {t('chat.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
-
-      {/* Model status banner */}
-      {!modelAvail && (
-        <View style={[styles.banner, {backgroundColor: colors.disclaimerBg}]}>
-          <Text style={[styles.bannerText, {color: colors.disclaimerText}]}>
-            {t('chat.modelNotAvailable')}
-          </Text>
-        </View>
-      )}
-
-      {modelAvail && !isModelLoaded && (
-        <View style={[styles.banner, {backgroundColor: colors.primaryLight}]}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text
-            style={[
-              styles.bannerText,
-              {color: colors.textSecondary, marginLeft: Spacing.sm},
-            ]}>
-            {t('chat.loadingModel')}
-          </Text>
-        </View>
-      )}
-
-      {/* Messages */}
-      <FlatList
-        ref={flatListRef}
-        data={messages}
-        renderItem={renderMessage}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.messageList}
-        onContentSizeChange={() =>
-          flatListRef.current?.scrollToEnd({animated: true})
+    // Auto-generate acne info on first load if acneTypes provided
+    useEffect(() => {
+        if (
+            acneTypes &&
+            acneTypes.length > 0 &&
+            isModelLoaded &&
+            messages.length === 0
+        ) {
+            generateAcneInfo(acneTypes);
         }
-      />
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isModelLoaded, acneTypes]);
 
-      {/* Input */}
-      <View
-        style={[
-          styles.inputContainer,
-          {
-            paddingBottom: insets.bottom + Spacing.sm,
-            backgroundColor: colors.surface,
-            borderTopColor: colors.divider,
-          },
-        ]}>
-        <TextInput
-          style={[
-            styles.textInput,
-            {
-              backgroundColor: colors.background,
-              color: colors.textPrimary,
-              borderColor: colors.border,
-            },
-          ]}
-          placeholder={t('chat.placeholder')}
-          placeholderTextColor={colors.textHint}
-          value={inputText}
-          onChangeText={setInputText}
-          editable={!isGenerating}
-          multiline
-          maxLength={500}
-        />
-        <TouchableOpacity
-          onPress={handleSend}
-          disabled={isGenerating || !inputText.trim()}
-          style={[
-            styles.sendButton,
-            {
-              backgroundColor:
-                isGenerating || !inputText.trim()
-                  ? colors.border
-                  : colors.primary,
-            },
-          ]}>
-          <Send size={18} color="#FFFFFF" strokeWidth={2.5} />
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
-  );
+    const generateAcneInfo = useCallback(
+        async (types: string[]) => {
+            const userMsg: ChatMessage = {
+                id: `msg_${Date.now()}_user`,
+                role: 'user',
+                content: t('chat.askingAbout', {
+                    types: types.map(tt => t(`acneTypes.${tt}`)).join(', '),
+                }),
+                timestamp: Date.now(),
+            };
+            dispatch(addMessage(userMsg));
+
+            const assistantMsg: ChatMessage = {
+                id: `msg_${Date.now()}_assistant`,
+                role: 'assistant',
+                content: '',
+                timestamp: Date.now(),
+            };
+            dispatch(addMessage(assistantMsg));
+            dispatch(setGenerating(true));
+
+            try {
+                let accumulated = '';
+                await getAcneInfo(types, i18n.language, (token: string) => {
+                    accumulated += token;
+                    dispatch(updateLastMessage(accumulated));
+                });
+                dispatch(setGenerating(false));
+            } catch (err) {
+                dispatch(setError(String(err)));
+                dispatch(setGenerating(false));
+            }
+        },
+        [dispatch, t],
+    );
+
+    const handleSend = useCallback(async () => {
+        const text = inputText.trim();
+        if (!text || isGenerating) return;
+        setInputText('');
+
+        // Treat any user message as a request about acne types from the input
+        const userMsg: ChatMessage = {
+            id: `msg_${Date.now()}_user`,
+            role: 'user',
+            content: text,
+            timestamp: Date.now(),
+        };
+        dispatch(addMessage(userMsg));
+
+        if (!isModelLoaded) {
+            const errMsg: ChatMessage = {
+                id: `msg_${Date.now()}_err`,
+                role: 'assistant',
+                content: t('chat.modelNotAvailable'),
+                timestamp: Date.now(),
+            };
+            dispatch(addMessage(errMsg));
+            return;
+        }
+
+        const assistantMsg: ChatMessage = {
+            id: `msg_${Date.now()}_assistant`,
+            role: 'assistant',
+            content: '',
+            timestamp: Date.now(),
+        };
+        dispatch(addMessage(assistantMsg));
+        dispatch(setGenerating(true));
+
+        try {
+            // Use the user text as acne types query
+            let accumulated = '';
+            await getAcneInfo([text], i18n.language, (token: string) => {
+                accumulated += token;
+                dispatch(updateLastMessage(accumulated));
+            });
+            dispatch(setGenerating(false));
+        } catch (err) {
+            dispatch(setError(String(err)));
+            dispatch(setGenerating(false));
+        }
+    }, [inputText, isGenerating, isModelLoaded, dispatch, t]);
+
+    const handleGoBack = () => navigation.goBack();
+
+    // Determine if we arrived from stack navigation (has acneTypes param)
+    const isFromStack = !!(route.params as any)?.acneTypes;
+
+    const renderMessage = ({ item }: { item: ChatMessage }) => {
+        const isUser = item.role === 'user';
+        return (
+            <View
+                style={[
+                    styles.messageBubble,
+                    isUser
+                        ? [styles.messageBubbleUser, { backgroundColor: colors.primary }]
+                        : [
+                            styles.messageBubbleAssistant,
+                            { backgroundColor: colors.surface },
+                        ],
+                ]}>
+                <Text
+                    style={[
+                        styles.messageText,
+                        { color: isUser ? colors.white : colors.textPrimary },
+                    ]}>
+                    {item.content || (isGenerating ? '...' : '')}
+                </Text>
+            </View>
+        );
+    };
+
+    return (
+        <KeyboardAvoidingView
+            style={[styles.container, { backgroundColor: colors.background }]}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={insets.top}>
+            {/* Header */}
+            <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
+                {isFromStack ? (
+                    <TouchableOpacity
+                        onPress={handleGoBack}
+                        style={[styles.backButton, { backgroundColor: colors.surface }]}>
+                        <ArrowLeft size={20} color={colors.textPrimary} strokeWidth={2} />
+                    </TouchableOpacity>
+                ) : (
+                    <View style={styles.headerSpacer} />
+                )}
+                <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+                    {t('chat.title')}
+                </Text>
+                <View style={styles.headerSpacer} />
+            </View>
+
+            {/* Model status banner */}
+            {!modelAvail && (
+                <View style={[styles.banner, { backgroundColor: colors.disclaimerBg }]}>
+                    <Text style={[styles.bannerText, { color: colors.disclaimerText }]}>
+                        {t('chat.modelNotAvailable')}
+                    </Text>
+                </View>
+            )}
+
+            {modelAvail && !isModelLoaded && (
+                <View style={[styles.banner, { backgroundColor: colors.primaryLight }]}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text
+                        style={[
+                            styles.bannerText,
+                            { color: colors.textSecondary, marginLeft: Spacing.sm },
+                        ]}>
+                        {t('chat.loadingModel')}
+                    </Text>
+                </View>
+            )}
+
+            {/* Messages */}
+            <FlatList
+                ref={flatListRef}
+                data={messages}
+                renderItem={renderMessage}
+                keyExtractor={item => item.id}
+                contentContainerStyle={styles.messageList}
+                onContentSizeChange={() =>
+                    flatListRef.current?.scrollToEnd({ animated: true })
+                }
+            />
+
+            {/* Input */}
+            <View
+                style={[
+                    styles.inputContainer,
+                    {
+                        paddingBottom: insets.bottom + Spacing.sm,
+                        backgroundColor: colors.surface,
+                        borderTopColor: colors.divider,
+                    },
+                ]}>
+                <TextInput
+                    style={[
+                        styles.textInput,
+                        {
+                            backgroundColor: colors.background,
+                            color: colors.textPrimary,
+                            borderColor: colors.border,
+                        },
+                    ]}
+                    placeholder={t('chat.placeholder')}
+                    placeholderTextColor={colors.textHint}
+                    value={inputText}
+                    onChangeText={setInputText}
+                    editable={!isGenerating}
+                    multiline
+                    maxLength={500}
+                />
+                <TouchableOpacity
+                    onPress={handleSend}
+                    disabled={isGenerating || !inputText.trim()}
+                    style={[
+                        styles.sendButton,
+                        {
+                            backgroundColor:
+                                isGenerating || !inputText.trim()
+                                    ? colors.border
+                                    : colors.primary,
+                        },
+                    ]}>
+                    <Send size={18} color="#FFFFFF" strokeWidth={2.5} />
+                </TouchableOpacity>
+            </View>
+        </KeyboardAvoidingView>
+    );
 };
 
 const styles = StyleSheet.create({
-  container: {flex: 1},
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadow.sm,
-  },
-  headerTitle: {...Typography.subtitle},
-  headerSpacer: {width: 40},
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-  },
-  bannerText: {...Typography.caption},
-  messageList: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-  },
-  messageBubble: {
-    maxWidth: '80%',
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    ...Shadow.sm,
-  },
-  messageBubbleUser: {
-    alignSelf: 'flex-end',
-  },
-  messageBubbleAssistant: {
-    alignSelf: 'flex-start',
-  },
-  messageText: {...Typography.body, lineHeight: 22},
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  textInput: {
-    flex: 1,
-    borderRadius: BorderRadius.md,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    maxHeight: 100,
-    ...Typography.body,
-  },
-  sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: Spacing.sm,
-  },
+    container: { flex: 1 },
+    header: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: Spacing.lg,
+        paddingBottom: Spacing.md,
+    },
+    backButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...Shadow.sm,
+    },
+    headerTitle: { ...Typography.subtitle },
+    headerSpacer: { width: 40 },
+    banner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: Spacing.lg,
+        paddingVertical: Spacing.sm,
+    },
+    bannerText: { ...Typography.caption },
+    messageList: {
+        paddingHorizontal: Spacing.lg,
+        paddingVertical: Spacing.md,
+    },
+    messageBubble: {
+        maxWidth: '80%',
+        borderRadius: BorderRadius.lg,
+        padding: Spacing.md,
+        marginBottom: Spacing.sm,
+        ...Shadow.sm,
+    },
+    messageBubbleUser: {
+        alignSelf: 'flex-end',
+    },
+    messageBubbleAssistant: {
+        alignSelf: 'flex-start',
+    },
+    messageText: { ...Typography.body, lineHeight: 22 },
+    inputContainer: {
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        paddingHorizontal: Spacing.lg,
+        paddingTop: Spacing.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+    },
+    textInput: {
+        flex: 1,
+        borderRadius: BorderRadius.md,
+        borderWidth: 1,
+        paddingHorizontal: Spacing.md,
+        paddingVertical: Spacing.sm,
+        maxHeight: 100,
+        ...Typography.body,
+    },
+    sendButton: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginLeft: Spacing.sm,
+    },
 });
 
 export default ChatScreen;

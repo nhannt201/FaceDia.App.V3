@@ -1,4 +1,4 @@
-import {configureStore} from '@reduxjs/toolkit';
+import { configureStore } from '@reduxjs/toolkit';
 import scanReducer from '@/store/slices/scanSlice';
 import settingsReducer from '@/store/slices/settingsSlice';
 import chatReducer from '@/store/slices/chatSlice';
