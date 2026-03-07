@@ -84,6 +84,9 @@ export default {
       'Giá trị cao hơn sẽ hiển thị nhiều kết quả hơn. Giá trị thấp chỉ hiển thị kết quả có độ tin cậy cao.',
     sensitivityLow: 'Thấp',
     sensitivityHigh: 'Cao',
+    chatModel: 'Mô hình AI',
+    chatModelDesc:
+      'Mô hình lớn hơn thông minh hơn nhưng cần nhiều bộ nhớ hơn. Tải xuống trong màn hình Chat.',
     about: 'Về ứng dụng',
     version: 'Phiên bản',
     privacy: 'Chính sách bảo mật',
@@ -128,6 +131,8 @@ export default {
     downloading: 'Đang tải mô hình AI... {{percent}}%',
     askingAbout: 'Đang tìm hiểu về loại mụn của bạn...',
     aiDisclaimer: 'AI có thể sai sót. Hãy kiểm chứng thông tin quan trọng nhé.',
+    offTopicResponse:
+      'Mình là Acnoryx AI, chuyên về chăm sóc da và mụn. Bạn hỏi mình về vấn đề da liễu nhé! \ud83d\ude0a',
   },
   common: {
     ok: 'OK',

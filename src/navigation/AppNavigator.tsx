@@ -1,6 +1,6 @@
 import React from 'react';
-import { createStackNavigator } from '@react-navigation/stack';
-import { ScreenName } from '@/navigation/ScreenName';
+import {createStackNavigator} from '@react-navigation/stack';
+import {ScreenName} from '@/navigation/ScreenName';
 import TabNavigator from '@/navigation/TabNavigator';
 import ScanScreen from '@/screens/ScanScreen';
 import ResultScreen from '@/screens/ResultScreen';
@@ -12,7 +12,7 @@ const AppNavigator = () => {
   return (
     <Stack.Navigator
       initialRouteName={ScreenName.MAIN_TAB}
-      screenOptions={{ headerShown: false }}>
+      screenOptions={{headerShown: false}}>
       <Stack.Screen name={ScreenName.MAIN_TAB} component={TabNavigator} />
       <Stack.Screen name={ScreenName.SCAN} component={ScanScreen} />
       <Stack.Screen name={ScreenName.RESULT} component={ResultScreen} />

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, {useState, useMemo} from 'react';
 import {
   View,
   Text,
@@ -10,29 +10,29 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
-import { ArrowLeft, Camera, Lightbulb, Focus, Ban } from 'lucide-react-native';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { ColorPalette } from '@/theme/colors';
-import { Typography } from '@/theme/typography';
-import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
-import { AppButton } from '@/components';
-import { ScreenName } from '@/navigation/ScreenName';
-import { AppDispatch, RootState } from '@/store/store';
-import { startScan, scanSuccess, scanFailed } from '@/store/slices/scanSlice';
-import { runInference, generateScanId } from '@/services/mlService';
-import { scanStorage } from '@/services/storage';
-import { ScanResult } from '@/types';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import {StackNavigationProp} from '@react-navigation/stack';
+import {useTranslation} from 'react-i18next';
+import {useDispatch, useSelector} from 'react-redux';
+import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
+import {ArrowLeft, Camera, Lightbulb, Focus, Ban} from 'lucide-react-native';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {ColorPalette} from '@/theme/colors';
+import {Typography} from '@/theme/typography';
+import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
+import {AppButton} from '@/components';
+import {ScreenName} from '@/navigation/ScreenName';
+import {AppDispatch, RootState} from '@/store/store';
+import {startScan, scanSuccess, scanFailed} from '@/store/slices/scanSlice';
+import {runInference, generateScanId} from '@/services/mlService';
+import {scanStorage} from '@/services/storage';
+import {ScanResult} from '@/types';
 
 const ScanScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<any>>();
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const sensitivity = useSelector(
     (state: RootState) => state.settings.sensitivity,
@@ -96,7 +96,7 @@ const ScanScreen = () => {
     dispatch(startScan());
 
     try {
-      const { average, details } = await runInference(selectedImage, sensitivity);
+      const {average, details} = await runInference(selectedImage, sensitivity);
       const scanId = generateScanId();
 
       const result: ScanResult = {
@@ -111,7 +111,7 @@ const ScanScreen = () => {
       await scanStorage.saveResult(result);
       dispatch(scanSuccess(result));
       setIsAnalyzing(false);
-      navigation.navigate(ScreenName.RESULT, { result });
+      navigation.navigate(ScreenName.RESULT, {result});
     } catch (error) {
       console.error('Scan inference error:', error);
       setIsAnalyzing(false);
@@ -125,7 +125,7 @@ const ScanScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, {paddingTop: insets.top}]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
@@ -140,7 +140,7 @@ const ScanScreen = () => {
         {selectedImage ? (
           <View style={styles.previewContainer}>
             <Image
-              source={{ uri: selectedImage }}
+              source={{uri: selectedImage}}
               style={styles.previewImage}
               resizeMode="contain"
             />
@@ -184,7 +184,7 @@ const ScanScreen = () => {
 
       {/* Actions */}
       <View
-        style={[styles.actions, { paddingBottom: insets.bottom + Spacing.lg }]}>
+        style={[styles.actions, {paddingBottom: insets.bottom + Spacing.lg}]}>
         {selectedImage ? (
           <View style={styles.actionRow}>
             <AppButton

@@ -84,6 +84,9 @@ export default {
       'Higher values show more potential detections. Lower values show only high-confidence results.',
     sensitivityLow: 'Low',
     sensitivityHigh: 'High',
+    chatModel: 'AI Model',
+    chatModelDesc:
+      'Larger models are smarter but require more storage and memory. Download happens in Chat screen.',
     about: 'About',
     version: 'Version',
     privacy: 'Privacy Policy',
@@ -128,6 +131,8 @@ export default {
     downloading: 'Downloading AI model... {{percent}}%',
     askingAbout: 'Asking about your acne types...',
     aiDisclaimer: 'AI can make mistakes. Please verify important information.',
+    offTopicResponse:
+      "I'm Acnoryx AI, specialized in skincare and acne advice. Could you ask me something about skin health instead? \ud83d\ude0a",
   },
   common: {
     ok: 'OK',

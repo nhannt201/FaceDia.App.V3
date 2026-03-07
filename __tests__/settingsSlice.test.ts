@@ -3,6 +3,7 @@ import settingsReducer, {
   acceptDisclaimer,
   setThemeMode,
   setSensitivity,
+  setChatModel,
   resetSettings,
 } from '@/store/slices/settingsSlice';
 
@@ -12,6 +13,7 @@ describe('settingsSlice', () => {
     disclaimerAccepted: false,
     themeMode: 'system' as const,
     sensitivity: 0.05,
+    chatModel: 'small' as const,
   };
 
   it('returns initial state', () => {
@@ -56,12 +58,18 @@ describe('settingsSlice', () => {
     expect(state.sensitivity).toBe(0.2);
   });
 
+  it('setChatModel changes chatModel', () => {
+    const state = settingsReducer(initialState, setChatModel('large'));
+    expect(state.chatModel).toBe('large');
+  });
+
   it('resetSettings restores initial state', () => {
     const modified = {
       language: 'vi' as const,
       disclaimerAccepted: true,
       themeMode: 'dark' as const,
       sensitivity: 0.3,
+      chatModel: 'large' as const,
     };
     const state = settingsReducer(modified, resetSettings());
     expect(state).toEqual(initialState);

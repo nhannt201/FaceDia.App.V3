@@ -56,10 +56,12 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
+export type ChatModelSize = 'small' | 'medium' | 'large';
 
 export interface AppSettings {
   language: 'en' | 'vi';
   disclaimerAccepted: boolean;
   themeMode: ThemeMode;
   sensitivity: number; // 0.01 - 0.50, default 0.05
+  chatModel: ChatModelSize;
 }

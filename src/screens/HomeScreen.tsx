@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState, useMemo } from 'react';
+import React, {useEffect, useCallback, useState, useMemo} from 'react';
 import {
   View,
   Text,
@@ -8,22 +8,22 @@ import {
   RefreshControl,
   Image,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
-import { Lock, ShieldCheck, ClipboardList } from 'lucide-react-native';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { ColorPalette } from '@/theme/colors';
-import { Typography } from '@/theme/typography';
-import { Spacing, BorderRadius } from '@/theme/spacing';
-import { ScreenName } from '@/navigation/ScreenName';
-import { DisclaimerBanner, ScanHistoryList, AppButton } from '@/components';
-import { RootState, AppDispatch } from '@/store/store';
-import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
-import { scanStorage } from '@/services/storage';
-import { ScanHistoryItem } from '@/types';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useNavigation} from '@react-navigation/native';
+import {StackNavigationProp} from '@react-navigation/stack';
+import {useTranslation} from 'react-i18next';
+import {useDispatch, useSelector} from 'react-redux';
+import {Lock, ShieldCheck, ClipboardList} from 'lucide-react-native';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {ColorPalette} from '@/theme/colors';
+import {Typography} from '@/theme/typography';
+import {Spacing, BorderRadius} from '@/theme/spacing';
+import {ScreenName} from '@/navigation/ScreenName';
+import {DisclaimerBanner, ScanHistoryList, AppButton} from '@/components';
+import {RootState, AppDispatch} from '@/store/store';
+import {setHistory, deleteHistoryItem} from '@/store/slices/scanSlice';
+import {scanStorage} from '@/services/storage';
+import {ScanHistoryItem} from '@/types';
 
 const getTimeGreeting = (t: any): string => {
   const hour = new Date().getHours();
@@ -47,7 +47,7 @@ const getRandomSubtitle = (t: any): string => {
 const HomeScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<any>>();
-  const { t } = useTranslation();
+  const {t} = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const history = useSelector((state: RootState) => state.scan.history);
   const [refreshing, setRefreshing] = useState(false);
@@ -78,13 +78,13 @@ const HomeScreen = () => {
   const handleHistoryItemPress = async (item: ScanHistoryItem) => {
     const result = await scanStorage.getResult(item.id);
     if (result) {
-      navigation.navigate(ScreenName.RESULT, { result });
+      navigation.navigate(ScreenName.RESULT, {result});
     }
   };
 
   const handleHistoryItemLongPress = (item: ScanHistoryItem) => {
     Alert.alert(t('common.confirm'), t('home.deleteConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
+      {text: t('common.cancel'), style: 'cancel'},
       {
         text: t('common.delete'),
         style: 'destructive',
@@ -97,7 +97,7 @@ const HomeScreen = () => {
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, {paddingTop: insets.top}]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -154,7 +154,7 @@ const HomeScreen = () => {
               />
             </View>
             <Text style={styles.infoLabel}>
-              {t('home.scans', { count: history.length })}
+              {t('home.scans', {count: history.length})}
             </Text>
           </View>
         </View>
