@@ -1,40 +1,39 @@
-﻿import { StackNavigationProp } from '@react-navigation/stack';
-import React, { useEffect } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import AppImages from '../assets/images';
-import { Typography } from '../constants/typography';
-import { SCREENS } from '../navigation/ScreenName';
-import { responsive } from '../utils/responsive';
+﻿import React, {useEffect} from 'react';
+import {View, Text, StyleSheet} from 'react-native';
+import {StackNavigationProp} from '@react-navigation/stack';
+import {ScreenName} from '@/navigation/ScreenName';
+import {useThemeColors} from '@/theme/ThemeProvider';
+import {Typography} from '@/theme/typography';
+import {initModels} from '@/services/mlService';
 
-interface SplashScreenProps {
+interface Props {
   navigation: StackNavigationProp<any>;
 }
 
-const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      navigation.replace(SCREENS.MAIN_TAB);
-    }, 1000);
+const SplashScreen = ({navigation}: Props) => {
+  const colors = useThemeColors();
 
-    return () => clearTimeout(timer);
+  useEffect(() => {
+    const init = async () => {
+      await initModels();
+      setTimeout(() => {
+        navigation.replace(ScreenName.MAIN_TAB);
+      }, 1200);
+    };
+    init();
   }, [navigation]);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.logoContainer}>
-        <Image
-          source={AppImages.splash}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+    <View style={[styles.container, {backgroundColor: colors.background}]}>
+      <View style={styles.content}>
+        <Text style={styles.logo}>🔬</Text>
+        <Text style={[styles.title, {color: colors.primary}]}>Acnoryx</Text>
+        <Text style={[styles.tagline, {color: colors.textSecondary}]}>
+          Offline acne scanner — privacy-first.
+        </Text>
       </View>
-      <Text
-        style={[
-          Typography.bodySmallRegular,
-          { marginBottom: responsive.heightPixel(40) },
-        ]}
-      >
-        A product of 5CANH APPS © {new Date().getFullYear()}
+      <Text style={[styles.footer, {color: colors.textHint}]}>
+        © {new Date().getFullYear()} 5CANH APPS
       </Text>
     </View>
   );
@@ -43,18 +42,28 @@ const SplashScreen: React.FC<SplashScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logo: {
-    width: responsive.widthPixel(230),
-    height: responsive.heightPixel(230),
+    fontSize: 72,
+    marginBottom: 16,
   },
-  logoContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    flex: 1,
+  title: {
+    ...Typography.h1,
+    marginBottom: 8,
+  },
+  tagline: {
+    ...Typography.body,
+  },
+  footer: {
+    ...Typography.small,
+    marginBottom: 40,
   },
 });
 

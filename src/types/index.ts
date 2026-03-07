@@ -1,31 +1,64 @@
-// Types
-export type DiagnosisResult = {
-  refId: string;
-  average: Array<{
-    type: string;
-    label: string;
-    percent: number;
-  }>;
-  details: Array<{
-    x1: number;
-    y1: number;
-    x2: number;
-    y2: number;
-    data: Array<{
-      type: string;
-      label: string;
-      percent: number;
-    }>;
-  }>;
-};
+// Acne detection result types
+export interface BoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  confidence: number;
+}
 
-export type DiagnosisRecord = {
-  timestamp: string;
+export interface ClassificationResult {
+  type: string;
+  label: string;
+  percent: number;
+}
+
+export interface DetectionDetail {
+  box: BoundingBox;
+  classifications: ClassificationResult[];
+}
+
+export interface ScanResult {
+  id: string;
+  timestamp: number;
   imageUri: string;
-  result: DiagnosisResult;
-  id?: number;
-};
+  thumbnailUri?: string;
+  average: ClassificationResult[];
+  details: DetectionDetail[];
+}
 
-export type DiagnosisStorage = {
-  [refId: string]: DiagnosisRecord;
-};
+export interface ScanHistoryItem {
+  id: string;
+  timestamp: number;
+  thumbnailUri?: string;
+  topAcneType: string;
+  topAcnePercent: number;
+  totalDetections: number;
+}
+
+// Acne info
+export interface AcneTypeInfo {
+  key: string;
+  label: string;
+  causes: string[];
+  solutions: string[];
+}
+
+// ML Model types
+export interface ModelConfig {
+  detectionModelPath: string;
+  classificationModelPath: string;
+  detectionInputSize: number;
+  classificationInputSize: number;
+  confidenceThreshold: number;
+  iouThreshold: number;
+}
+
+// App settings
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export interface AppSettings {
+  language: 'en' | 'vi';
+  disclaimerAccepted: boolean;
+  themeMode: ThemeMode;
+}

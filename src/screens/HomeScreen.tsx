@@ -1,258 +1,266 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useCallback, useState, useMemo } from 'react';
 import {
-  StyleSheet,
   View,
-  BackHandler,
-  ToastAndroid,
-  Linking,
-  Dimensions,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
   Alert,
+  RefreshControl,
 } from 'react-native';
-import { DiagnosisList } from '../components/DiagnosisList';
-import { HeaderHome } from '../components/HeaderHome';
-import { NewDiagnosisButton } from '../components/NewDiagnosisButton';
-import UpdateModal from '../components/UpdateModal';
-import FeedbackModal from '../components/FeedbackModal';
-
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import AppColors from '../constants/colors';
 import { useTranslation } from 'react-i18next';
-import {
-  getRemoteConfig,
-  setConfigSettings,
-  getValue,
-  fetchAndActivate,
-} from '@react-native-firebase/remote-config';
-import { getApp } from '@react-native-firebase/app';
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  serverTimestamp,
-} from '@react-native-firebase/firestore';
-import DeviceInfo from 'react-native-device-info';
-import InAppReview from 'react-native-in-app-review';
-import AppConfig from '../constants/appConfig';
-import {
-  BannerAd,
-  BannerAdSize,
-  TestIds,
-} from 'react-native-google-mobile-ads';
-import useScreenTracking from '../hooks/useScreenTracking';
-import logger from '../utils/logger';
+import { useDispatch, useSelector } from 'react-redux';
+import { ScanFace, Lock, ShieldCheck, Camera } from 'lucide-react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { ScreenName } from '@/navigation/ScreenName';
+import { DisclaimerBanner, ScanHistoryList, AppButton } from '@/components';
+import { RootState, AppDispatch } from '@/store/store';
+import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
+import { scanStorage } from '@/services/storage';
+import { ScanHistoryItem } from '@/types';
 
-interface HomeScreenProps {
-  navigation: StackNavigationProp<any>;
-}
-
-const bannerAdUnitId = __DEV__
-  ? TestIds.BANNER
-  : 'ca-app-pub-9135456019257946/1009589098';
-
-const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
+const HomeScreen = () => {
+  const insets = useSafeAreaInsets();
+  const navigation = useNavigation<StackNavigationProp<any>>();
   const { t } = useTranslation();
-  useScreenTracking();
-  const backPressCount = useRef(0);
-  const currentVersion = DeviceInfo.getVersion();
+  const dispatch = useDispatch<AppDispatch>();
+  const history = useSelector((state: RootState) => state.scan.history);
+  const [refreshing, setRefreshing] = useState(false);
+  const colors = useThemeColors();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const [isNewVersion, setIsNewVersion] = useState(false);
-  const [loadingRate, setLoadingRate] = useState(false);
-  const [isSelectionMode, setIsSelectionMode] = useState(false);
-  const [isFeedbackModalVisible, setIsFeedbackModalVisible] = useState(false);
-  const [loadingFeedback, setLoadingFeedback] = useState(false);
-
-  // Control banner visibility: hidden by default until ad loads successfully
-  const [isBannerVisible, setIsBannerVisible] = useState(false);
+  const loadHistory = useCallback(async () => {
+    const items = await scanStorage.getHistory();
+    dispatch(setHistory(items));
+  }, [dispatch]);
 
   useEffect(() => {
-    const remoteConfig = getRemoteConfig(getApp());
-    // Set minimum fetch interval to 0 to fetch every time
-    setConfigSettings(remoteConfig, {
-      minimumFetchIntervalMillis: 0,
-    });
-    const newVersion = getValue(remoteConfig, 'version').asString();
-    // Only update state if newVersion exists, else assume no new version
-    if (newVersion) {
-      setIsNewVersion(newVersion !== currentVersion);
-    } else {
-      setIsNewVersion(false);
-    }
-  }, [currentVersion]);
+    loadHistory();
+  }, [loadHistory]);
 
-  useEffect(() => {
-    const backAction = () => {
-      if (isSelectionMode) {
-        setIsSelectionMode(false);
-        return true;
-      }
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadHistory();
+    setRefreshing(false);
+  }, [loadHistory]);
 
-      backPressCount.current += 1;
-      if (backPressCount.current === 1) {
-        ToastAndroid.show(t('backToExit'), ToastAndroid.SHORT);
-        setTimeout(() => {
-          backPressCount.current = 0;
-        }, 2000); // Reset count after 2 seconds
-        return true; // Prevent default back action
-      } else if (backPressCount.current === 2) {
-        BackHandler.exitApp(); // Close the app
-        return true; // Prevent default back action
-      }
-      return false; // Allow default back action
-    };
+  const handleScan = () => {
+    navigation.navigate(ScreenName.SCAN);
+  };
 
-    const backHandler = BackHandler.addEventListener(
-      'hardwareBackPress',
-      backAction,
-    );
-
-    return () => backHandler.remove(); // Clean up the event listener
-  }, [t, isSelectionMode]);
-
-  useEffect(() => {
-    const { width } = Dimensions.get('screen');
-    const isLargeScreen = width >= 600;
-
-    if (isLargeScreen) {
-      Alert.alert(t('warning'), t('tabletWarning'), [
-        { text: t('ok'), style: 'default' },
-      ]);
-    }
-  }, [t]);
-
-  const handleRateApp = async () => {
-    const isAvailable = InAppReview.isAvailable();
-
-    if (isAvailable) {
-      setLoadingRate(true);
-      setTimeout(() => {
-        InAppReview.RequestInAppReview()
-          .then(hasFlowFinishedSuccessfully => {
-            logger.debug('InAppReview in android', hasFlowFinishedSuccessfully);
-            if (hasFlowFinishedSuccessfully) {
-              Linking.openURL(AppConfig.playStoreUrl);
-            }
-            setLoadingRate(false);
-          })
-          .catch(error => {
-            logger.error(error);
-            setLoadingRate(false);
-          });
-      }, 1000);
-    } else {
-      Linking.openURL(AppConfig.playStoreUrl);
+  const handleHistoryItemPress = async (item: ScanHistoryItem) => {
+    const result = await scanStorage.getResult(item.id);
+    if (result) {
+      navigation.navigate(ScreenName.RESULT, { result });
     }
   };
 
-  const handleOpenFeedback = () => {
-    setIsFeedbackModalVisible(true);
-  };
-
-  const handleSubmitFeedback = async (feedback: string) => {
-    try {
-      setLoadingFeedback(true);
-      const firestore = getFirestore(getApp());
-      const deviceId = await DeviceInfo.getUniqueId();
-
-      await addDoc(collection(firestore, 'feedback'), {
-        text: feedback,
-        deviceId: deviceId,
-        appVersion: currentVersion,
-        timestamp: serverTimestamp(),
-      });
-
-      setIsFeedbackModalVisible(false);
-      ToastAndroid.show(t('feedbackSent'), ToastAndroid.SHORT);
-    } catch (error) {
-      logger.error('Error submitting feedback:', error);
-      ToastAndroid.show(t('feedbackError'), ToastAndroid.SHORT);
-    } finally {
-      setLoadingFeedback(false);
-    }
+  const handleHistoryItemLongPress = (item: ScanHistoryItem) => {
+    Alert.alert(t('common.confirm'), t('home.deleteConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('common.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          await scanStorage.deleteResult(item.id);
+          dispatch(deleteHistoryItem(item.id));
+        },
+      },
+    ]);
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
-      <HeaderHome
-        onRateApp={handleRateApp}
-        isLoading={loadingRate}
-        onFeedback={handleOpenFeedback}
-        isLoadingFeedback={loadingFeedback}
-      />
-      <View style={styles.body}>
-        <NewDiagnosisButton navigation={navigation} />
-
-        <View
-          style={[
-            styles.bannerContainer,
-            !isBannerVisible && styles.bannerHidden,
-          ]}
-        >
-          <BannerAd
-            unitId={bannerAdUnitId}
-            size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}
-            requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-            onAdLoaded={() => {
-              setIsBannerVisible(true);
-            }}
-            onAdFailedToLoad={error => {
-              setIsBannerVisible(false);
-              logger.error('Banner ad failed to load', error);
-            }}
-          />
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }>
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.headerTextContainer}>
+            <Text style={styles.welcomeText}>{t('home.welcome')}</Text>
+            <Text style={styles.subtitleText}>{t('home.subtitle')}</Text>
+          </View>
+          <View style={styles.logoContainer}>
+            <ScanFace size={24} color={colors.primary} strokeWidth={1.8} />
+          </View>
         </View>
 
-        <DiagnosisList
-          navigation={navigation}
-          isSelectionMode={isSelectionMode}
-          setIsSelectionMode={setIsSelectionMode}
-        />
-      </View>
-      <UpdateModal
-        visible={isNewVersion}
-        onUpdate={async () => {
-          const remoteConfig = getRemoteConfig();
-          // Clear cache and fetch new values
-          try {
-            await fetchAndActivate(remoteConfig);
-            const newVersion = getValue(remoteConfig, 'version').asString();
-            setIsNewVersion(newVersion !== currentVersion);
-          } catch (error) {
-            logger.error('Error fetching remote config:', error);
-          }
-          handleRateApp();
-        }}
-        onClose={() => setIsNewVersion(false)}
-      />
-      <FeedbackModal
-        visible={isFeedbackModalVisible}
-        onClose={() => setIsFeedbackModalVisible(false)}
-        onSubmit={handleSubmitFeedback}
-        isLoading={loadingFeedback}
-      />
-    </SafeAreaView>
+        {/* Scan CTA Card */}
+        <TouchableOpacity
+          style={styles.scanCard}
+          onPress={handleScan}
+          activeOpacity={0.85}>
+          <View style={styles.scanCardContent}>
+            <View style={styles.scanCardLeft}>
+              <Text style={styles.scanCardTitle}>{t('app.name')}</Text>
+              <Text style={styles.scanCardSubtitle}>{t('app.tagline')}</Text>
+              <View style={styles.scanButtonContainer}>
+                <AppButton
+                  title={t('home.scanButton')}
+                  onPress={handleScan}
+                  size="md"
+                  style={styles.scanBtn}
+                  textStyle={styles.scanBtnText}
+                />
+              </View>
+            </View>
+            <Camera size={56} color="rgba(255,255,255,0.9)" strokeWidth={1.2} />
+          </View>
+        </TouchableOpacity>
+
+        {/* Disclaimer */}
+        <View style={styles.section}>
+          <DisclaimerBanner />
+        </View>
+
+        {/* Quick Stats */}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>{history.length}</Text>
+            <Text style={styles.statLabel}>
+              {t('home.scans', { count: history.length })}
+            </Text>
+          </View>
+          <View style={styles.statCard}>
+            <Lock size={24} color={colors.primary} strokeWidth={1.8} />
+            <Text style={styles.statLabel}>{t('home.offlineLabel')}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <ShieldCheck size={24} color={colors.primary} strokeWidth={1.8} />
+            <Text style={styles.statLabel}>{t('home.privacyLabel')}</Text>
+          </View>
+        </View>
+
+        {/* History */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t('home.historyTitle')}</Text>
+          <ScanHistoryList
+            items={history}
+            onItemPress={handleHistoryItemPress}
+            onItemLongPress={handleHistoryItemLongPress}
+          />
+        </View>
+      </ScrollView>
+    </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: AppColors.white,
-  },
-  body: {
-    flex: 1,
-    backgroundColor: AppColors.white,
-  },
-  bannerContainer: {
-    alignItems: 'center',
-    marginBottom: 16, // reduce spacing to keep UI compact
-    width: '100%',
-  },
-  bannerHidden: {
-    height: 0,
-    opacity: 0,
-    overflow: 'hidden',
-  },
-});
+const createStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scroll: {
+      flex: 1,
+    },
+    scrollContent: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: 120,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingTop: Spacing.lg,
+      paddingBottom: Spacing.md,
+    },
+    headerTextContainer: {
+      flex: 1,
+    },
+    welcomeText: {
+      ...Typography.h2,
+      color: colors.textPrimary,
+    },
+    subtitleText: {
+      ...Typography.body,
+      color: colors.textSecondary,
+      marginTop: 4,
+      maxWidth: 260,
+    },
+    logoContainer: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    scanCard: {
+      backgroundColor: colors.primary,
+      borderRadius: BorderRadius.xl,
+      padding: Spacing.xl,
+      marginTop: Spacing.md,
+      ...Shadow.lg,
+    },
+    scanCardContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    scanCardLeft: {
+      flex: 1,
+    },
+    scanCardTitle: {
+      ...Typography.h3,
+      color: colors.textInverse,
+    },
+    scanCardSubtitle: {
+      ...Typography.caption,
+      color: 'rgba(255,255,255,0.8)',
+      marginTop: 4,
+      marginBottom: Spacing.lg,
+    },
+    scanButtonContainer: {
+      alignSelf: 'flex-start',
+    },
+    scanBtn: {
+      backgroundColor: colors.white,
+    },
+    scanBtnText: {
+      color: colors.primary,
+    },
+    section: {
+      marginTop: Spacing.xl,
+    },
+    sectionTitle: {
+      ...Typography.subtitle,
+      color: colors.textPrimary,
+      marginBottom: Spacing.md,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: Spacing.xl,
+      gap: Spacing.sm,
+    },
+    statCard: {
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.md,
+      padding: Spacing.md,
+      alignItems: 'center',
+      ...Shadow.sm,
+    },
+    statNumber: {
+      ...Typography.h3,
+      color: colors.primary,
+    },
+    statLabel: {
+      ...Typography.small,
+      color: colors.textSecondary,
+      marginTop: 4,
+      textAlign: 'center',
+    },
+  });
 
 export default HomeScreen;

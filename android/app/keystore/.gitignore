@@ -1,0 +1,3 @@
+# Ignore keystore files — keep local only, never commit to git
+*.jks
+*.keystore

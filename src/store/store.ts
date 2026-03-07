@@ -1,15 +1,19 @@
-import { configureStore } from '@reduxjs/toolkit';
-import diagnosisReducer from './slices/diagnosisSlice';
+import {configureStore} from '@reduxjs/toolkit';
+import scanReducer from '@/store/slices/scanSlice';
+import settingsReducer from '@/store/slices/settingsSlice';
+import chatReducer from '@/store/slices/chatSlice';
 
-const store = configureStore({
+export const store = configureStore({
   reducer: {
-    diagnosis: diagnosisReducer,
+    scan: scanReducer,
+    settings: settingsReducer,
+    chat: chatReducer,
   },
+  middleware: getDefaultMiddleware =>
+    getDefaultMiddleware({
+      serializableCheck: false,
+    }),
 });
 
-// Define types based on store instance
-type AppDispatch = typeof store.dispatch;
-
-// Export store and types
-export { store };
-export type { AppDispatch };
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;

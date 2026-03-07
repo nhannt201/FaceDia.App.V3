@@ -1,3 +1,4 @@
+import {Dimensions} from 'react-native';
 import {
   widthPercentageToDP as wp,
   heightPercentageToDP as hp,
@@ -5,11 +6,19 @@ import {
 
 const BASE_WIDTH = 375;
 const BASE_HEIGHT = 812;
+
+const {width: SCREEN_WIDTH, height: SCREEN_HEIGHT} = Dimensions.get('window');
+
 export const responsive = {
   wp,
   hp,
-  fontSize: (size: number) => wp(size / 3.6 + '%'),
-  spacing: (size: number) => wp(size / 3.6 + '%'),
+  screenWidth: SCREEN_WIDTH,
+  screenHeight: SCREEN_HEIGHT,
+  fontPixel: (size: number) => {
+    const scale = SCREEN_WIDTH / BASE_WIDTH;
+    const newSize = size * scale;
+    return Math.round(newSize);
+  },
   widthPixel: (size: number) => {
     const percentage = (size / BASE_WIDTH) * 100;
     return wp(percentage + '%');

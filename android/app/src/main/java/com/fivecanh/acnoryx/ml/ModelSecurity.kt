@@ -1,0 +1,113 @@
+package com.fivecanh.acnoryx.ml
+
+import android.content.Context
+import android.content.pm.PackageManager
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * Decrypts ML models at runtime in memory only.
+ *
+ * Models stored as .enc files in assets are AES-256-GCM encrypted.
+ * The decryption key is derived from:
+ *   - App signing certificate SHA-256
+ *   - Package name
+ *   - A compile-time salt
+ *
+ * This prevents model extraction because:
+ *   1. The key is never stored on disk
+ *   2. The key is bound to the app signature (repackaged APKs get a different cert)
+ *   3. Decrypted bytes exist only in memory and are never written to disk
+ */
+object ModelSecurity {
+
+    private const val AES_KEY_SIZE = 256
+    private const val GCM_IV_LENGTH = 12
+    private const val GCM_TAG_LENGTH = 128
+
+    // Compile-time salt — change this to a unique value per release
+    private const val KEY_SALT = "acnoryx_ml_2026_5canh_private"
+
+    /**
+     * Try loading plain model first, fall back to encrypted (.enc) version.
+     * Plain is used in debug builds; encrypted for release.
+     */
+    fun loadModelSafe(context: Context, assetPath: String): ByteArray {
+        return try {
+            readAsset(context, assetPath)
+        } catch (_: Exception) {
+            loadModel(context, "$assetPath.enc")
+        }
+    }
+
+    fun loadModel(context: Context, assetPath: String): ByteArray {
+        val encryptedBytes = readAsset(context, assetPath)
+        val key = deriveKey(context)
+        return decrypt(encryptedBytes, key)
+    }
+
+    /**
+     * Encrypt a model file — used offline during build/CI.
+     * The encrypted output format is: [12-byte IV] [ciphertext + GCM tag]
+     */
+    fun encryptModel(plainBytes: ByteArray, context: Context): ByteArray {
+        val key = deriveKey(context)
+        val keySpec = SecretKeySpec(key, "AES")
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, keySpec)
+        val iv = cipher.iv // auto-generated 12-byte IV
+        val encrypted = cipher.doFinal(plainBytes)
+        return iv + encrypted
+    }
+
+    private fun decrypt(data: ByteArray, key: ByteArray): ByteArray {
+        val iv = data.copyOfRange(0, GCM_IV_LENGTH)
+        val ciphertext = data.copyOfRange(GCM_IV_LENGTH, data.size)
+        val keySpec = SecretKeySpec(key, "AES")
+        val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec)
+        return cipher.doFinal(ciphertext)
+    }
+
+    private fun deriveKey(context: Context): ByteArray {
+        val certHash = getSigningCertHash(context)
+        val packageName = context.packageName
+        val combined = "$certHash:$packageName:$KEY_SALT"
+        val digest = MessageDigest.getInstance("SHA-256")
+        return digest.digest(combined.toByteArray(Charsets.UTF_8))
+    }
+
+    private fun getSigningCertHash(context: Context): String {
+        val pm = context.packageManager
+        val packageInfo = pm.getPackageInfo(
+            context.packageName,
+            PackageManager.GET_SIGNING_CERTIFICATES
+        )
+        val signingInfo = packageInfo.signingInfo
+        val cert = if (signingInfo?.hasMultipleSigners() == true) {
+            signingInfo.apkContentsSigners[0]
+        } else {
+            signingInfo?.signingCertificateHistory?.get(0)
+                ?: throw SecurityException("No signing certificate found")
+        }
+        val digest = MessageDigest.getInstance("SHA-256")
+        val hash = digest.digest(cert.toByteArray())
+        return hash.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun readAsset(context: Context, path: String): ByteArray {
+        context.assets.open(path).use { input ->
+            val buffer = ByteArrayOutputStream()
+            val data = ByteArray(8192)
+            var bytesRead: Int
+            while (input.read(data).also { bytesRead = it } != -1) {
+                buffer.write(data, 0, bytesRead)
+            }
+            return buffer.toByteArray()
+        }
+    }
+}
