@@ -1,4 +1,4 @@
-import React, {useMemo, useState, useCallback} from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,10 @@ import {
   Dimensions,
   Modal,
 } from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useNavigation, useRoute} from '@react-navigation/native';
-import {StackNavigationProp} from '@react-navigation/stack';
-import {useTranslation} from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Eye,
@@ -21,16 +21,16 @@ import {
   CheckCircle,
   X,
 } from 'lucide-react-native';
-import {useDispatch} from 'react-redux';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
-import {Card, AppButton, DisclaimerBanner} from '@/components';
-import {ScreenName} from '@/navigation/ScreenName';
-import {clearChat} from '@/store/slices/chatSlice';
-import {AppDispatch} from '@/store/store';
-import {ScanResult, ClassificationResult, DetectionDetail} from '@/types';
+import { useDispatch } from 'react-redux';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { Card, AppButton, DisclaimerBanner } from '@/components';
+import { ScreenName } from '@/navigation/ScreenName';
+import { clearChat } from '@/store/slices/chatSlice';
+import { AppDispatch } from '@/store/store';
+import { ScanResult, ClassificationResult, DetectionDetail } from '@/types';
 
 const acneTypeColors: Record<string, string> = {
   blackhead: '#374151',
@@ -48,7 +48,7 @@ const ResultScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<any>>();
   const route = useRoute();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -58,7 +58,7 @@ const ResultScreen = () => {
   const [showOverlay, setShowOverlay] = useState(true);
   const [selectedDetection, setSelectedDetection] =
     useState<DetectionDetail | null>(null);
-  const [imageLayout, setImageLayout] = useState({width: 0, height: 0});
+  const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
 
   const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
   const imageDisplayHeight = 360;
@@ -66,7 +66,7 @@ const ResultScreen = () => {
   const handleImageLayout = useCallback(() => {
     if (result?.imageUri) {
       Image.getSize(result.imageUri, (w, h) => {
-        setImageLayout({width: w, height: h});
+        setImageLayout({ width: w, height: h });
       });
     }
   }, [result?.imageUri]);
@@ -75,13 +75,13 @@ const ResultScreen = () => {
     if (!hasAcne) return t('result.noAcne');
     const types = result.average
       .slice(0, 3)
-      .map(a => t(`acneTypes.${a.type}`, {defaultValue: a.label}));
+      .map(a => t(`acneTypes.${a.type}`, { defaultValue: a.label }));
     const joined =
       types.length <= 1
         ? types[0]
         : types.slice(0, -1).join(', ') +
-          t('result.and') +
-          types[types.length - 1];
+        t('result.and') +
+        types[types.length - 1];
     return `${t('result.possibleYouHave')}${joined}.`;
   }, [hasAcne, result, t]);
 
@@ -92,19 +92,19 @@ const ResultScreen = () => {
   const handleAskAI = useCallback(() => {
     const acneTypes = result.average.map(a => a.type);
     dispatch(clearChat());
-    navigation.navigate(ScreenName.CHAT, {acneTypes});
+    navigation.navigate(ScreenName.CHAT, { acneTypes });
   }, [result, navigation, dispatch]);
 
   if (!result) {
     return (
-      <View style={[styles.container, {paddingTop: insets.top}]}>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <Text style={styles.errorText}>{t('common.error')}</Text>
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, {paddingTop: insets.top}]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
@@ -122,7 +122,7 @@ const ResultScreen = () => {
         {result.imageUri && (
           <View style={styles.imageContainer}>
             <Image
-              source={{uri: result.imageUri}}
+              source={{ uri: result.imageUri }}
               style={styles.image}
               resizeMode="cover"
               onLoad={handleImageLayout}
@@ -192,9 +192,9 @@ const ResultScreen = () => {
             activeOpacity={1}
             onPress={() => setSelectedDetection(null)}>
             <View
-              style={[styles.modalContent, {backgroundColor: colors.surface}]}>
+              style={[styles.modalContent, { backgroundColor: colors.surface }]}>
               <View style={styles.modalHeader}>
-                <Text style={[styles.modalTitle, {color: colors.textPrimary}]}>
+                <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
                   {t('result.details')}
                 </Text>
                 <TouchableOpacity onPress={() => setSelectedDetection(null)}>
@@ -213,19 +213,19 @@ const ResultScreen = () => {
                     ]}
                   />
                   <Text
-                    style={[styles.modalLabel, {color: colors.textPrimary}]}>
-                    {t(`acneTypes.${cls.type}`, {defaultValue: cls.type})}
+                    style={[styles.modalLabel, { color: colors.textPrimary }]}>
+                    {t(`acneTypes.${cls.type}`, { defaultValue: cls.type })}
                   </Text>
                   <Text
                     style={[
                       styles.modalPercent,
-                      {color: colors.textSecondary},
+                      { color: colors.textSecondary },
                     ]}>
                     {cls.percent.toFixed(1)}%
                   </Text>
                 </View>
               ))}
-              <Text style={[styles.modalConfidence, {color: colors.textHint}]}>
+              <Text style={[styles.modalConfidence, { color: colors.textHint }]}>
                 {t('result.confidence', {
                   value: (
                     (selectedDetection?.box.confidence || 0) * 100
@@ -244,14 +244,14 @@ const ResultScreen = () => {
                 size={20}
                 color={colors.warning}
                 strokeWidth={2}
-                style={{marginRight: Spacing.sm}}
+                style={{ marginRight: Spacing.sm }}
               />
             ) : (
               <CheckCircle
                 size={20}
                 color={colors.primary}
                 strokeWidth={2}
-                style={{marginRight: Spacing.sm}}
+                style={{ marginRight: Spacing.sm }}
               />
             )}
             <Text style={styles.conclusionTitle}>{t('result.conclusion')}</Text>
@@ -276,7 +276,7 @@ const ResultScreen = () => {
                     ]}
                   />
                   <Text style={styles.breakdownLabel}>
-                    {t(`acneTypes.${item.type}`, {defaultValue: item.label})}
+                    {t(`acneTypes.${item.type}`, { defaultValue: item.label })}
                   </Text>
                 </View>
                 <View style={styles.breakdownRight}>

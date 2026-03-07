@@ -4,9 +4,9 @@
  * Supports multiple model sizes with relevance checking and
  * a dermatology-focused system prompt.
  */
-import {initLlama, LlamaContext} from 'llama.rn';
+import { initLlama, LlamaContext } from 'llama.rn';
 import RNFS from 'react-native-fs';
-import type {ChatModelSize} from '@/types';
+import type { ChatModelSize } from '@/types';
 
 // ── Model configurations ──────────────────────────────────────────────
 
@@ -351,7 +351,7 @@ export interface ChatHistoryMessage {
 function buildPrompt(
   systemPrompt: string,
   history: ChatHistoryMessage[],
-): {prompt: string; stop: string[]} {
+): { prompt: string; stop: string[] } {
   const recent = history.slice(-10);
 
   if (currentModelSize === 'xlarge') {
@@ -367,7 +367,7 @@ function buildPrompt(
       prompt += `<start_of_turn>${role}\n${msg.content}<end_of_turn>\n`;
     }
     prompt += '<start_of_turn>model\n';
-    return {prompt, stop: ['<end_of_turn>', '<start_of_turn>']};
+    return { prompt, stop: ['<end_of_turn>', '<start_of_turn>'] };
   }
 
   if (currentModelSize === 'xxxlarge') {
@@ -377,7 +377,7 @@ function buildPrompt(
       prompt += `<|start_header_id|>${msg.role}<|end_header_id|>\n\n${msg.content}<|eot_id|>`;
     }
     prompt += '<|start_header_id|>assistant<|end_header_id|>\n\n';
-    return {prompt, stop: ['<|eot_id|>', '<|start_header_id|>']};
+    return { prompt, stop: ['<|eot_id|>', '<|start_header_id|>'] };
   }
 
   // ChatML format (Qwen3, Phi-4, default)
@@ -386,7 +386,7 @@ function buildPrompt(
     prompt += `<|im_start|>${msg.role}\n${msg.content}<|im_end|>\n`;
   }
   prompt += '<|im_start|>assistant\n';
-  return {prompt, stop: ['<|im_end|>', '<|im_start|>']};
+  return { prompt, stop: ['<|im_end|>', '<|im_start|>'] };
 }
 
 /**
@@ -401,7 +401,7 @@ export async function sendMessage(
     throw new Error('Chat model not initialized. Call initChat() first.');
   }
 
-  const {prompt, stop} = buildPrompt(getSystemPrompt(language), history);
+  const { prompt, stop } = buildPrompt(getSystemPrompt(language), history);
 
   // Filter out Qwen3 thinking tags from streamed tokens
   let inThinkingBlock = false;
@@ -427,7 +427,7 @@ export async function sendMessage(
       top_p: 0.9,
       stop,
     },
-    (data: {token: string}) => {
+    (data: { token: string }) => {
       filteredOnToken(data.token);
     },
   );
@@ -452,5 +452,5 @@ export async function getAcneInfo(
       ? `Tôi được phát hiện có: ${typesStr}. Giải thích từng loại, nguyên nhân và cách điều trị.`
       : `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.`;
 
-  return sendMessage([{role: 'user', content: userContent}], language, onToken);
+  return sendMessage([{ role: 'user', content: userContent }], language, onToken);
 }

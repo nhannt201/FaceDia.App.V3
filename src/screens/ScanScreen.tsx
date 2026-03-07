@@ -1,4 +1,4 @@
-import React, {useState, useMemo, useCallback, useRef} from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -12,12 +12,12 @@ import {
   PanResponder,
   Dimensions,
 } from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useNavigation} from '@react-navigation/native';
-import {StackNavigationProp} from '@react-navigation/stack';
-import {useTranslation} from 'react-i18next';
-import {useDispatch, useSelector} from 'react-redux';
-import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import {
   ArrowLeft,
   Camera,
@@ -27,17 +27,17 @@ import {
   Crop,
   Maximize,
 } from 'lucide-react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
-import {AppButton} from '@/components';
-import {ScreenName} from '@/navigation/ScreenName';
-import {AppDispatch, RootState} from '@/store/store';
-import {startScan, scanSuccess, scanFailed} from '@/store/slices/scanSlice';
-import {runInference, generateScanId} from '@/services/mlService';
-import {scanStorage} from '@/services/storage';
-import {ScanResult} from '@/types';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { AppButton } from '@/components';
+import { ScreenName } from '@/navigation/ScreenName';
+import { AppDispatch, RootState } from '@/store/store';
+import { startScan, scanSuccess, scanFailed } from '@/store/slices/scanSlice';
+import { runInference, generateScanId } from '@/services/mlService';
+import { scanStorage } from '@/services/storage';
+import { ScanResult } from '@/types';
 import ImageEditor from '@react-native-community/image-editor';
 
 interface CropRegion {
@@ -52,7 +52,7 @@ const MIN_CROP_SIZE = 80;
 const ScanScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<any>>();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const sensitivity = useSelector(
     (state: RootState) => state.settings.sensitivity,
@@ -61,12 +61,12 @@ const ScanScreen = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [cropEnabled, setCropEnabled] = useState(false);
   const [cropRegion, setCropRegion] = useState<CropRegion | null>(null);
-  const [previewSize, setPreviewSize] = useState({width: 0, height: 0});
+  const [previewSize, setPreviewSize] = useState({ width: 0, height: 0 });
   const [imageNaturalSize, setImageNaturalSize] = useState({
     width: 0,
     height: 0,
   });
-  const dragStart = useRef({x: 0, y: 0});
+  const dragStart = useRef({ x: 0, y: 0 });
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -100,7 +100,7 @@ const ScanScreen = () => {
             Math.abs(curY - dragStart.current.y),
             previewSize.height - y,
           );
-          setCropRegion({x, y, width: w, height: h});
+          setCropRegion({ x, y, width: w, height: h });
         },
         onPanResponderRelease: () => {
           setCropRegion(prev => {
@@ -118,8 +118,8 @@ const ScanScreen = () => {
   );
 
   const handlePreviewLayout = useCallback((e: any) => {
-    const {width, height} = e.nativeEvent.layout;
-    setPreviewSize({width, height});
+    const { width, height } = e.nativeEvent.layout;
+    setPreviewSize({ width, height });
   }, []);
 
   const handleImageSelected = useCallback((uri: string) => {
@@ -127,7 +127,7 @@ const ScanScreen = () => {
     setCropEnabled(false);
     setCropRegion(null);
     Image.getSize(uri, (w, h) => {
-      setImageNaturalSize({width: w, height: h});
+      setImageNaturalSize({ width: w, height: h });
     });
   }, []);
 
@@ -209,7 +209,7 @@ const ScanScreen = () => {
         imageToScan = await ImageEditor.cropImage(selectedImage, cropData);
       }
 
-      const {average, details} = await runInference(imageToScan, sensitivity);
+      const { average, details } = await runInference(imageToScan, sensitivity);
       const scanId = generateScanId();
 
       const result: ScanResult = {
@@ -224,7 +224,7 @@ const ScanScreen = () => {
       await scanStorage.saveResult(result);
       dispatch(scanSuccess(result));
       setIsAnalyzing(false);
-      navigation.navigate(ScreenName.RESULT, {result});
+      navigation.navigate(ScreenName.RESULT, { result });
     } catch (error) {
       console.error('Scan inference error:', error);
       setIsAnalyzing(false);
@@ -238,7 +238,7 @@ const ScanScreen = () => {
   };
 
   return (
-    <View style={[styles.container, {paddingTop: insets.top}]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handleGoBack} style={styles.backButton}>
@@ -257,7 +257,7 @@ const ScanScreen = () => {
               onLayout={handlePreviewLayout}
               {...(cropEnabled ? cropPanResponder.panHandlers : {})}>
               <Image
-                source={{uri: selectedImage}}
+                source={{ uri: selectedImage }}
                 style={styles.previewImage}
                 resizeMode="contain"
               />
@@ -299,7 +299,7 @@ const ScanScreen = () => {
             </TouchableOpacity>
             {cropEnabled && (
               <View style={styles.cropHint}>
-                <Text style={[styles.cropHintText, {color: colors.white}]}>
+                <Text style={[styles.cropHintText, { color: colors.white }]}>
                   {t('scan.cropHint')}
                 </Text>
               </View>
@@ -344,7 +344,7 @@ const ScanScreen = () => {
 
       {/* Actions */}
       <View
-        style={[styles.actions, {paddingBottom: insets.bottom + Spacing.lg}]}>
+        style={[styles.actions, { paddingBottom: insets.bottom + Spacing.lg }]}>
         {selectedImage ? (
           <View style={styles.actionRow}>
             <AppButton

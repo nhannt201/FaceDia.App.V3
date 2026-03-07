@@ -1,9 +1,9 @@
-import React, {useMemo} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {Spacing} from '@/theme/spacing';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing } from '@/theme/spacing';
 
 interface SettingsRowProps {
   label: string;

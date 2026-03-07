@@ -20,7 +20,7 @@ describe('chatSlice', () => {
   };
 
   it('returns initial state', () => {
-    const state = chatReducer(undefined, {type: 'unknown'});
+    const state = chatReducer(undefined, { type: 'unknown' });
     expect(state).toEqual(initialState);
   });
 
@@ -40,7 +40,7 @@ describe('chatSlice', () => {
     const prev = {
       ...initialState,
       messages: [
-        {id: '1', role: 'assistant' as const, content: 'He', timestamp: 1},
+        { id: '1', role: 'assistant' as const, content: 'He', timestamp: 1 },
       ],
     };
     const state = chatReducer(prev, updateLastMessage('Hello world'));
@@ -76,7 +76,7 @@ describe('chatSlice', () => {
     const prev = {
       ...initialState,
       messages: [
-        {id: '1', role: 'user' as const, content: 'test', timestamp: 1},
+        { id: '1', role: 'user' as const, content: 'test', timestamp: 1 },
       ],
       error: 'old error',
     };
