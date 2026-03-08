@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useCallback, useMemo} from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -12,24 +12,24 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useTranslation} from 'react-i18next';
-import {useDispatch, useSelector} from 'react-redux';
-import {Camera, Image as ImageIcon, Lock, HardDrive, ChevronDown, ChevronUp} from 'lucide-react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {Spacing} from '@/theme/spacing';
-import {SettingsRow, Card} from '@/components';
-import {AppDispatch, RootState} from '@/store/store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import { Camera, Image as ImageIcon, Lock, HardDrive, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing } from '@/theme/spacing';
+import { SettingsRow, Card } from '@/components';
+import { AppDispatch, RootState } from '@/store/store';
 import {
   setLanguage,
   setThemeMode,
   setSensitivity,
   setChatModel,
 } from '@/store/slices/settingsSlice';
-import {clearHistory} from '@/store/slices/scanSlice';
-import {scanStorage} from '@/services/storage';
+import { clearHistory } from '@/store/slices/scanSlice';
+import { scanStorage } from '@/services/storage';
 import {
   MODEL_CONFIGS,
   isModelAvailable as checkModelAvailable,
@@ -43,14 +43,14 @@ import {
   setDownloadProgress,
 } from '@/store/slices/chatSlice';
 import i18n from '@/i18n';
-import {ThemeMode, ChatModelSize} from '@/types';
+import { ThemeMode, ChatModelSize } from '@/types';
 const appVersion: string = require('../../package.json').version;
 
 type PermStatus = 'granted' | 'denied' | 'not_asked';
 
 const SettingsScreen = () => {
   const insets = useSafeAreaInsets();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const [showAbout, setShowAbout] = useState(false);
   const [cameraStatus, setCameraStatus] = useState<PermStatus>('not_asked');
@@ -63,7 +63,7 @@ const SettingsScreen = () => {
     (state: RootState) => state.settings.sensitivity,
   );
   const chatModel = useSelector((state: RootState) => state.settings.chatModel);
-  const {isDownloading, downloadProgress} = useSelector(
+  const { isDownloading, downloadProgress } = useSelector(
     (state: RootState) => state.chat,
   );
   const [modelAvailMap, setModelAvailMap] = useState<Record<string, boolean>>({});
@@ -136,7 +136,7 @@ const SettingsScreen = () => {
         });
         dispatch(setDownloading(false));
         if (success) {
-          setModelAvailMap(prev => ({...prev, [size]: true}));
+          setModelAvailMap(prev => ({ ...prev, [size]: true }));
           dispatch(setModelAvailable(true));
           const loaded = await initChat(size);
           dispatch(setModelLoaded(loaded));
@@ -170,8 +170,8 @@ const SettingsScreen = () => {
     setCameraStatus(result === 'granted' ? 'granted' : 'denied');
     if (result === 'never_ask_again') {
       Alert.alert(t('settings.permissions'), t('settings.permCamera'), [
-        {text: t('common.cancel'), style: 'cancel'},
-        {text: t('settings.openSettings'), onPress: handleOpenSettings},
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('settings.openSettings'), onPress: handleOpenSettings },
       ]);
     }
   };
@@ -184,7 +184,7 @@ const SettingsScreen = () => {
 
   const handleClearData = () => {
     Alert.alert(t('common.confirm'), t('settings.clearDataConfirm'), [
-      {text: t('common.cancel'), style: 'cancel'},
+      { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.confirm'),
         style: 'destructive',
@@ -198,7 +198,7 @@ const SettingsScreen = () => {
   };
 
   return (
-    <View style={[styles.container, {paddingTop: insets.top}]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -273,7 +273,7 @@ const SettingsScreen = () => {
               <Text style={styles.versionLabel}>
                 {t('settings.detectionModel')}
               </Text>
-              <Text style={[styles.versionValue, {color: colors.primary}]}>
+              <Text style={[styles.versionValue, { color: colors.primary }]}>
                 v2.0.0
               </Text>
             </View>
@@ -281,7 +281,7 @@ const SettingsScreen = () => {
               <Text style={styles.versionLabel}>
                 {t('settings.classificationModel')}
               </Text>
-              <Text style={[styles.versionValue, {color: colors.primary}]}>
+              <Text style={[styles.versionValue, { color: colors.primary }]}>
                 v1.0.0
               </Text>
             </View>
@@ -296,11 +296,11 @@ const SettingsScreen = () => {
               style={styles.dropdownTrigger}
               onPress={() => setModelPickerOpen(!modelPickerOpen)}
               activeOpacity={0.7}>
-              <View style={{flex: 1}}>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.sensitivityLabel}>
                   {t('settings.chatModel')}
                 </Text>
-                <Text style={[styles.dropdownValue, {color: colors.primary}]}>
+                <Text style={[styles.dropdownValue, { color: colors.primary }]}>
                   {MODEL_CONFIGS[chatModel].label}
                   {' · ~'}
                   {MODEL_CONFIGS[chatModel].sizeMB >= 1000
@@ -337,7 +337,7 @@ const SettingsScreen = () => {
                         },
                       ]}>
                       <View style={styles.modelInfo}>
-                        <View style={{flex: 1}}>
+                        <View style={{ flex: 1 }}>
                           <Text
                             style={[
                               styles.modelRowLabel,
@@ -358,14 +358,14 @@ const SettingsScreen = () => {
                               <Text
                                 style={[
                                   styles.downloadText,
-                                  {color: colors.primary},
+                                  { color: colors.primary },
                                 ]}>
                                 {Math.round(downloadProgress * 100)}%
                               </Text>
                             </View>
                           )}
                         </View>
-                        <View style={{alignItems: 'flex-end'}}>
+                        <View style={{ alignItems: 'flex-end' }}>
                           <Text
                             style={[
                               styles.modelRowSize,
@@ -384,7 +384,7 @@ const SettingsScreen = () => {
                             <Text
                               style={[
                                 styles.modelStatusText,
-                                {color: colors.primary},
+                                { color: colors.primary },
                               ]}>
                               ✓
                             </Text>

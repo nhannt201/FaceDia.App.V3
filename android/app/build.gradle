@@ -92,7 +92,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode 3
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -226,7 +226,7 @@ dependencies {
     // On-device ML: ONNX Runtime for YOLO detection
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.21.1")
     // On-device ML: TFLite for classification
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
+    implementation("org.tensorflow:tensorflow-lite:2.17.0")
 
     // Firebase Analytics
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
