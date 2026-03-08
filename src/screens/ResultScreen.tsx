@@ -147,7 +147,7 @@ const ResultScreen = () => {
                   (imageDisplayHeight - imageLayout.height * scale) / 2;
 
                 const topType = det.classifications[0]?.type || 'unknown';
-                const boxColor = acneTypeColors[topType] || '#00C9A7';
+                const boxColor = acneTypeColors[topType] || '#2B90E3';
 
                 return (
                   <TouchableOpacity

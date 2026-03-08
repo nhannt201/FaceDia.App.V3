@@ -5,11 +5,11 @@ import {
   StyleSheet,
   TextInput,
   FlatList,
-  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Animated,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation, useRoute} from '@react-navigation/native';
@@ -41,13 +41,48 @@ import {
   copyModelFromDownloads,
   downloadModel,
   isRelevantQuery,
-  getContextualSuggestions,
+  generateSuggestions,
   getLoadedModelSize,
   MODEL_CONFIGS,
 } from '@/services/chatService';
 import i18n from '@/i18n';
 
-const ChatScreen = () => {
+// Animated typing dots shown while bot generates a response
+const TypingDots: React.FC<{color: string}> = ({color}) => {
+  const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
+  useEffect(() => {
+    dots.forEach((dot, i) => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(i * 150),
+          Animated.timing(dot, {toValue: 1, duration: 280, useNativeDriver: true}),
+          Animated.timing(dot, {toValue: 0, duration: 280, useNativeDriver: true}),
+          Animated.delay(450 - i * 150),
+        ]),
+      ).start();
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <View style={{flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2}}>
+      {dots.map((dot, i) => (
+        <Animated.View
+          key={i}
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 4,
+            backgroundColor: color,
+            opacity: dot,
+            transform: [{translateY: dot.interpolate({inputRange: [0, 1], outputRange: [0, -4]})}],
+          }}
+        />
+      ))}
+    </View>
+  );
+};
+
+const ChatScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute();
@@ -69,6 +104,17 @@ const ChatScreen = () => {
   const [inputText, setInputText] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const flatListRef = useRef<FlatList>(null);
+
+  // Auto-scroll on every message update (including streaming tokens)
+  useEffect(() => {
+    if (messages.length > 0) {
+      // Small delay to let FlatList finish layout before scrolling
+      const timer = setTimeout(() => {
+        flatListRef.current?.scrollToEnd({animated: false});
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [messages]);
 
   // Check model availability and auto-load
   useEffect(() => {
@@ -150,7 +196,8 @@ const ChatScreen = () => {
           dispatch(updateLastMessage(accumulated));
         });
         dispatch(setGenerating(false));
-        setSuggestions(getContextualSuggestions(i18n.language, types));
+        const chips = await generateSuggestions(accumulated, i18n.language);
+        setSuggestions(chips);
       } catch (err) {
         dispatch(setError(String(err)));
         dispatch(setGenerating(false));
@@ -222,7 +269,8 @@ const ChatScreen = () => {
           dispatch(updateLastMessage(accumulated));
         });
         dispatch(setGenerating(false));
-        setSuggestions(getContextualSuggestions(i18n.language, acneTypes));
+        const chips = await generateSuggestions(accumulated, i18n.language);
+        setSuggestions(chips);
       } catch (err) {
         dispatch(setError(String(err)));
         dispatch(setGenerating(false));
@@ -349,9 +397,7 @@ const ChatScreen = () => {
             <View>{renderFormattedText(item.content, textColor)}</View>
           )
         ) : (
-          <Text style={[styles.messageText, {color: textColor}]}>
-            {isGenerating ? '...' : ''}
-          </Text>
+          <TypingDots color={colors.textHint} />
         )}
       </View>
     );
@@ -455,36 +501,35 @@ const ChatScreen = () => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.messageList}
         onContentSizeChange={() =>
-          flatListRef.current?.scrollToEnd({animated: true})
+          flatListRef.current?.scrollToEnd({animated: false})
+        }
+        ListFooterComponent={
+          suggestions.length > 0 && !isGenerating ? (
+            <View style={styles.suggestionsWrap}>
+              {suggestions.map((s, i) => (
+                <TouchableOpacity
+                  key={i}
+                  style={[
+                    styles.suggestionChip,
+                    {
+                      backgroundColor: colors.primaryLight,
+                      borderColor: colors.primary,
+                    },
+                  ]}
+                  onPress={() => handleSendSuggestion(s)}>
+                  <Text
+                    style={[
+                      styles.suggestionChipText,
+                      {color: colors.primary},
+                    ]}>
+                    {s}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null
         }
       />
-
-      {/* Suggested follow-up questions */}
-      {suggestions.length > 0 && !isGenerating && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.suggestionsRow}
-          contentContainerStyle={styles.suggestionsContainer}>
-          {suggestions.map((s, i) => (
-            <TouchableOpacity
-              key={i}
-              style={[
-                styles.suggestionChip,
-                {
-                  backgroundColor: colors.primaryLight,
-                  borderColor: colors.primary,
-                },
-              ]}
-              onPress={() => handleSendSuggestion(s)}>
-              <Text
-                style={[styles.suggestionChipText, {color: colors.primary}]}>
-                {s}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      )}
 
       {/* Input */}
       <View
@@ -640,25 +685,20 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
   },
-  suggestionsRow: {
-    maxHeight: 56,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  suggestionsContainer: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
+  suggestionsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingTop: Spacing.sm,
     gap: Spacing.sm,
-    alignItems: 'center',
   },
   suggestionChip: {
-    paddingHorizontal: Spacing.md,
+    paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.full,
+    borderRadius: BorderRadius.xl,
     borderWidth: 1,
   },
   suggestionChipText: {
-    ...Typography.caption,
-    fontWeight: '500',
+    ...Typography.body,
   },
 });
 

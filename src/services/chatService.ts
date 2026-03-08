@@ -40,13 +40,6 @@ export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
     sizeMB: 2600,
     nCtx: 4096,
   },
-  xlarge: {
-    filename: 'gemma-3-4b-it-q4_k_m.gguf',
-    url: 'https://huggingface.co/bartowski/google_gemma-3-4B-it-GGUF/resolve/main/google_gemma-3-4B-it-Q4_K_M.gguf',
-    label: 'Gemma3 4B',
-    sizeMB: 2800,
-    nCtx: 4096,
-  },
   xxlarge: {
     filename: 'phi-4-mini-instruct-q4_k_m.gguf',
     url: 'https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf',
@@ -59,6 +52,13 @@ export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
     url: 'https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf',
     label: 'Llama 3.2 3B',
     sizeMB: 2020,
+    nCtx: 4096,
+  },
+  titan: {
+    filename: 'qwen3-8b-q4_k_m.gguf',
+    url: 'https://huggingface.co/unsloth/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf',
+    label: 'Qwen3 8B',
+    sizeMB: 5000,
     nCtx: 4096,
   },
 };
@@ -346,29 +346,13 @@ export interface ChatHistoryMessage {
 /**
  * Build a prompt string using the correct template for the loaded model.
  * Qwen3/Phi-4: ChatML (<|im_start|>/<|im_end|>)
- * Gemma3: <start_of_turn>/<end_of_turn>
+ * Llama 3.2: <|begin_of_text|>/<|eot_id|>
  */
 function buildPrompt(
   systemPrompt: string,
   history: ChatHistoryMessage[],
 ): {prompt: string; stop: string[]} {
   const recent = history.slice(-10);
-
-  if (currentModelSize === 'xlarge') {
-    // Gemma3 format
-    let prompt = `<start_of_turn>user\n${systemPrompt}\n`;
-    if (recent.length > 0) {
-      prompt += recent[0].content;
-    }
-    prompt += '<end_of_turn>\n';
-    for (let i = 1; i < recent.length; i++) {
-      const msg = recent[i];
-      const role = msg.role === 'user' ? 'user' : 'model';
-      prompt += `<start_of_turn>${role}\n${msg.content}<end_of_turn>\n`;
-    }
-    prompt += '<start_of_turn>model\n';
-    return {prompt, stop: ['<end_of_turn>', '<start_of_turn>']};
-  }
 
   if (currentModelSize === 'xxxlarge') {
     // Llama 3.2 format
@@ -601,4 +585,54 @@ export function getContextualSuggestions(
     return isVi ? SUGGESTIONS[firstKey].vi : SUGGESTIONS[firstKey].en;
   }
   return isVi ? GENERAL_SUGGESTIONS.vi : GENERAL_SUGGESTIONS.en;
+}
+
+/**
+ * Use the loaded LLM to generate 3 dynamic follow-up questions
+ * based on the last assistant reply. Fast: limited to 150 tokens.
+ */
+export async function generateSuggestions(
+  lastReply: string,
+  language: string,
+): Promise<string[]> {
+  if (!context) return [];
+
+  const isVi = language === 'vi';
+  const excerpt = lastReply.slice(0, 400).replace(/\n+/g, ' ').trim();
+
+  const sysPrompt = isVi
+    ? 'Bạn là trợ lý chăm sóc da. Tạo câu hỏi ngắn.'
+    : 'You are a skincare assistant. Generate concise questions.';
+
+  const userContent = isVi
+    ? `Dựa vào câu trả lời này về da liễu: "${excerpt}"\n\nViết đúng 3 câu hỏi tiếp theo ngắn (mỗi câu 1 dòng, không đánh số).`
+    : `Based on this skincare answer: "${excerpt}"\n\nWrite exactly 3 short follow-up questions (one per line, no numbering).`;
+
+  const {prompt, stop} = buildPrompt(sysPrompt, [
+    {role: 'user', content: userContent},
+  ]);
+
+  try {
+    const result = await context.completion({
+      prompt,
+      n_predict: 150,
+      temperature: 0.8,
+      top_p: 0.9,
+      stop,
+    });
+
+    let text = result.text.trim();
+    text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+    // Strip incomplete <think> blocks (no closing tag within token limit)
+    text = text.replace(/<think>[\s\S]*/g, '').trim();
+
+    const lines = text
+      .split('\n')
+      .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
+      .filter((l: string) => l.length > 5 && l.length < 100);
+
+    return lines.slice(0, 3);
+  } catch {
+    return [];
+  }
 }

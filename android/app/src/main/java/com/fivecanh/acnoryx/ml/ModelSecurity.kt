@@ -2,6 +2,7 @@ package com.fivecanh.acnoryx.ml
 
 import android.content.Context
 import android.content.pm.PackageManager
+import com.fivecanh.acnoryx.BuildConfig
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import javax.crypto.Cipher
@@ -32,13 +33,19 @@ object ModelSecurity {
     private const val KEY_SALT = "acnoryx_ml_2026_5canh_private"
 
     /**
-     * Try loading plain model first, fall back to encrypted (.enc) version.
-     * Plain is used in debug builds; encrypted for release.
+     * Load model securely.
+     * Release builds: ONLY load encrypted .enc files (plain models stripped from APK).
+     * Debug builds: Try plain first, fall back to encrypted for convenience.
      */
     fun loadModelSafe(context: Context, assetPath: String): ByteArray {
-        return try {
-            readAsset(context, assetPath)
-        } catch (_: Exception) {
+        return if (BuildConfig.DEBUG) {
+            try {
+                readAsset(context, assetPath)
+            } catch (_: Exception) {
+                loadModel(context, "$assetPath.enc")
+            }
+        } else {
+            // Release: only encrypted models allowed
             loadModel(context, "$assetPath.enc")
         }
     }

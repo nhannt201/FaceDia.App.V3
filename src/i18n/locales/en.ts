@@ -19,7 +19,7 @@ export default {
     subtitle: 'Scan your skin to detect acne patterns offline.',
     subtitle2: 'Your personal skin advisor, always offline.',
     subtitle3: 'Check your skin health in seconds.',
-    subtitle4: 'AI skin analysis, completely private.',
+    subtitle4: 'AI skin analysis, private by design.',
     scanButton: 'Start Scan',
     historyTitle: 'Scan History',
     noHistory: 'No scans yet. Tap "Start Scan" to begin.',
@@ -97,7 +97,7 @@ export default {
     version: 'Version',
     privacy: 'Privacy Policy',
     privacyText:
-      'All data is processed locally on your device. No images or personal data are sent to any server. Your privacy is fully protected.',
+      'All data is processed locally on your device. No images or personal data are sent to any server. Your privacy is protected.',
     introduction: 'Introduction',
     introText:
       'Acnoryx is an offline acne scanner powered by on-device AI. It analyzes your skin photos locally to detect acne patterns without requiring an internet connection.',

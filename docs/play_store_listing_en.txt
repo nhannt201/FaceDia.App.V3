@@ -2,8 +2,8 @@
 GOOGLE PLAY STORE LISTING — ENGLISH
 ============================================================
 
-APP NAME:
-Acnoryx — Private Acne Scan, Only On Your Phone
+APP NAME (max 30 chars):
+Acnoryx - Private Acne Scan
 
 SHORT DESCRIPTION (80 char max):
 Personal acne scanner. On-device AI — your photos never leave your phone.

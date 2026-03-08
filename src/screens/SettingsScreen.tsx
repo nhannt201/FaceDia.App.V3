@@ -8,14 +8,14 @@ import {
   PermissionsAndroid,
   Platform,
   Linking,
-  Image,
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
+import LottieView from 'lottie-react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTranslation} from 'react-i18next';
 import {useDispatch, useSelector} from 'react-redux';
-import {Camera, Image as ImageIcon, Lock, HardDrive} from 'lucide-react-native';
+import {Camera, Image as ImageIcon, Lock, HardDrive, ChevronDown, ChevronUp} from 'lucide-react-native';
 import {useThemeColors} from '@/theme/ThemeProvider';
 import {ColorPalette} from '@/theme/colors';
 import {Typography} from '@/theme/typography';
@@ -67,14 +67,15 @@ const SettingsScreen = () => {
     (state: RootState) => state.chat,
   );
   const [modelAvailMap, setModelAvailMap] = useState<Record<string, boolean>>({});
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
 
   const modelSizes: ChatModelSize[] = [
     'small',
     'medium',
     'large',
-    'xlarge',
     'xxlarge',
     'xxxlarge',
+    'titan',
   ];
 
   const themeModes: ThemeMode[] = ['system', 'light', 'dark'];
@@ -291,93 +292,110 @@ const SettingsScreen = () => {
 
           {/* Chat AI Model Selection */}
           <View style={styles.sensitivityRow}>
-            <View style={styles.sensitivityHeader}>
-              <Text style={styles.sensitivityLabel}>
-                {t('settings.chatModel')}
-              </Text>
-            </View>
-            <View style={styles.modelList}>
-              {modelSizes.map(size => {
-                const isSelected = chatModel === size;
-                const isAvail = modelAvailMap[size];
-                const isCurrentlyDownloading = isSelected && isDownloading;
-                return (
-                  <TouchableOpacity
-                    key={size}
-                    onPress={() => handleModelSelect(size)}
-                    disabled={isDownloading}
-                    style={[
-                      styles.modelRow,
-                      isSelected && {
-                        backgroundColor: colors.primaryLight,
-                        borderColor: colors.primary,
-                      },
-                    ]}>
-                    <View
+            <TouchableOpacity
+              style={styles.dropdownTrigger}
+              onPress={() => setModelPickerOpen(!modelPickerOpen)}
+              activeOpacity={0.7}>
+              <View style={{flex: 1}}>
+                <Text style={styles.sensitivityLabel}>
+                  {t('settings.chatModel')}
+                </Text>
+                <Text style={[styles.dropdownValue, {color: colors.primary}]}>
+                  {MODEL_CONFIGS[chatModel].label}
+                  {' · ~'}
+                  {MODEL_CONFIGS[chatModel].sizeMB >= 1000
+                    ? `${(MODEL_CONFIGS[chatModel].sizeMB / 1000).toFixed(1)} GB`
+                    : `${MODEL_CONFIGS[chatModel].sizeMB} MB`}
+                  {modelAvailMap[chatModel] ? ' ✓' : ''}
+                </Text>
+              </View>
+              {modelPickerOpen ? (
+                <ChevronUp size={20} color={colors.textHint} strokeWidth={2} />
+              ) : (
+                <ChevronDown size={20} color={colors.textHint} strokeWidth={2} />
+              )}
+            </TouchableOpacity>
+            {modelPickerOpen && (
+              <View style={styles.modelList}>
+                {modelSizes.map(size => {
+                  const isSelected = chatModel === size;
+                  const isAvail = modelAvailMap[size];
+                  const isCurrentlyDownloading = isSelected && isDownloading;
+                  return (
+                    <TouchableOpacity
+                      key={size}
+                      onPress={() => {
+                        handleModelSelect(size);
+                        setModelPickerOpen(false);
+                      }}
+                      disabled={isDownloading}
                       style={[
-                        styles.radioOuter,
-                        {
-                          borderColor:
-                            isSelected ? colors.primary : colors.border,
+                        styles.modelRow,
+                        isSelected && {
+                          backgroundColor: colors.primaryLight,
+                          borderColor: colors.primary,
                         },
                       ]}>
-                      {isSelected && (
-                        <View
-                          style={[
-                            styles.radioInner,
-                            {backgroundColor: colors.primary},
-                          ]}
-                        />
-                      )}
-                    </View>
-                    <View style={styles.modelInfo}>
-                      <View style={{flex: 1}}>
-                        <Text
-                          style={[
-                            styles.modelRowLabel,
-                            {
-                              color: isSelected
-                                ? colors.primary
-                                : colors.textPrimary,
-                            },
-                          ]}>
-                          {MODEL_CONFIGS[size].label}
-                        </Text>
-                        {isCurrentlyDownloading && (
-                          <View style={styles.downloadRow}>
-                            <ActivityIndicator size="small" color={colors.primary} />
-                            <Text style={[styles.downloadText, {color: colors.primary}]}>
-                              {Math.round(downloadProgress * 100)}%
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      <View style={{alignItems: 'flex-end'}}>
-                        <Text
-                          style={[
-                            styles.modelRowSize,
-                            {
-                              color: isSelected
-                                ? colors.primary
-                                : colors.textHint,
-                            },
-                          ]}>
-                          ~
-                          {MODEL_CONFIGS[size].sizeMB >= 1000
-                            ? `${(MODEL_CONFIGS[size].sizeMB / 1000).toFixed(1)} GB`
-                            : `${MODEL_CONFIGS[size].sizeMB} MB`}
-                        </Text>
-                        {isAvail && (
-                          <Text style={[styles.modelStatusText, {color: colors.primary}]}>
-                            ✓
+                      <View style={styles.modelInfo}>
+                        <View style={{flex: 1}}>
+                          <Text
+                            style={[
+                              styles.modelRowLabel,
+                              {
+                                color: isSelected
+                                  ? colors.primary
+                                  : colors.textPrimary,
+                              },
+                            ]}>
+                            {MODEL_CONFIGS[size].label}
                           </Text>
-                        )}
+                          {isCurrentlyDownloading && (
+                            <View style={styles.downloadRow}>
+                              <ActivityIndicator
+                                size="small"
+                                color={colors.primary}
+                              />
+                              <Text
+                                style={[
+                                  styles.downloadText,
+                                  {color: colors.primary},
+                                ]}>
+                                {Math.round(downloadProgress * 100)}%
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                        <View style={{alignItems: 'flex-end'}}>
+                          <Text
+                            style={[
+                              styles.modelRowSize,
+                              {
+                                color: isSelected
+                                  ? colors.primary
+                                  : colors.textHint,
+                              },
+                            ]}>
+                            ~
+                            {MODEL_CONFIGS[size].sizeMB >= 1000
+                              ? `${(MODEL_CONFIGS[size].sizeMB / 1000).toFixed(1)} GB`
+                              : `${MODEL_CONFIGS[size].sizeMB} MB`}
+                          </Text>
+                          {isAvail && (
+                            <Text
+                              style={[
+                                styles.modelStatusText,
+                                {color: colors.primary},
+                              ]}>
+                              ✓
+                            </Text>
+                          )}
+                        </View>
                       </View>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
             <Text style={styles.sensitivityDesc}>
               {t('settings.chatModelDesc')}
             </Text>
@@ -489,8 +507,10 @@ const SettingsScreen = () => {
             <View style={styles.aboutContent}>
               {/* App Info */}
               <View style={styles.appInfoHeader}>
-                <Image
-                  source={require('@/assets/images/ic_launcher.webp')}
+                <LottieView
+                  source={require('@/assets/animations/logo.json')}
+                  autoPlay
+                  loop
                   style={styles.appLogo}
                 />
                 <Text style={styles.appName}>{t('app.name')}</Text>
@@ -729,6 +749,15 @@ const createStyles = (colors: ColorPalette) =>
       marginTop: Spacing.sm,
       gap: Spacing.xs,
     },
+    dropdownTrigger: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    dropdownValue: {
+      ...Typography.caption,
+      marginTop: 2,
+    },
     modelRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -737,20 +766,6 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: 8,
       borderWidth: 1,
       borderColor: colors.border,
-    },
-    radioOuter: {
-      width: 18,
-      height: 18,
-      borderRadius: 9,
-      borderWidth: 2,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: Spacing.sm,
-    },
-    radioInner: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
     },
     modelInfo: {
       flex: 1,

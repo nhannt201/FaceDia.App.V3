@@ -1,7 +1,7 @@
 export default {
   app: {
     name: 'Acnoryx',
-    tagline: 'Quét mụn thông minh bằng AI — bảo mật tuyệt đối.',
+    tagline: 'Quét mụn thông minh bằng AI - Bảo mật, riêng tư.',
     version: '1.0.0',
   },
   disclaimer: {
@@ -97,7 +97,7 @@ export default {
     version: 'Phiên bản',
     privacy: 'Chính sách bảo mật',
     privacyText:
-      'Mọi dữ liệu được xử lý hoàn toàn trên thiết bị của bạn. Không có ảnh hay dữ liệu cá nhân nào được gửi đến máy chủ. Quyền riêng tư của bạn được bảo vệ hoàn toàn.',
+      'Mọi dữ liệu được xử lý trên thiết bị của bạn. Không có ảnh hay dữ liệu cá nhân nào được gửi đến máy chủ. Quyền riêng tư của bạn được bảo vệ.',
     introduction: 'Giới thiệu',
     introText:
       'Acnoryx là ứng dụng quét mụn thông minh dùng AI ngay trên điện thoại. Phân tích ảnh da nhanh chóng, không cần mạng.',

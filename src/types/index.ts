@@ -60,9 +60,9 @@ export type ChatModelSize =
   | 'small'
   | 'medium'
   | 'large'
-  | 'xlarge'
   | 'xxlarge'
-  | 'xxxlarge';
+  | 'xxxlarge'
+  | 'titan';
 
 export interface AppSettings {
   language: 'en' | 'vi';

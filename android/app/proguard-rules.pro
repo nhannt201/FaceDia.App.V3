@@ -26,3 +26,18 @@
 # Keep TensorFlow Lite
 -keep class org.tensorflow.lite.** { *; }
 -dontwarn org.tensorflow.lite.**
+
+# Keep Lottie
+-dontwarn com.airbnb.lottie.**
+-keep class com.airbnb.lottie.** { *; }
+
+# ── ML Model Protection ─────────────────────────────────────────────
+# Allow R8 to fully obfuscate our ML pipeline classes (ModelSecurity,
+# AcneDetector, AcneClassifier). Only the React Native bridge module
+# needs its getName() and @ReactMethod methods kept.
+-keep class com.fivecanh.acnoryx.ml.AcneModelModule { *; }
+-keep class com.fivecanh.acnoryx.ml.AcneModelPackage { *; }
+
+# Obfuscate string constants to hinder static analysis of encryption keys
+-adaptresourcefilenames
+-adaptresourcefilecontents

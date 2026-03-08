@@ -22,6 +22,7 @@
     "@reduxjs/toolkit": "^2.11.2",
     "i18next": "^25.8.14",
     "llama.rn": "^0.11.3",
+    "lottie-react-native": "^7.3.6",
     "lucide-react-native": "^0.577.0",
     "react": "19.2.3",
     "react-i18next": "^16.5.6",

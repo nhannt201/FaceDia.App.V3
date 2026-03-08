@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useState, useMemo } from 'react';
+import React, { useEffect, useCallback, useState, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,10 +6,10 @@ import {
   ScrollView,
   Alert,
   RefreshControl,
-  Image,
   TouchableOpacity,
   Linking,
 } from 'react-native';
+import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -29,12 +29,15 @@ import { setLanguage } from '@/store/slices/settingsSlice';
 import {
   setModelAvailable,
   setModelLoaded,
+  setDownloading,
+  setDownloadProgress,
 } from '@/store/slices/chatSlice';
 import { scanStorage, settingsStorage } from '@/services/storage';
 import { initModels } from '@/services/mlService';
 import {
   isModelAvailable as checkModelAvailable,
   initChat,
+  downloadModel,
 } from '@/services/chatService';
 import { ScanHistoryItem } from '@/types';
 
@@ -65,6 +68,7 @@ const HomeScreen = () => {
   const history = useSelector((state: RootState) => state.scan.history);
   const chatModel = useSelector((state: RootState) => state.settings.chatModel);
   const [refreshing, setRefreshing] = useState(false);
+  const lottieRef = useRef<LottieView>(null);
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const greeting = useMemo(() => getTimeGreeting(t), [t]);
@@ -106,6 +110,17 @@ const HomeScreen = () => {
       if (available) {
         const loaded = await initChat(model);
         dispatch(setModelLoaded(loaded));
+      } else {
+        // Auto-download selected model if not present on device
+        dispatch(setDownloading(true));
+        dispatch(setDownloadProgress(0));
+        const ok = await downloadModel(model, p => dispatch(setDownloadProgress(p)));
+        dispatch(setDownloading(false));
+        if (ok) {
+          dispatch(setModelAvailable(true));
+          const loaded = await initChat(model);
+          dispatch(setModelLoaded(loaded));
+        }
       }
     };
     init();
@@ -170,8 +185,11 @@ const HomeScreen = () => {
               );
             }}
             activeOpacity={0.7}>
-            <Image
-              source={require('@/assets/images/ic_launcher.webp')}
+            <LottieView
+              ref={lottieRef}
+              source={require('@/assets/animations/logo.json')}
+              autoPlay
+              loop={false}
               style={styles.logoImage}
             />
           </TouchableOpacity>
@@ -275,15 +293,14 @@ const createStyles = (colors: ColorPalette) =>
       maxWidth: 240,
     },
     logoContainer: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
+      width: 80,
+      height: 80,
+      borderRadius: 40,
       overflow: 'hidden',
     },
     logoImage: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
+      width: 80,
+      height: 80,
     },
     scanSection: {
       marginTop: Spacing.xl,
