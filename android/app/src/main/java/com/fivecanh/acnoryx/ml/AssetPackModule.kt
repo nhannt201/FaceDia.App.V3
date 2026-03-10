@@ -181,6 +181,13 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         }
     }
 
+    // Required by NativeEventEmitter
+    @ReactMethod
+    fun addListener(@Suppress("UNUSED_PARAMETER") eventName: String) { }
+
+    @ReactMethod
+    fun removeListeners(@Suppress("UNUSED_PARAMETER") count: Int) { }
+
     /**
      * Remove an asset pack (frees storage).
      */
