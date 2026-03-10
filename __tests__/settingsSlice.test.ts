@@ -6,6 +6,7 @@ import settingsReducer, {
   setChatModel,
   setAutoDownloadDone,
   setAiEvalEnabled,
+  setVerifyAiResponse,
   resetSettings,
 } from '@/store/slices/settingsSlice';
 
@@ -17,7 +18,8 @@ describe('settingsSlice', () => {
     sensitivity: 0.05,
     chatModel: 'qwen3_06b' as const,
     autoDownloadDone: false,
-    aiEvalEnabled: false,
+    aiEvalEnabled: true,
+    verifyAiResponse: false,
     responseQuality: 'balanced' as const,
   };
 
@@ -68,6 +70,11 @@ describe('settingsSlice', () => {
     expect(state.chatModel).toBe('qwen3_5_2b');
   });
 
+  it('setVerifyAiResponse changes verifyAiResponse', () => {
+    const state = settingsReducer(initialState, setVerifyAiResponse(true));
+    expect(state.verifyAiResponse).toBe(true);
+  });
+
   it('resetSettings restores initial state', () => {
     const modified = {
       language: 'vi' as const,
@@ -77,6 +84,7 @@ describe('settingsSlice', () => {
       chatModel: 'qwen3_5_2b' as const,
       autoDownloadDone: true,
       aiEvalEnabled: true,
+      verifyAiResponse: true,
       responseQuality: 'quality' as const,
     };
     const state = settingsReducer(modified, resetSettings());

@@ -35,6 +35,7 @@ import {
   ChatMessage,
 } from '@/store/slices/chatSlice';
 import {
+  detectPreferredLanguage,
   initChat,
   getAcneInfo,
   sendMessage,
@@ -125,13 +126,21 @@ const ChatScreen: React.FC = () => {
   } = useSelector((s: RootState) => s.chat);
   const chatModel = useSelector((s: RootState) => s.settings.chatModel);
   const language = useSelector((s: RootState) => s.settings.language);
+  const responseQuality = useSelector(
+    (s: RootState) => s.settings.responseQuality,
+  );
+  const verifyAiResponse = useSelector(
+    (s: RootState) => s.settings.verifyAiResponse,
+  );
 
   const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
   const [inputText, setInputText] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const flatListRef = useRef<FlatList>(null);
 
-  const quickSuggestions: string[] = t('chat.quickSuggestions', { returnObjects: true }) as any;
+  const quickSuggestions: string[] = t('chat.quickSuggestions', {
+    returnObjects: true,
+  }) as any;
 
   useEffect(() => {
     setKeepScreenOn(true);
@@ -165,6 +174,7 @@ const ChatScreen: React.FC = () => {
 
       dispatch(setModelAvailable(available));
       if (available) {
+        dispatch(setModelLoaded(false));
         const loaded = await initChat(chatModel);
         dispatch(setModelLoaded(loaded));
       } else {
@@ -204,6 +214,7 @@ const ChatScreen: React.FC = () => {
 
   const generateAcneInfo = useCallback(
     async (types: string[]) => {
+      const targetLanguage = language;
       const userMsg: ChatMessage = {
         id: `msg_${Date.now()}_user`,
         role: 'user',
@@ -224,28 +235,43 @@ const ChatScreen: React.FC = () => {
       dispatch(setGenerating(true));
 
       try {
+        const ready = await initChat(chatModel);
+        if (!ready) {
+          dispatch(updateLastMessage(t('chat.generationFailed')));
+          dispatch(setGenerating(false));
+          return;
+        }
+
         const translatedTypes = types.map(tt => t(`acneTypes.${tt}`));
-        await getAcneInfo(translatedTypes, language, (cleaned: string) => {
-          dispatch(updateLastMessage(cleaned));
-        });
-        dispatch(setGenerating(false));
-        const chips = await generateSuggestions(
-          messages[messages.length - 1]?.content || '',
-          language,
+        const responseText = await getAcneInfo(
+          translatedTypes,
+          targetLanguage,
+          (cleaned: string) => {
+            dispatch(updateLastMessage(cleaned));
+          },
+          {
+            responseQuality,
+            targetLanguage,
+            verifyRelevance: verifyAiResponse,
+          },
         );
+        dispatch(setGenerating(false));
+        const chips = await generateSuggestions(responseText, targetLanguage);
         setSuggestions(chips);
       } catch (err) {
+        dispatch(updateLastMessage(t('chat.generationFailed')));
         dispatch(setError(String(err)));
         dispatch(setGenerating(false));
       }
     },
-    [dispatch, t, messages, language],
+    [dispatch, t, language, chatModel, responseQuality, verifyAiResponse],
   );
 
   const handleSend = useCallback(
     async (overrideText?: string) => {
       const text = (overrideText ?? inputText).trim();
       if (!text || isGenerating) return;
+      const targetLanguage = detectPreferredLanguage(text, language);
       setInputText('');
       setSuggestions([]);
 
@@ -291,6 +317,13 @@ const ChatScreen: React.FC = () => {
       dispatch(setGenerating(true));
 
       try {
+        const ready = await initChat(chatModel);
+        if (!ready) {
+          dispatch(updateLastMessage(t('chat.generationFailed')));
+          dispatch(setGenerating(false));
+          return;
+        }
+
         // Build history from stored messages for context
         const history = [...messages, userMsg]
           .filter(m => m.role !== 'system')
@@ -299,21 +332,39 @@ const ChatScreen: React.FC = () => {
             content: m.content,
           }));
 
-        await sendMessage(history, language, (cleaned: string) => {
-          dispatch(updateLastMessage(cleaned));
-        });
-        dispatch(setGenerating(false));
-        const chips = await generateSuggestions(
-          messages[messages.length - 1]?.content || '',
-          language,
+        const responseText = await sendMessage(
+          history,
+          targetLanguage,
+          (cleaned: string) => {
+            dispatch(updateLastMessage(cleaned));
+          },
+          {
+            responseQuality,
+            targetLanguage,
+            verifyRelevance: verifyAiResponse,
+          },
         );
+        dispatch(setGenerating(false));
+        const chips = await generateSuggestions(responseText, targetLanguage);
         setSuggestions(chips);
       } catch (err) {
+        dispatch(updateLastMessage(t('chat.generationFailed')));
         dispatch(setError(String(err)));
         dispatch(setGenerating(false));
       }
     },
-    [inputText, isGenerating, isModelLoaded, messages, dispatch, t, language],
+    [
+      inputText,
+      isGenerating,
+      isModelLoaded,
+      messages,
+      dispatch,
+      t,
+      language,
+      chatModel,
+      responseQuality,
+      verifyAiResponse,
+    ],
   );
 
   const handleGoBack = () => navigation.goBack();
@@ -568,7 +619,9 @@ const ChatScreen: React.FC = () => {
                   style={[
                     styles.quickChipText,
                     {
-                      color: isModelLoaded ? colors.textPrimary : colors.textHint,
+                      color: isModelLoaded
+                        ? colors.textPrimary
+                        : colors.textHint,
                     },
                   ]}>
                   {q}

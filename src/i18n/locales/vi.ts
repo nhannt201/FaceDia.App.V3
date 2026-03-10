@@ -112,6 +112,7 @@ export default {
     qualityQuality: 'Chất lượng',
     qualityQualityDesc: 'Chi tiết hơn, mất nhiều thời gian hơn',
     qualityNeedMoreRAM: 'Cần nhiều RAM hơn',
+    verifyResponse: 'Kiểm tra câu trả lời khớp câu hỏi',
     advancedAI: 'Cài đặt AI',
     scanAI: 'AI quét mụn',
     chatAI: 'AI trò chuyện',
@@ -173,6 +174,8 @@ export default {
     offTopicResponse:
       'Mình là Acnoryx AI, chuyên về chăm sóc da và mụn. Bạn hỏi mình về vấn đề da liễu nhé! \ud83d\ude0a',
     modelNotReady: 'Tải mô hình AI trước để bắt đầu trò chuyện...',
+    generationFailed:
+      'Mình chưa tạo được câu trả lời lần này. Bạn thử lại giúp mình nhé.',
     welcomeTitle: 'Acnoryx AI',
     welcomeSubtitle: 'Hỏi mình bất kỳ điều gì về chăm sóc da và mụn nhé!',
     quickSuggestions: [

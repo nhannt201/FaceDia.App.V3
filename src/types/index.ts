@@ -68,5 +68,6 @@ export interface AppSettings {
   chatModel: ChatModelSize;
   autoDownloadDone: boolean; // true after first auto-download completes/started
   aiEvalEnabled: boolean; // advanced: AI evaluates tapped acne zone in results
+  verifyAiResponse: boolean; // optionally verify and retry wrong-language AI output
   responseQuality: ResponseQuality; // LLM response quality preset
 }

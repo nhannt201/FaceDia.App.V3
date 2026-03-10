@@ -41,11 +41,7 @@ import { ScreenName } from '@/navigation/ScreenName';
 import { clearChat } from '@/store/slices/chatSlice';
 import { AppDispatch, RootState } from '@/store/store';
 import { ScanResult, ClassificationResult, DetectionDetail } from '@/types';
-import {
-  initChat,
-  sendMessage,
-  stopGeneration,
-} from '@/services/chatService';
+import { initChat, sendMessage } from '@/services/chatService';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 
 const acneTypeColors: Record<string, string> = {
@@ -74,6 +70,9 @@ const ResultScreen = () => {
   const isModelLoaded = useSelector((s: RootState) => s.chat.isModelLoaded);
   const chatModel = useSelector((s: RootState) => s.settings.chatModel);
   const language = useSelector((s: RootState) => s.settings.language);
+  const responseQuality = useSelector(
+    (s: RootState) => s.settings.responseQuality,
+  );
 
   const hasAcne = result?.average?.length > 0;
   const [showOverlay, setShowOverlay] = useState(true);
@@ -90,7 +89,6 @@ const ResultScreen = () => {
   const [aiOverviewLoading, setAiOverviewLoading] = useState(false);
   const overviewAbortRef = useRef(false);
   const overviewCompleteRef = useRef(false);
-  const [overviewTrigger, setOverviewTrigger] = useState(0);
 
   const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
 
@@ -244,7 +242,11 @@ const ResultScreen = () => {
         (token: string) => {
           if (!overviewAbortRef.current) setAiOverviewText(token);
         },
-        { maxTokens: 512 },
+        {
+          maxTokens: 512,
+          responseQuality,
+          targetLanguage: language,
+        },
       ).catch(() => '');
 
       if (overviewAbortRef.current) return;
@@ -259,7 +261,17 @@ const ResultScreen = () => {
       overviewAbortRef.current = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiEvalEnabled, isModelLoaded, chatModel, hasAcne, result, language, t, selectedDetection, overviewTrigger]);
+  }, [
+    aiEvalEnabled,
+    isModelLoaded,
+    chatModel,
+    hasAcne,
+    result,
+    language,
+    t,
+    selectedDetection,
+    responseQuality,
+  ]);
 
   // Run AI evaluation when a zone is tapped (if enabled)
   useEffect(() => {
@@ -303,9 +315,13 @@ const ResultScreen = () => {
         (token: string) => {
           if (!evalAbortRef.current) setAiEvalText(token);
         },
-        { maxTokens: 512 },
+        {
+          maxTokens: 512,
+          responseQuality,
+          targetLanguage: language,
+        },
       )
-        .catch(() => { })
+        .catch(() => {})
         .finally(() => {
           if (!evalAbortRef.current) setAiEvalLoading(false);
         });
@@ -317,7 +333,15 @@ const ResultScreen = () => {
       evalAbortRef.current = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDetection, aiEvalEnabled, isModelLoaded, chatModel, language, t]);
+  }, [
+    selectedDetection,
+    aiEvalEnabled,
+    isModelLoaded,
+    chatModel,
+    language,
+    t,
+    responseQuality,
+  ]);
 
   useEffect(() => {
     if (!aiEvalText) return;
@@ -336,8 +360,8 @@ const ResultScreen = () => {
       types.length <= 1
         ? types[0]
         : types.slice(0, -1).join(', ') +
-        t('result.and') +
-        types[types.length - 1];
+          t('result.and') +
+          types[types.length - 1];
     return `${t('result.possibleYouHave')}${joined}.`;
   }, [hasAcne, result, t]);
 

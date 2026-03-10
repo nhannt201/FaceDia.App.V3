@@ -6,7 +6,11 @@
 import { initLlama, LlamaContext } from 'llama.rn';
 import RNFS from 'react-native-fs';
 import type { ChatModelSize, ResponseQuality } from '@/types';
-import { MODEL_CONFIGS, SKINCARE_KEYWORDS, getSystemPrompt } from './chatConfig';
+import {
+  MODEL_CONFIGS,
+  SKINCARE_KEYWORDS,
+  getSystemPrompt,
+} from './chatConfig';
 import { getDevicePerf, type DevicePerfConfig } from '@/utils/devicePerf';
 
 export { MODEL_CONFIGS } from './chatConfig';
@@ -24,7 +28,10 @@ const CHAT_BATCH_SIZES: Record<ChatRuntimeProfile, number> = {
 };
 
 /** Temperature & top_p per quality preset */
-const QUALITY_PARAMS: Record<ResponseQuality, { temperature: number; top_p: number; maxTokensMul: number }> = {
+const QUALITY_PARAMS: Record<
+  ResponseQuality,
+  { temperature: number; top_p: number; maxTokensMul: number }
+> = {
   fast: { temperature: 0.5, top_p: 0.85, maxTokensMul: 0.6 },
   balanced: { temperature: 0.7, top_p: 0.9, maxTokensMul: 1.0 },
   quality: { temperature: 0.8, top_p: 0.95, maxTokensMul: 1.4 },
@@ -121,7 +128,7 @@ export async function downloadModel(
         headers,
         background: true,
         discretionary: false,
-        begin: () => { },
+        begin: () => {},
         progress: res => {
           const totalBytes = existingBytes + res.contentLength;
           const downloadedBytes = existingBytes + res.bytesWritten;
@@ -132,7 +139,7 @@ export async function downloadModel(
         },
         progressInterval: 500,
         progressDivider: 0,
-        resumable: () => { },
+        resumable: () => {},
         connectionTimeout: 30000,
         readTimeout: 60000,
       });
@@ -308,6 +315,135 @@ export interface ChatHistoryMessage {
 export interface SendMessageOptions {
   maxTokens?: number;
   responseQuality?: ResponseQuality;
+  targetLanguage?: 'en' | 'vi';
+  verifyRelevance?: boolean;
+}
+
+const VIETNAMESE_WORD_HINTS = [
+  'toi',
+  'minh',
+  'mun',
+  'da',
+  'mat',
+  'lam',
+  'sao',
+  'nao',
+  'khong',
+  'giup',
+  'tri',
+  'tham',
+  'cham',
+  'soc',
+  'ngua',
+  'viem',
+  'dau',
+  'den',
+  'trang',
+] as const;
+
+const MATCH_STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'that',
+  'this',
+  'your',
+  'about',
+  'what',
+  'when',
+  'where',
+  'which',
+  'from',
+  'have',
+  'does',
+  'should',
+  'would',
+  'could',
+  'there',
+  'them',
+  'they',
+  'need',
+  'help',
+  'please',
+  'toi',
+  'minh',
+  'ban',
+  'cua',
+  'nhung',
+  'khong',
+  'lam',
+  'sao',
+  'nay',
+  'khi',
+  'cho',
+  'voi',
+  'mot',
+]);
+
+function stripVietnamese(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+}
+
+export function detectPreferredLanguage(
+  text: string,
+  fallback: 'en' | 'vi',
+): 'en' | 'vi' {
+  const trimmed = text.trim();
+  if (!trimmed) return fallback;
+
+  const viPattern =
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  if (viPattern.test(trimmed)) return 'vi';
+
+  const normalized = stripVietnamese(trimmed.toLowerCase());
+  const words = normalized.split(/[^a-z]+/).filter(Boolean);
+  const viHits = words.filter(word =>
+    VIETNAMESE_WORD_HINTS.includes(
+      word as (typeof VIETNAMESE_WORD_HINTS)[number],
+    ),
+  );
+
+  if (viHits.length >= 2) return 'vi';
+  return fallback;
+}
+
+function getLastUserMessage(history: ChatHistoryMessage[]): string {
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    if (history[index].role === 'user') {
+      return history[index].content;
+    }
+  }
+  return '';
+}
+
+function tokenizeForMatch(text: string): string[] {
+  return stripVietnamese(text.toLowerCase())
+    .split(/[^a-z0-9]+/)
+    .filter(token => token.length >= 3 && !MATCH_STOP_WORDS.has(token));
+}
+
+export function verifyResponseMatchesQuestion(
+  question: string,
+  response: string,
+): boolean {
+  if (question.trim().length < 10 || response.trim().length < 20) {
+    return true;
+  }
+
+  const questionTokens = Array.from(new Set(tokenizeForMatch(question)));
+  if (questionTokens.length === 0) return true;
+
+  const responseTokens = new Set(tokenizeForMatch(response));
+  const overlapCount = questionTokens.filter(token =>
+    responseTokens.has(token),
+  ).length;
+
+  return overlapCount >= Math.min(2, questionTokens.length);
 }
 
 /**
@@ -363,8 +499,21 @@ export async function sendMessage(
     throw new Error('Chat model not initialized. Call initChat() first.');
   }
 
+  const targetLanguage =
+    options?.targetLanguage ??
+    detectPreferredLanguage(
+      getLastUserMessage(history),
+      language as 'en' | 'vi',
+    );
+  const retryInstruction =
+    _attempt > 0
+      ? `\nRetry constraints: respond fully in ${
+          targetLanguage === 'vi' ? 'Vietnamese' : 'English'
+        } and answer the latest user request directly.`
+      : '';
+
   const { prompt, stop } = buildPrompt(
-    getSystemPrompt(language),
+    `${getSystemPrompt(targetLanguage)}${retryInstruction}`,
     history,
     currentModelSize ? MODEL_CONFIGS[currentModelSize].nCtx : 2048,
   );
@@ -372,14 +521,13 @@ export async function sendMessage(
   const quality = options?.responseQuality ?? 'balanced';
   const qp = QUALITY_PARAMS[quality];
 
-  const nPredict =
-    options?.maxTokens
-      ? Math.round(options.maxTokens * qp.maxTokensMul)
-      : Math.round(
-          (currentModelSize && MODEL_CONFIGS[currentModelSize].nCtx <= 1024
-            ? 400
-            : 768) * qp.maxTokensMul,
-        );
+  const nPredict = options?.maxTokens
+    ? Math.round(options.maxTokens * qp.maxTokensMul)
+    : Math.round(
+        (currentModelSize && MODEL_CONFIGS[currentModelSize].nCtx <= 1024
+          ? 400
+          : 768) * qp.maxTokensMul,
+      );
 
   // Filter out thinking tags and clean whitespace from streamed tokens
   let inThinkingBlock = false;
@@ -420,9 +568,15 @@ export async function sendMessage(
     if (text.length < 10) {
       return sendMessage(history, language, onToken, options, _attempt + 1);
     }
-    if (text.length > 20 && !verifyResponseLanguage(text, language)) {
+    if (text.length > 20 && !verifyResponseLanguage(text, targetLanguage)) {
       // Already correct language → keep; wrong → retry with slightly higher temperature
       return sendMessage(history, language, onToken, options, _attempt + 1);
+    }
+    if (options?.verifyRelevance) {
+      const lastUserMessage = getLastUserMessage(history);
+      if (!verifyResponseMatchesQuestion(lastUserMessage, text)) {
+        return sendMessage(history, language, onToken, options, _attempt + 1);
+      }
     }
   }
   return text;
@@ -435,12 +589,18 @@ export async function getAcneInfo(
   acneTypes: string[],
   language: string,
   onToken?: (token: string) => void,
+  options?: SendMessageOptions,
 ): Promise<string> {
   const typesStr = acneTypes.join(', ');
   const langNote = language === 'vi' ? ' Respond in Vietnamese.' : '';
   const userContent = `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.${langNote}`;
 
-  return sendMessage([{ role: 'user', content: userContent }], language, onToken);
+  return sendMessage(
+    [{ role: 'user', content: userContent }],
+    language,
+    onToken,
+    options,
+  );
 }
 
 // ── Follow-up suggestions ─────────────────────────────────────────────
@@ -455,7 +615,8 @@ export function verifyResponseLanguage(
   expectedLang: string,
 ): boolean {
   if (text.length < 20) return true; // too short to judge
-  const viPattern = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  const viPattern =
+    /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
   const viMatches = (text.match(viPattern) || []).length;
   const ratio = viMatches / text.length;
   if (expectedLang === 'vi') return ratio > 0.01;
@@ -498,7 +659,11 @@ export async function generateSuggestions(
       text = cleanResponse(text);
 
       // Retry if wrong language (up to 2 times)
-      if (attempt < 2 && text.length > 20 && !verifyResponseLanguage(text, language)) {
+      if (
+        attempt < 2 &&
+        text.length > 20 &&
+        !verifyResponseLanguage(text, language)
+      ) {
         return run(attempt + 1);
       }
 

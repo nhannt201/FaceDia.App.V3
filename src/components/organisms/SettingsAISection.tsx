@@ -17,6 +17,7 @@ import { SettingsRow } from '@/components';
 import { AppDispatch, RootState } from '@/store/store';
 import {
   setAiEvalEnabled,
+  setVerifyAiResponse,
   setResponseQuality,
 } from '@/store/slices/settingsSlice';
 import { ResponseQuality } from '@/types';
@@ -35,6 +36,9 @@ const SettingsAISection = () => {
   );
   const responseQuality = useSelector(
     (state: RootState) => state.settings.responseQuality,
+  );
+  const verifyAiResponse = useSelector(
+    (state: RootState) => state.settings.verifyAiResponse,
   );
 
   const [qualityPickerOpen, setQualityPickerOpen] = useState(false);
@@ -72,6 +76,12 @@ const SettingsAISection = () => {
         onPress={() => dispatch(setAiEvalEnabled(!aiEvalEnabled))}
       />
 
+      <SettingsRow
+        label={t('settings.verifyResponse')}
+        value={verifyAiResponse ? t('settings.on') : t('settings.off')}
+        onPress={() => dispatch(setVerifyAiResponse(!verifyAiResponse))}
+      />
+
       {/* Response Quality Picker */}
       <View style={styles.row}>
         <TouchableOpacity
@@ -79,9 +89,7 @@ const SettingsAISection = () => {
           onPress={() => setQualityPickerOpen(!qualityPickerOpen)}
           activeOpacity={0.7}>
           <View style={styles.flex1}>
-            <Text style={styles.label}>
-              {t('settings.responseQuality')}
-            </Text>
+            <Text style={styles.label}>{t('settings.responseQuality')}</Text>
             <Text style={[styles.dropdownValue, { color: colors.primary }]}>
               {t(`settings.quality${currentQualityKey}` as any)}
             </Text>
@@ -97,8 +105,7 @@ const SettingsAISection = () => {
             {qualityKeys.map(key => {
               const isActive = responseQuality === key;
               const isAllowed = allowed.includes(key);
-              const keyLabel =
-                key.charAt(0).toUpperCase() + key.slice(1);
+              const keyLabel = key.charAt(0).toUpperCase() + key.slice(1);
               return (
                 <TouchableOpacity
                   key={key}
@@ -170,17 +177,13 @@ const SettingsAISection = () => {
             })}
           </View>
         )}
-        <Text style={styles.desc}>
-          {t('settings.responseQualityDesc')}
-        </Text>
+        <Text style={styles.desc}>{t('settings.responseQualityDesc')}</Text>
       </View>
 
       {/* Device Performance (read-only) */}
       <View style={styles.row}>
         <View style={styles.deviceRow}>
-          <Text style={styles.label}>
-            {t('settings.deviceTier')}
-          </Text>
+          <Text style={styles.label}>{t('settings.deviceTier')}</Text>
           {perf ? (
             <Text style={[styles.deviceValue, { color: colors.primary }]}>
               {tierLabel(perf)}
@@ -191,7 +194,8 @@ const SettingsAISection = () => {
         </View>
         {perf && (
           <Text style={styles.desc}>
-            {Math.round(perf.totalMemMB / 1024)} GB RAM · {perf.cpuCores} {t('settings.cpuCores')} · {perf.nThreads} {t('settings.aiThreads')}
+            {Math.round(perf.totalMemMB / 1024)} GB RAM · {perf.cpuCores}{' '}
+            {t('settings.cpuCores')} · {perf.nThreads} {t('settings.aiThreads')}
           </Text>
         )}
       </View>

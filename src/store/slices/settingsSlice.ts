@@ -1,14 +1,27 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { AppSettings, ThemeMode, ChatModelSize, ResponseQuality } from '@/types';
+import * as RNLocalize from 'react-native-localize';
+import {
+  AppSettings,
+  ThemeMode,
+  ChatModelSize,
+  ResponseQuality,
+} from '@/types';
+
+function getDefaultLanguage(): 'en' | 'vi' {
+  const locales = RNLocalize.getLocales();
+  const languageCode = locales[0]?.languageCode;
+  return languageCode === 'vi' ? 'vi' : 'en';
+}
 
 const initialState: AppSettings = {
-  language: 'en',
+  language: getDefaultLanguage(),
   disclaimerAccepted: false,
   themeMode: 'system',
   sensitivity: 0.05,
   chatModel: 'qwen3_06b',
   autoDownloadDone: false,
-  aiEvalEnabled: false,
+  aiEvalEnabled: true,
+  verifyAiResponse: false,
   responseQuality: 'balanced',
 };
 
@@ -37,6 +50,9 @@ const settingsSlice = createSlice({
     setAiEvalEnabled(state, action: PayloadAction<boolean>) {
       state.aiEvalEnabled = action.payload;
     },
+    setVerifyAiResponse(state, action: PayloadAction<boolean>) {
+      state.verifyAiResponse = action.payload;
+    },
     setResponseQuality(state, action: PayloadAction<ResponseQuality>) {
       state.responseQuality = action.payload;
     },
@@ -54,6 +70,7 @@ export const {
   setChatModel,
   setAutoDownloadDone,
   setAiEvalEnabled,
+  setVerifyAiResponse,
   setResponseQuality,
   resetSettings,
 } = settingsSlice.actions;

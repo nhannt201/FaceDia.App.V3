@@ -68,6 +68,11 @@ export async function loadPersistedSettings(): Promise<void> {
         type: 'settings/setAiEvalEnabled',
         payload: saved.aiEvalEnabled,
       });
+    if (saved.verifyAiResponse != null)
+      store.dispatch({
+        type: 'settings/setVerifyAiResponse',
+        payload: saved.verifyAiResponse,
+      });
   }
 }
 

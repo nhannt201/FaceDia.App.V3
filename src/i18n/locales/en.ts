@@ -112,6 +112,7 @@ export default {
     qualityQuality: 'Quality',
     qualityQualityDesc: 'Detailed answers, takes longer',
     qualityNeedMoreRAM: 'Needs more RAM',
+    verifyResponse: 'Verify answer matches question',
     advancedAI: 'AI Settings',
     scanAI: 'Scan AI',
     chatAI: 'Chat AI',
@@ -173,6 +174,8 @@ export default {
     offTopicResponse:
       "I'm Acnoryx AI, specialized in skincare and acne advice. Could you ask me something about skin health instead? \ud83d\ude0a",
     modelNotReady: 'Download a model first to start chatting...',
+    generationFailed:
+      'I could not generate a response this time. Please try again.',
     welcomeTitle: 'Acnoryx AI',
     welcomeSubtitle: 'Ask me anything about skincare and acne!',
     quickSuggestions: [
