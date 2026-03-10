@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,8 @@ import {
   Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { ArrowLeft, Send, RotateCcw, Square } from 'lucide-react-native';
@@ -34,12 +35,12 @@ import {
 } from '@/store/slices/chatSlice';
 import {
   initChat,
-  isChatReady,
   getAcneInfo,
   sendMessage,
   isModelAvailable as checkModelAvailable,
   copyModelFromAssetPack,
   requestOnDemandModel,
+  isAssetPackAvailable,
   isRelevantQuery,
   generateSuggestions,
   getLoadedModelSize,
@@ -50,14 +51,26 @@ import i18n from '@/i18n';
 
 // Animated typing dots shown while bot generates a response
 const TypingDots: React.FC<{ color: string }> = ({ color }) => {
-  const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
+  const dots = [
+    useRef(new Animated.Value(0)).current,
+    useRef(new Animated.Value(0)).current,
+    useRef(new Animated.Value(0)).current,
+  ];
   useEffect(() => {
     dots.forEach((dot, i) => {
       Animated.loop(
         Animated.sequence([
           Animated.delay(i * 150),
-          Animated.timing(dot, { toValue: 1, duration: 280, useNativeDriver: true }),
-          Animated.timing(dot, { toValue: 0, duration: 280, useNativeDriver: true }),
+          Animated.timing(dot, {
+            toValue: 1,
+            duration: 280,
+            useNativeDriver: true,
+          }),
+          Animated.timing(dot, {
+            toValue: 0,
+            duration: 280,
+            useNativeDriver: true,
+          }),
           Animated.delay(450 - i * 150),
         ]),
       ).start();
@@ -65,7 +78,13 @@ const TypingDots: React.FC<{ color: string }> = ({ color }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingVertical: 2,
+      }}>
       {dots.map((dot, i) => (
         <Animated.View
           key={i}
@@ -75,7 +94,14 @@ const TypingDots: React.FC<{ color: string }> = ({ color }) => {
             borderRadius: 4,
             backgroundColor: color,
             opacity: dot,
-            transform: [{ translateY: dot.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }],
+            transform: [
+              {
+                translateY: dot.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, -4],
+                }),
+              },
+            ],
           }}
         />
       ))}
@@ -129,9 +155,33 @@ const ChatScreen: React.FC = () => {
       // Check if model file already exists in documents
       let available = await checkModelAvailable(chatModel);
 
-      // If not, try copying from asset pack (install-time packs are already on device)
+      // If not, try copying from asset pack
       if (!available) {
         available = await copyModelFromAssetPack(chatModel);
+      }
+
+      // For fast-follow packs: auto-monitor background download (no manual tap needed)
+      if (
+        !available &&
+        MODEL_CONFIGS[chatModel].deliveryType === 'fast-follow'
+      ) {
+        // Check if pack already downloaded (usually finishes shortly after install)
+        const packReady = await isAssetPackAvailable(chatModel);
+        if (packReady) {
+          // Pack is on device, just copy it
+          available = await copyModelFromAssetPack(chatModel);
+        } else {
+          // Pack still downloading, show progress
+          dispatch(setDownloading(true));
+          dispatch(setDownloadProgress(0));
+          const ready = await requestOnDemandModel(chatModel, progress => {
+            dispatch(setDownloadProgress(progress));
+          });
+          dispatch(setDownloading(false));
+          if (ready) {
+            available = await copyModelFromAssetPack(chatModel);
+          }
+        }
       }
 
       dispatch(setModelAvailable(available));
@@ -217,7 +267,7 @@ const ChatScreen: React.FC = () => {
         dispatch(setGenerating(false));
       }
     },
-    [dispatch, t],
+    [dispatch, t, messages],
   );
 
   const handleSend = useCallback(
@@ -291,7 +341,7 @@ const ChatScreen: React.FC = () => {
         dispatch(setGenerating(false));
       }
     },
-    [inputText, isGenerating, isModelLoaded, messages, dispatch, t, acneTypes],
+    [inputText, isGenerating, isModelLoaded, messages, dispatch, t],
   );
 
   const handleGoBack = () => navigation.goBack();
@@ -404,9 +454,9 @@ const ChatScreen: React.FC = () => {
           isUser
             ? [styles.messageBubbleUser, { backgroundColor: colors.primary }]
             : [
-              styles.messageBubbleAssistant,
-              { backgroundColor: colors.surface },
-            ],
+                styles.messageBubbleAssistant,
+                { backgroundColor: colors.surface },
+              ],
         ]}>
         {item.content ? (
           isUser ? (
@@ -452,7 +502,8 @@ const ChatScreen: React.FC = () => {
       {/* AI Disclaimer */}
       <View
         style={[styles.aiDisclaimer, { backgroundColor: colors.disclaimerBg }]}>
-        <Text style={[styles.aiDisclaimerText, { color: colors.disclaimerText }]}>
+        <Text
+          style={[styles.aiDisclaimerText, { color: colors.disclaimerText }]}>
           {t('chat.aiDisclaimer')}
         </Text>
       </View>
@@ -571,9 +622,7 @@ const ChatScreen: React.FC = () => {
             },
           ]}
           placeholder={
-            isModelLoaded
-              ? t('chat.placeholder')
-              : t('chat.modelNotReady')
+            isModelLoaded ? t('chat.placeholder') : t('chat.modelNotReady')
           }
           placeholderTextColor={colors.textHint}
           value={inputText}
@@ -589,7 +638,12 @@ const ChatScreen: React.FC = () => {
               styles.sendButton,
               { backgroundColor: colors.error || '#E53935' },
             ]}>
-            <Square size={16} color="#FFFFFF" strokeWidth={2.5} fill="#FFFFFF" />
+            <Square
+              size={16}
+              color="#FFFFFF"
+              strokeWidth={2.5}
+              fill="#FFFFFF"
+            />
           </TouchableOpacity>
         ) : (
           <TouchableOpacity

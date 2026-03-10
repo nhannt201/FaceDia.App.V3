@@ -1,13 +1,19 @@
-import React, {useMemo} from 'react';
-import {View, TouchableOpacity, Text, StyleSheet, Platform} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {BottomTabBarProps} from '@react-navigation/bottom-tabs';
-import {Home, MessageCircle, Settings} from 'lucide-react-native';
-import {ScreenName} from '@/navigation/ScreenName';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {Spacing} from '@/theme/spacing';
+import React, { useMemo } from 'react';
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  StyleSheet,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { Home, MessageCircle, Settings } from 'lucide-react-native';
+import { ScreenName } from '@/navigation/ScreenName';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing } from '@/theme/spacing';
 
 const TAB_ICON_MAP: Record<string, React.ComponentType<any>> = {
   [ScreenName.HOME]: Home,
@@ -15,7 +21,7 @@ const TAB_ICON_MAP: Record<string, React.ComponentType<any>> = {
   [ScreenName.SETTINGS]: Settings,
 };
 
-const GlassTabBar = ({state, descriptors, navigation}: BottomTabBarProps) => {
+const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -25,12 +31,12 @@ const GlassTabBar = ({state, descriptors, navigation}: BottomTabBarProps) => {
   );
 
   return (
-    <View style={[styles.container, {paddingBottom: bottomPadding}]}>
+    <View style={[styles.container, { paddingBottom: bottomPadding }]}>
       <View style={styles.tabBarWrapper}>
         <View style={styles.glassBackground} />
         <View style={styles.tabBar}>
           {state.routes.map((route, index) => {
-            const {options} = descriptors[route.key];
+            const { options } = descriptors[route.key];
             const isFocused = state.index === index;
 
             const onPress = () => {
@@ -55,7 +61,7 @@ const GlassTabBar = ({state, descriptors, navigation}: BottomTabBarProps) => {
                 onPress={onPress}
                 style={styles.tab}
                 accessibilityRole="button"
-                accessibilityState={isFocused ? {selected: true} : {}}>
+                accessibilityState={isFocused ? { selected: true } : {}}>
                 <View
                   style={[
                     styles.tabContent,
@@ -109,7 +115,7 @@ const createStyles = (colors: ColorPalette) =>
       borderWidth: 1,
       borderColor: colors.glassBorder,
       shadowColor: colors.shadow,
-      shadowOffset: {width: 0, height: 8},
+      shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.15,
       shadowRadius: 24,
       elevation: 12,

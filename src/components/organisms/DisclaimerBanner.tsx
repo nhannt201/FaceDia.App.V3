@@ -14,11 +14,7 @@ const DisclaimerBanner = () => {
 
   return (
     <View style={styles.container}>
-      <Stethoscope
-        size={14}
-        color={colors.disclaimerTitle}
-        strokeWidth={1.8}
-      />
+      <Stethoscope size={14} color={colors.disclaimerTitle} strokeWidth={1.8} />
       <Text style={styles.text}>{t('disclaimer.text')}</Text>
     </View>
   );

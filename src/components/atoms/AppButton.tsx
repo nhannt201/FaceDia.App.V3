@@ -1,4 +1,4 @@
-import React, {useMemo} from 'react';
+import React, { useMemo } from 'react';
 import {
   TouchableOpacity,
   Text,
@@ -7,10 +7,10 @@ import {
   TextStyle,
   ActivityIndicator,
 } from 'react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {BorderRadius, Spacing} from '@/theme/spacing';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { BorderRadius, Spacing } from '@/theme/spacing';
 
 interface ButtonProps {
   onPress: () => void;

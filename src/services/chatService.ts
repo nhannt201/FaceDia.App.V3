@@ -1,49 +1,20 @@
 /**
  * On-device LLM chat service using llama.rn (llama.cpp React Native binding).
- *
- * Models are delivered via Play Asset Delivery:
- * - gemma3_1b: install-time (bundled with app)
- * - qwen3_5_2b: on-demand (downloaded when user selects)
+ * Model configs and prompts live in chatConfig.ts.
  */
 import { initLlama, LlamaContext } from 'llama.rn';
 import { NativeModules, NativeEventEmitter } from 'react-native';
 import RNFS from 'react-native-fs';
 import type { ChatModelSize } from '@/types';
+import {
+  MODEL_CONFIGS,
+  SKINCARE_KEYWORDS,
+  getSystemPrompt,
+} from './chatConfig';
+
+export { MODEL_CONFIGS } from './chatConfig';
 
 const { AssetPackModule } = NativeModules;
-
-// ── Model configurations ──────────────────────────────────────────────
-
-interface ModelDef {
-  filename: string;
-  packName: string;
-  deliveryType: 'install-time' | 'on-demand';
-  label: string;
-  sizeMB: number;
-  nCtx: number;
-  promptFormat: 'gemma' | 'chatml';
-}
-
-export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
-  gemma3_1b: {
-    filename: 'gemma-3-1b-it-q4_k_m.gguf',
-    packName: 'gemma_model',
-    deliveryType: 'install-time',
-    label: 'Gemma 3 1B',
-    sizeMB: 769,
-    nCtx: 2048,
-    promptFormat: 'gemma',
-  },
-  qwen3_5_2b: {
-    filename: 'Qwen3.5-2B-Q4_K_M.gguf',
-    packName: 'qwen_model',
-    deliveryType: 'on-demand',
-    label: 'Qwen 3.5 2B',
-    sizeMB: 1222,
-    nCtx: 4096,
-    promptFormat: 'chatml',
-  },
-};
 
 // ── State ─────────────────────────────────────────────────────────────
 
@@ -65,7 +36,9 @@ export async function isModelAvailable(size: ChatModelSize): Promise<boolean> {
 /**
  * Check if the asset pack is installed (available on device).
  */
-export async function isAssetPackAvailable(size: ChatModelSize): Promise<boolean> {
+export async function isAssetPackAvailable(
+  size: ChatModelSize,
+): Promise<boolean> {
   try {
     return await AssetPackModule.isPackAvailable(MODEL_CONFIGS[size].packName);
   } catch {
@@ -78,7 +51,9 @@ export async function isAssetPackAvailable(size: ChatModelSize): Promise<boolean
  * For install-time packs, the asset is already on device after app installation.
  * Returns true if the model is ready at the document path.
  */
-export async function copyModelFromAssetPack(size: ChatModelSize): Promise<boolean> {
+export async function copyModelFromAssetPack(
+  size: ChatModelSize,
+): Promise<boolean> {
   const dest = getModelPath(size);
   if (await RNFS.exists(dest)) return true;
 
@@ -96,15 +71,13 @@ export async function copyModelFromAssetPack(size: ChatModelSize): Promise<boole
 }
 
 /**
- * Request download of an on-demand asset pack.
- * @param onProgress - Callback with progress (0-1)
+ * Request download of a fast-follow or on-demand asset pack.
  */
 export async function requestOnDemandModel(
   size: ChatModelSize,
   onProgress?: (progress: number) => void,
 ): Promise<boolean> {
   const config = MODEL_CONFIGS[size];
-  if (config.deliveryType !== 'on-demand') return true;
 
   // Check if already available
   if (await isAssetPackAvailable(size)) return true;
@@ -113,7 +86,7 @@ export async function requestOnDemandModel(
     let subscription: any;
     if (onProgress) {
       const eventEmitter = new NativeEventEmitter(AssetPackModule);
-      subscription = eventEmitter.addListener('assetPackProgress', (event) => {
+      subscription = eventEmitter.addListener('assetPackProgress', event => {
         if (event.packName === config.packName && event.totalBytes > 0) {
           onProgress(event.bytesDownloaded / event.totalBytes);
         }
@@ -125,17 +98,6 @@ export async function requestOnDemandModel(
     return success;
   } catch {
     return false;
-  }
-}
-
-/**
- * Cancel an ongoing on-demand asset pack download.
- */
-export function cancelAssetPackDownload(size: ChatModelSize): void {
-  try {
-    AssetPackModule.cancelAssetPackRequest(MODEL_CONFIGS[size].packName);
-  } catch {
-    // ignore
   }
 }
 
@@ -197,141 +159,14 @@ export function stopGeneration(): void {
   }
 }
 
-// ── Relevance checking ────────────────────────────────────────────────
-
-const SKINCARE_KEYWORDS = [
-  // English
-  'acne',
-  'pimple',
-  'skin',
-  'face',
-  'blackhead',
-  'whitehead',
-  'scar',
-  'treatment',
-  'skincare',
-  'moisturizer',
-  'sunscreen',
-  'retinol',
-  'cleanser',
-  'serum',
-  'dermatology',
-  'rash',
-  'eczema',
-  'wrinkle',
-  'pore',
-  'oily',
-  'dry',
-  'sensitive',
-  'breakout',
-  'cream',
-  'wash',
-  'beauty',
-  'papule',
-  'pustule',
-  'nodule',
-  'cyst',
-  'dark spot',
-  'milia',
-  'inflammat',
-  'redness',
-  'exfoliat',
-  'toner',
-  'spf',
-  'uv',
-  'collagen',
-  'hyaluronic',
-  'niacinamide',
-  'salicylic',
-  'benzoyl',
-  'glycolic',
-  'vitamin c',
-  'zinc',
-  // Vietnamese
-  'mụn',
-  'da',
-  'mặt',
-  'sẹo',
-  'điều trị',
-  'chăm sóc',
-  'da liễu',
-  'kem',
-  'rửa',
-  'đẹp',
-  'sẩn',
-  'mủ',
-  'nốt',
-  'nang',
-  'thâm',
-  'thịt',
-  'viêm',
-  'dưỡng',
-  'lỗ chân lông',
-  'da dầu',
-  'da khô',
-  'da nhạy',
-  'chống nắng',
-  'trị mụn',
-  'làn da',
-  'chăm da',
-];
-
 /**
  * Quick keyword-based relevance check.
- * Returns true if the query seems related to skincare/dermatology.
  */
 export function isRelevantQuery(text: string, hasHistory: boolean): boolean {
-  // Short messages (greetings, follow-ups) are allowed
   if (text.length < 15) return true;
-  // If there's existing conversation, follow-ups are likely relevant
   if (hasHistory) return true;
   const lower = text.toLowerCase();
   return SKINCARE_KEYWORDS.some(kw => lower.includes(kw));
-}
-
-// ── System prompt ─────────────────────────────────────────────────────
-
-function getSystemPrompt(language: string): string {
-  if (language === 'vi') {
-    return `Bạn là Acnoryx AI, trợ lý da liễu thân thiện trong ứng dụng quét mụn Acnoryx.
-
-Chuyên môn của bạn:
-- Các loại mụn (mụn đầu đen, đầu trắng, sẩn, mủ, nốt, nang), nguyên nhân và điều trị
-- Quy trình chăm sóc da và gợi ý sản phẩm
-- Sức khỏe da và các vấn đề da liễu
-
-Quy tắc:
-- Chỉ trả lời câu hỏi về chăm sóc da, da liễu và sức khỏe làn da.
-- Nếu được hỏi chủ đề không liên quan, từ chối nhẹ nhàng và gợi ý hỏi về chăm sóc da.
-- Bạn KHÔNG phải bác sĩ. Nhắc người dùng gặp bác sĩ da liễu nếu cần.
-- Trả lời ngắn gọn, thân thiện, hữu ích. Dùng tiếng Việt.
-- KHÔNG thêm dòng trống thừa. Viết liền mạch, gọn gàng.
-
-Phong cách trình bày:
-- Dùng tiêu đề ngắn (## Tiêu đề) cho mỗi phần.
-- Dùng danh sách (- item) để liệt kê.
-- Dùng **in đậm** cho từ khóa quan trọng.
-- Giữ câu ngắn, dễ đọc trên điện thoại.`;
-  }
-  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app.
-
-Your expertise:
-- Acne types (blackheads, whiteheads, papules, pustules, nodules, cysts), causes, and treatments
-- Skincare routines and product recommendations
-- Skin health and dermatology topics
-
-Rules:
-- Only answer questions about skincare, dermatology, and skin health.
-- If asked about unrelated topics, politely decline and suggest asking about skincare.
-- You are NOT a doctor. Remind users to see a dermatologist for serious concerns.
-- Be concise, friendly, and helpful. Answer in English.
-- Do NOT add excessive blank lines. Keep output compact and well-structured.
-
-Formatting:
-- Use short headings (## Heading) for each section.
-- Use bullet lists (- item) for listing information.
-- Use **bold** for key terms and important words.
-- Keep sentences short and easy to read on mobile.`;
 }
 
 // ── Chat completion ───────────────────────────────────────────────────
@@ -462,155 +297,17 @@ export async function getAcneInfo(
   onToken?: (token: string) => void,
 ): Promise<string> {
   const typesStr = acneTypes.join(', ');
-  const userContent =
-    language === 'vi'
-      ? `Tôi được phát hiện có: ${typesStr}. Giải thích từng loại, nguyên nhân và cách điều trị.`
-      : `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.`;
+  const langNote = language === 'vi' ? ' Respond in Vietnamese.' : '';
+  const userContent = `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.${langNote}`;
 
-  return sendMessage([{ role: 'user', content: userContent }], language, onToken);
+  return sendMessage(
+    [{ role: 'user', content: userContent }],
+    language,
+    onToken,
+  );
 }
 
-// ── Contextual follow-up suggestions ─────────────────────────────────
-
-const SUGGESTIONS: Record<string, { en: string[]; vi: string[] }> = {
-  blackhead: {
-    en: [
-      'How to unclog pores?',
-      'Are pore strips safe for blackheads?',
-      'Best ingredients for blackheads?',
-    ],
-    vi: [
-      'Cách thông tắc lỗ chân lông?',
-      'Miếng lột mụn có an toàn không?',
-      'Thành phần nào tốt cho mụn đầu đen?',
-    ],
-  },
-  whitehead: {
-    en: [
-      'What causes whiteheads?',
-      'Should I pop whiteheads?',
-      'How to prevent whiteheads?',
-    ],
-    vi: [
-      'Nguyên nhân gây mụn đầu trắng?',
-      'Có nên nặn mụn đầu trắng không?',
-      'Cách ngăn ngừa mụn đầu trắng?',
-    ],
-  },
-  papule: {
-    en: [
-      'How long do papules last?',
-      'What not to do with papules?',
-      'Best treatment for papules?',
-    ],
-    vi: [
-      'Mụn sẩn bao lâu thì xẹp?',
-      'Không nên làm gì với mụn sẩn?',
-      'Cách trị mụn sẩn tốt nhất?',
-    ],
-  },
-  pustule: {
-    en: [
-      'Is it safe to pop pustules?',
-      'What causes pustules?',
-      'How to reduce pustule redness?',
-    ],
-    vi: [
-      'Có nên nặn mụn mủ không?',
-      'Nguyên nhân gây mụn mủ?',
-      'Giảm viêm đỏ mụn mủ như thế nào?',
-    ],
-  },
-  nodule: {
-    en: [
-      'Are nodules dangerous?',
-      'Do nodules leave scars?',
-      'What treatments work for nodular acne?',
-    ],
-    vi: [
-      'Mụn nốt có nguy hiểm không?',
-      'Mụn nốt có để lại sẹo không?',
-      'Phương pháp trị mụn nốt hiệu quả?',
-    ],
-  },
-  cyst: {
-    en: [
-      'How to treat cystic acne at home?',
-      'Does diet affect cystic acne?',
-      'Can cystic acne heal on its own?',
-    ],
-    vi: [
-      'Cách trị mụn nang tại nhà?',
-      'Chế độ ăn ảnh hưởng mụn nang không?',
-      'Mụn nang có tự khỏi không?',
-    ],
-  },
-  darkSpot: {
-    en: [
-      'How long do dark spots take to fade?',
-      'Best ingredients for hyperpigmentation?',
-      'Does sunscreen help dark spots?',
-    ],
-    vi: [
-      'Thâm mụn bao lâu thì mờ?',
-      'Thành phần tốt nhất cho thâm sạm?',
-      'Kem chống nắng giảm thâm được không?',
-    ],
-  },
-  milia: {
-    en: [
-      'What causes milia?',
-      'Can milia disappear on their own?',
-      'How to safely remove milia?',
-    ],
-    vi: [
-      'Nguyên nhân nổi mụn thịt?',
-      'Mụn thịt có tự hết không?',
-      'Cách loại bỏ mụn thịt an toàn?',
-    ],
-  },
-  scar: {
-    en: [
-      'Best treatment for acne scars?',
-      'Does vitamin C help fade scars?',
-      'Home remedies for acne scars?',
-    ],
-    vi: [
-      'Phương pháp trị sẹo mụn tốt nhất?',
-      'Vitamin C có mờ sẹo không?',
-      'Mẹo trị sẹo mụn tại nhà?',
-    ],
-  },
-};
-
-const GENERAL_SUGGESTIONS = {
-  en: [
-    'How to build a basic skincare routine?',
-    'What ingredients help with acne?',
-    'When should I see a dermatologist?',
-  ],
-  vi: [
-    'Quy trình skincare cơ bản là gì?',
-    'Thành phần nào giúp giảm mụn?',
-    'Khi nào cần gặp bác sĩ da liễu?',
-  ],
-};
-
-/**
- * Returns 3 contextual follow-up question suggestions based on acne type and language.
- * Synchronous — no LLM call needed.
- */
-export function getContextualSuggestions(
-  language: string,
-  acneTypeKeys?: string[],
-): string[] {
-  const isVi = language === 'vi';
-  const firstKey = acneTypeKeys?.find(k => SUGGESTIONS[k]);
-  if (firstKey) {
-    return isVi ? SUGGESTIONS[firstKey].vi : SUGGESTIONS[firstKey].en;
-  }
-  return isVi ? GENERAL_SUGGESTIONS.vi : GENERAL_SUGGESTIONS.en;
-}
+// ── Follow-up suggestions ─────────────────────────────────────────────
 
 /**
  * Use the loaded LLM to generate 3 dynamic follow-up questions
@@ -622,16 +319,13 @@ export async function generateSuggestions(
 ): Promise<string[]> {
   if (!context) return [];
 
-  const isVi = language === 'vi';
   const excerpt = lastReply.slice(0, 400).replace(/\n+/g, ' ').trim();
+  const langNote =
+    language === 'vi' ? 'Write in Vietnamese.' : 'Write in English.';
 
-  const sysPrompt = isVi
-    ? 'Bạn là trợ lý chăm sóc da. Tạo câu hỏi ngắn.'
-    : 'You are a skincare assistant. Generate concise questions.';
-
-  const userContent = isVi
-    ? `Dựa vào câu trả lời này về da liễu: "${excerpt}"\n\nViết đúng 3 câu hỏi tiếp theo ngắn (mỗi câu 1 dòng, không đánh số).`
-    : `Based on this skincare answer: "${excerpt}"\n\nWrite exactly 3 short follow-up questions (one per line, no numbering).`;
+  const sysPrompt =
+    'You are a skincare assistant. Generate concise follow-up questions.';
+  const userContent = `Based on this skincare answer: "${excerpt}"\n\nWrite exactly 3 short follow-up questions (one per line, no numbering). ${langNote}`;
 
   const { prompt, stop } = buildPrompt(sysPrompt, [
     { role: 'user', content: userContent },

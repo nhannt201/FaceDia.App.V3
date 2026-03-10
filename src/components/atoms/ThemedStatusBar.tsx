@@ -1,6 +1,6 @@
 import React from 'react';
-import {StatusBar, Platform} from 'react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
+import { StatusBar, Platform } from 'react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
 
 const ThemedStatusBar = () => {
   const colors = useThemeColors();

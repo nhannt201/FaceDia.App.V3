@@ -1,8 +1,8 @@
 import React from 'react';
-import {View} from 'react-native';
-import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
-import {useTranslation} from 'react-i18next';
-import {ScreenName} from '@/navigation/ScreenName';
+import { View } from 'react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useTranslation } from 'react-i18next';
+import { ScreenName } from '@/navigation/ScreenName';
 import HomeScreen from '@/screens/HomeScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
 import GlassTabBar from '@/navigation/GlassTabBar';
@@ -15,20 +15,20 @@ const renderTabBar = (props: any) => <GlassTabBar {...props} />;
 const ChatPlaceholder = () => <View />;
 
 const TabNavigator = () => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
 
   return (
-    <Tab.Navigator tabBar={renderTabBar} screenOptions={{headerShown: false}}>
+    <Tab.Navigator tabBar={renderTabBar} screenOptions={{ headerShown: false }}>
       <Tab.Screen
         name={ScreenName.HOME}
         component={HomeScreen}
-        options={{tabBarLabel: t('home.title')}}
+        options={{ tabBarLabel: t('home.title') }}
       />
       <Tab.Screen
         name={ScreenName.CHAT_TAB}
         component={ChatPlaceholder}
-        options={{tabBarLabel: t('chat.title')}}
-        listeners={({navigation}) => ({
+        options={{ tabBarLabel: t('chat.title') }}
+        listeners={({ navigation }) => ({
           tabPress: e => {
             e.preventDefault();
             navigation.navigate(ScreenName.CHAT);
@@ -38,7 +38,7 @@ const TabNavigator = () => {
       <Tab.Screen
         name={ScreenName.SETTINGS}
         component={SettingsScreen}
-        options={{tabBarLabel: t('settings.title')}}
+        options={{ tabBarLabel: t('settings.title') }}
       />
     </Tab.Navigator>
   );

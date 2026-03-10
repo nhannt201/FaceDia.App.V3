@@ -1,5 +1,5 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
-import {ScanResult, ScanHistoryItem} from '@/types';
+import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { ScanResult, ScanHistoryItem } from '@/types';
 
 interface ScanState {
   isScanning: boolean;

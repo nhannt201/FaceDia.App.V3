@@ -82,7 +82,7 @@ export default {
     vietnamese: 'Tiếng Việt',
     sensitivity: 'Độ nhạy phát hiện',
     sensitivityDesc:
-      'Giá trị cao hơn sẽ hiển thị nhiều kết quả hơn. Giá trị thấp chỉ hiển thị kết quả có độ tin cậy cao.',
+      'Giá trị cao hơn chỉ hiển thị kết quả có độ tin cậy cao. Giá trị thấp hơn sẽ hiển thị nhiều kết quả hơn.',
     sensitivityLow: 'Thấp',
     sensitivityHigh: 'Cao',
     chatModel: 'Mô hình AI Chat',

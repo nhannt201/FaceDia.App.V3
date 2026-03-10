@@ -82,7 +82,7 @@ export default {
     vietnamese: 'Vietnamese',
     sensitivity: 'Detection Sensitivity',
     sensitivityDesc:
-      'Higher values show more potential detections. Lower values show only high-confidence results.',
+      'Higher values only show high-confidence results. Lower values show more potential detections.',
     sensitivityLow: 'Low',
     sensitivityHigh: 'High',
     chatModel: 'AI Chat Model',

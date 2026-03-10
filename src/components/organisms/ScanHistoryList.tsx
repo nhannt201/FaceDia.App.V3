@@ -1,12 +1,12 @@
-import React, {useMemo} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, Image} from 'react-native';
-import {CheckCircle} from 'lucide-react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
-import {ScanHistoryItem} from '@/types';
-import {useTranslation} from 'react-i18next';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { CheckCircle } from 'lucide-react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { ScanHistoryItem } from '@/types';
+import { useTranslation } from 'react-i18next';
 
 interface ScanHistoryListProps {
   items: ScanHistoryItem[];
@@ -25,7 +25,7 @@ const formatDate = (timestamp: number, t: any): string => {
   if (days === 1) {
     return t('home.yesterday');
   }
-  return t('home.daysAgo', {count: days});
+  return t('home.daysAgo', { count: days });
 };
 
 const acneTypeColors: Record<string, string> = {
@@ -45,7 +45,7 @@ const ScanHistoryList = ({
   onItemPress,
   onItemLongPress,
 }: ScanHistoryListProps) => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -76,7 +76,7 @@ const ScanHistoryList = ({
             <View style={styles.thumbnailContainer}>
               {item.thumbnailUri ? (
                 <Image
-                  source={{uri: item.thumbnailUri}}
+                  source={{ uri: item.thumbnailUri }}
                   style={styles.thumbnail}
                 />
               ) : (
@@ -94,7 +94,7 @@ const ScanHistoryList = ({
                       color={colors.primary}
                       strokeWidth={2}
                     />
-                    <Text style={[styles.itemType, {color: colors.primary}]}>
+                    <Text style={[styles.itemType, { color: colors.primary }]}>
                       {t('result.noAcne')}
                     </Text>
                   </View>
@@ -104,7 +104,7 @@ const ScanHistoryList = ({
                 <>
                   <View style={styles.typeRow}>
                     <View
-                      style={[styles.typeDot, {backgroundColor: dotColor}]}
+                      style={[styles.typeDot, { backgroundColor: dotColor }]}
                     />
                     <Text style={styles.itemType}>
                       {t(`acneTypes.${item.topAcneType}`, {

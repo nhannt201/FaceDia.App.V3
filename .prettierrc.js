@@ -6,7 +6,7 @@ module.exports = {
   singleQuote: true,
   trailingComma: 'all',
   arrowParens: 'avoid',
-  bracketSpacing: false,
+  bracketSpacing: true,
   endOfLine: 'lf',
   bracketSameLine: true,
 };

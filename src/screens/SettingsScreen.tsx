@@ -15,7 +15,14 @@ import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Camera, Image as ImageIcon, Lock, HardDrive, ChevronDown, ChevronUp } from 'lucide-react-native';
+import {
+  Camera,
+  Image as ImageIcon,
+  Lock,
+  HardDrive,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
@@ -68,13 +75,12 @@ const SettingsScreen = () => {
   const { isDownloading, downloadProgress } = useSelector(
     (state: RootState) => state.chat,
   );
-  const [modelAvailMap, setModelAvailMap] = useState<Record<string, boolean>>({});
+  const [modelAvailMap, setModelAvailMap] = useState<Record<string, boolean>>(
+    {},
+  );
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
 
-  const modelSizes: ChatModelSize[] = [
-    'gemma3_1b',
-    'qwen3_5_2b',
-  ];
+  const modelSizes: ChatModelSize[] = ['gemma3_1b', 'qwen3_5_2b'];
 
   const themeModes: ThemeMode[] = ['system', 'light', 'dark'];
   const themeModeLabels: Record<ThemeMode, string> = {
@@ -327,7 +333,11 @@ const SettingsScreen = () => {
               {modelPickerOpen ? (
                 <ChevronUp size={20} color={colors.textHint} strokeWidth={2} />
               ) : (
-                <ChevronDown size={20} color={colors.textHint} strokeWidth={2} />
+                <ChevronDown
+                  size={20}
+                  color={colors.textHint}
+                  strokeWidth={2}
+                />
               )}
             </TouchableOpacity>
             {modelPickerOpen && (

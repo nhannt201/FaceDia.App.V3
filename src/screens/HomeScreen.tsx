@@ -1,4 +1,10 @@
-import React, { useEffect, useCallback, useState, useMemo, useRef } from 'react';
+import React, {
+  useEffect,
+  useCallback,
+  useState,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   View,
   Text,
@@ -23,7 +29,12 @@ import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius } from '@/theme/spacing';
 import { ScreenName } from '@/navigation/ScreenName';
 import { DisclaimerBanner, ScanHistoryList, AppButton } from '@/components';
-import { RootState, AppDispatch, loadPersistedSettings, store } from '@/store/store';
+import {
+  RootState,
+  AppDispatch,
+  loadPersistedSettings,
+  store,
+} from '@/store/store';
 import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
 import { setLanguage } from '@/store/slices/settingsSlice';
 import {
@@ -37,7 +48,8 @@ import { initModels } from '@/services/mlService';
 import {
   isModelAvailable as checkModelAvailable,
   initChat,
-  downloadModel,
+  requestOnDemandModel,
+  copyModelFromAssetPack,
 } from '@/services/chatService';
 import { ScanHistoryItem } from '@/types';
 
@@ -111,15 +123,20 @@ const HomeScreen = () => {
         const loaded = await initChat(model);
         dispatch(setModelLoaded(loaded));
       } else {
-        // Auto-download selected model if not present on device
+        // Auto-download model via Play Asset Delivery
         dispatch(setDownloading(true));
         dispatch(setDownloadProgress(0));
-        const ok = await downloadModel(model, p => dispatch(setDownloadProgress(p)));
+        const ok = await requestOnDemandModel(model, p =>
+          dispatch(setDownloadProgress(p)),
+        );
         dispatch(setDownloading(false));
         if (ok) {
-          dispatch(setModelAvailable(true));
-          const loaded = await initChat(model);
-          dispatch(setModelLoaded(loaded));
+          const copied = await copyModelFromAssetPack(model);
+          if (copied) {
+            dispatch(setModelAvailable(true));
+            const loaded = await initChat(model);
+            dispatch(setModelLoaded(loaded));
+          }
         }
       }
     };

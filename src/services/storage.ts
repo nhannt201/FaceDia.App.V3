@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {ScanResult, ScanHistoryItem} from '@/types';
+import { ScanResult, ScanHistoryItem } from '@/types';
 
 const SCAN_HISTORY_KEY = '@acnoryx_scan_history';
 const SCAN_RESULTS_KEY = '@acnoryx_scan_results';

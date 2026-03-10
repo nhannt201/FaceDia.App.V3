@@ -1,5 +1,5 @@
-import {StyleSheet} from 'react-native';
-import {responsive} from '@/utils/responsive';
+import { StyleSheet } from 'react-native';
+import { responsive } from '@/utils/responsive';
 
 const fontFamily = {
   regular: 'Inter-Regular',
@@ -63,4 +63,4 @@ export const Typography = StyleSheet.create({
   },
 });
 
-export {fontFamily};
+export { fontFamily };

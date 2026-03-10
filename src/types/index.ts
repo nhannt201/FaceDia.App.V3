@@ -56,9 +56,7 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type ChatModelSize =
-  | 'gemma3_1b'
-  | 'qwen3_5_2b';
+export type ChatModelSize = 'gemma3_1b' | 'qwen3_5_2b';
 
 export interface AppSettings {
   language: 'en' | 'vi';
