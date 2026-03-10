@@ -1,0 +1,8 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "qwen_model"
+    dynamicDelivery {
+        deliveryType = "on-demand"
+    }
+}

@@ -1,14 +1,14 @@
-import React, {useMemo} from 'react';
-import {View, Text, StyleSheet} from 'react-native';
-import {Stethoscope} from 'lucide-react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {ColorPalette} from '@/theme/colors';
-import {Typography} from '@/theme/typography';
-import {Spacing, BorderRadius} from '@/theme/spacing';
-import {useTranslation} from 'react-i18next';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { Stethoscope } from 'lucide-react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { ColorPalette } from '@/theme/colors';
+import { Typography } from '@/theme/typography';
+import { Spacing, BorderRadius } from '@/theme/spacing';
+import { useTranslation } from 'react-i18next';
 
 const DisclaimerBanner = () => {
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 

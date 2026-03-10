@@ -1,0 +1,8 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "gemma_model"
+    dynamicDelivery {
+        deliveryType = "install-time"
+    }
+}

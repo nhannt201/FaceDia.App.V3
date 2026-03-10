@@ -33,7 +33,9 @@ import { scanStorage } from '@/services/storage';
 import {
   MODEL_CONFIGS,
   isModelAvailable as checkModelAvailable,
-  downloadModel,
+  isAssetPackAvailable,
+  requestOnDemandModel,
+  copyModelFromAssetPack,
   initChat,
 } from '@/services/chatService';
 import {
@@ -70,12 +72,8 @@ const SettingsScreen = () => {
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
 
   const modelSizes: ChatModelSize[] = [
-    'small',
-    'medium',
-    'large',
-    'xxlarge',
-    'xxxlarge',
-    'titan',
+    'gemma3_1b',
+    'qwen3_5_2b',
   ];
 
   const themeModes: ThemeMode[] = ['system', 'light', 'dark'];
@@ -120,26 +118,43 @@ const SettingsScreen = () => {
   const handleModelSelect = useCallback(
     async (size: ChatModelSize) => {
       dispatch(setChatModel(size));
-      const available = await checkModelAvailable(size);
+
+      // Check if model file already exists in documents
+      let available = await checkModelAvailable(size);
+
+      if (!available) {
+        // Try copying from asset pack (works for install-time packs)
+        available = await copyModelFromAssetPack(size);
+      }
+
       if (available) {
         dispatch(setModelAvailable(true));
         const loaded = await initChat(size);
         dispatch(setModelLoaded(loaded));
+        setModelAvailMap(prev => ({ ...prev, [size]: true }));
       } else {
         dispatch(setModelAvailable(false));
         dispatch(setModelLoaded(false));
-        // Auto-download the selected model
-        dispatch(setDownloading(true));
-        dispatch(setDownloadProgress(0));
-        const success = await downloadModel(size, progress => {
-          dispatch(setDownloadProgress(progress));
-        });
-        dispatch(setDownloading(false));
-        if (success) {
-          setModelAvailMap(prev => ({ ...prev, [size]: true }));
-          dispatch(setModelAvailable(true));
-          const loaded = await initChat(size);
-          dispatch(setModelLoaded(loaded));
+        // For on-demand models, request download via Play Asset Delivery
+        const config = MODEL_CONFIGS[size];
+        if (config.deliveryType === 'on-demand') {
+          dispatch(setDownloading(true));
+          dispatch(setDownloadProgress(0));
+          const packReady = await requestOnDemandModel(size, progress => {
+            dispatch(setDownloadProgress(progress));
+          });
+          if (packReady) {
+            const copied = await copyModelFromAssetPack(size);
+            dispatch(setDownloading(false));
+            if (copied) {
+              setModelAvailMap(prev => ({ ...prev, [size]: true }));
+              dispatch(setModelAvailable(true));
+              const loaded = await initChat(size);
+              dispatch(setModelLoaded(loaded));
+            }
+          } else {
+            dispatch(setDownloading(false));
+          }
         }
       }
     },
@@ -274,7 +289,7 @@ const SettingsScreen = () => {
                 {t('settings.detectionModel')}
               </Text>
               <Text style={[styles.versionValue, { color: colors.primary }]}>
-                v2.0.0
+                v0.0.1
               </Text>
             </View>
             <View style={styles.versionRow}>
@@ -282,7 +297,7 @@ const SettingsScreen = () => {
                 {t('settings.classificationModel')}
               </Text>
               <Text style={[styles.versionValue, { color: colors.primary }]}>
-                v1.0.0
+                v0.0.1
               </Text>
             </View>
             <Text style={styles.sensitivityDesc}>

@@ -10,6 +10,27 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// Pre-compute signing certificate hash for model encryption/decryption.
+// This hash is embedded into BuildConfig so runtime decryption uses the same
+// hash as the Gradle encryptModels task, even if Play App Signing re-signs the APK.
+def modelCertHash = ""
+if (keystorePropertiesFile.exists()) {
+    try {
+        def ksStoreFile = file(keystoreProperties['storeFile'] ?: 'keystore/acnoryx.jks')
+        def ksStorePwd  = keystoreProperties['storePassword'] ?: ''
+        def ksKeyAlias  = keystoreProperties['keyAlias'] ?: 'acnoryx'
+        def ksType = ksStoreFile.name.endsWith('.jks') ? 'JKS' : 'PKCS12'
+        def keyStore = java.security.KeyStore.getInstance(ksType)
+        keyStore.load(new FileInputStream(ksStoreFile), ksStorePwd.toCharArray())
+        def cert = keyStore.getCertificate(ksKeyAlias)
+        def certDigest = java.security.MessageDigest.getInstance("SHA-256")
+        modelCertHash = certDigest.digest(cert.encoded)
+                .collect { String.format("%02x", it & 0xff) }.join()
+    } catch (Exception e) {
+        logger.warn("Could not compute model cert hash: ${e.message}")
+    }
+}
+
 
 
 /**
@@ -92,10 +113,13 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
+        versionCode 4
         versionName "0.0.1"
 
         multiDexEnabled false
+
+        // Embed the signing cert hash so decryption works regardless of Play App Signing
+        buildConfigField "String", "MODEL_CERT_HASH", "\"${modelCertHash}\""
 
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a"
@@ -126,6 +150,12 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+
+    assetPacks = [":gemma_model", ":qwen_model"]
+
+    buildFeatures {
+        buildConfig true
+    }
 }
 
 // ── ML Model Encryption ────────────────────────────────────────────
@@ -138,29 +168,13 @@ task encryptModels {
     group = 'ml'
 
     doLast {
-        def ksProps = new Properties()
-        def ksFile = rootProject.file("keystore.properties")
-        if (!ksFile.exists()) {
-            throw new GradleException("keystore.properties not found — cannot encrypt models.")
+        if (modelCertHash.isEmpty()) {
+            throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
         }
-        ksProps.load(new FileInputStream(ksFile))
-
-        def storeFile = file(ksProps['storeFile'] ?: 'keystore/acnoryx.jks')
-        def storePwd  = ksProps['storePassword'] ?: ''
-        def keyAlias  = ksProps['keyAlias'] ?: 'acnoryx'
-
-        def ksType = storeFile.name.endsWith('.jks') ? 'JKS' : 'PKCS12'
-        def keyStore = java.security.KeyStore.getInstance(ksType)
-        keyStore.load(new FileInputStream(storeFile), storePwd.toCharArray())
-
-        def cert = keyStore.getCertificate(keyAlias)
-        def certDigest = java.security.MessageDigest.getInstance("SHA-256")
-        def certHash = certDigest.digest(cert.encoded)
-                .collect { String.format("%02x", it & 0xff) }.join()
 
         def packageName = "com.fivecanh.acnoryx"
         def salt = "acnoryx_ml_2026_5canh_private"
-        def combined = "${certHash}:${packageName}:${salt}"
+        def combined = "${modelCertHash}:${packageName}:${salt}"
         def keyDigest = java.security.MessageDigest.getInstance("SHA-256")
         def key = keyDigest.digest(combined.getBytes("UTF-8"))
 
@@ -227,6 +241,10 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.21.1")
     // On-device ML: TFLite for classification
     implementation("org.tensorflow:tensorflow-lite:2.17.0")
+
+    // Play Asset Delivery for LLM models
+    implementation("com.google.android.play:asset-delivery:2.2.2")
+    implementation("com.google.android.play:asset-delivery-ktx:2.2.2")
 
     // Firebase Analytics
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))

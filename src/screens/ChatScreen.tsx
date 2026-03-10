@@ -15,7 +15,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import {useTranslation} from 'react-i18next';
 import {useDispatch, useSelector} from 'react-redux';
-import {ArrowLeft, Send, RotateCcw} from 'lucide-react-native';
+import {ArrowLeft, Send, RotateCcw, Square} from 'lucide-react-native';
 import {useThemeColors} from '@/theme/ThemeProvider';
 import {Typography} from '@/theme/typography';
 import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
@@ -38,11 +38,12 @@ import {
   getAcneInfo,
   sendMessage,
   isModelAvailable as checkModelAvailable,
-  copyModelFromDownloads,
-  downloadModel,
+  copyModelFromAssetPack,
+  requestOnDemandModel,
   isRelevantQuery,
   generateSuggestions,
   getLoadedModelSize,
+  stopGeneration,
   MODEL_CONFIGS,
 } from '@/services/chatService';
 import i18n from '@/i18n';
@@ -125,10 +126,14 @@ const ChatScreen: React.FC = () => {
         dispatch(setModelLoaded(false));
       }
 
+      // Check if model file already exists in documents
       let available = await checkModelAvailable(chatModel);
+
+      // If not, try copying from asset pack (install-time packs are already on device)
       if (!available) {
-        available = await copyModelFromDownloads(chatModel);
+        available = await copyModelFromAssetPack(chatModel);
       }
+
       dispatch(setModelAvailable(available));
       if (available) {
         const loaded = await initChat(chatModel);
@@ -143,14 +148,22 @@ const ChatScreen: React.FC = () => {
   const handleDownloadModel = useCallback(async () => {
     dispatch(setDownloading(true));
     dispatch(setDownloadProgress(0));
-    const success = await downloadModel(chatModel, progress => {
+
+    // Request on-demand asset pack download
+    const packReady = await requestOnDemandModel(chatModel, progress => {
       dispatch(setDownloadProgress(progress));
     });
-    dispatch(setDownloading(false));
-    if (success) {
-      dispatch(setModelAvailable(true));
-      const loaded = await initChat(chatModel);
-      dispatch(setModelLoaded(loaded));
+    if (packReady) {
+      // Copy model from asset pack to documents
+      const copied = await copyModelFromAssetPack(chatModel);
+      dispatch(setDownloading(false));
+      if (copied) {
+        dispatch(setModelAvailable(true));
+        const loaded = await initChat(chatModel);
+        dispatch(setModelLoaded(loaded));
+      }
+    } else {
+      dispatch(setDownloading(false));
     }
   }, [dispatch, chatModel]);
 
@@ -189,14 +202,15 @@ const ChatScreen: React.FC = () => {
       dispatch(setGenerating(true));
 
       try {
-        let accumulated = '';
         const translatedTypes = types.map(tt => t(`acneTypes.${tt}`));
-        await getAcneInfo(translatedTypes, i18n.language, (token: string) => {
-          accumulated += token;
-          dispatch(updateLastMessage(accumulated));
+        await getAcneInfo(translatedTypes, i18n.language, (cleaned: string) => {
+          dispatch(updateLastMessage(cleaned));
         });
         dispatch(setGenerating(false));
-        const chips = await generateSuggestions(accumulated, i18n.language);
+        const chips = await generateSuggestions(
+          messages[messages.length - 1]?.content || '',
+          i18n.language,
+        );
         setSuggestions(chips);
       } catch (err) {
         dispatch(setError(String(err)));
@@ -263,13 +277,14 @@ const ChatScreen: React.FC = () => {
             content: m.content,
           }));
 
-        let accumulated = '';
-        await sendMessage(history, i18n.language, (token: string) => {
-          accumulated += token;
-          dispatch(updateLastMessage(accumulated));
+        await sendMessage(history, i18n.language, (cleaned: string) => {
+          dispatch(updateLastMessage(cleaned));
         });
         dispatch(setGenerating(false));
-        const chips = await generateSuggestions(accumulated, i18n.language);
+        const chips = await generateSuggestions(
+          messages[messages.length - 1]?.content || '',
+          i18n.language,
+        );
         setSuggestions(chips);
       } catch (err) {
         dispatch(setError(String(err)));
@@ -284,6 +299,11 @@ const ChatScreen: React.FC = () => {
   const handleNewChat = useCallback(() => {
     dispatch(clearChat());
     setSuggestions([]);
+  }, [dispatch]);
+
+  const handleStopGeneration = useCallback(() => {
+    stopGeneration();
+    dispatch(setGenerating(false));
   }, [dispatch]);
 
   const handleSendSuggestion = useCallback(
@@ -562,20 +582,31 @@ const ChatScreen: React.FC = () => {
           multiline
           maxLength={500}
         />
-        <TouchableOpacity
-          onPress={() => handleSend()}
-          disabled={isGenerating || !inputText.trim() || !isModelLoaded}
-          style={[
-            styles.sendButton,
-            {
-              backgroundColor:
-                isGenerating || !inputText.trim() || !isModelLoaded
-                  ? colors.border
-                  : colors.primary,
-            },
-          ]}>
-          <Send size={18} color="#FFFFFF" strokeWidth={2.5} />
-        </TouchableOpacity>
+        {isGenerating ? (
+          <TouchableOpacity
+            onPress={handleStopGeneration}
+            style={[
+              styles.sendButton,
+              {backgroundColor: colors.error || '#E53935'},
+            ]}>
+            <Square size={16} color="#FFFFFF" strokeWidth={2.5} fill="#FFFFFF" />
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            onPress={() => handleSend()}
+            disabled={!inputText.trim() || !isModelLoaded}
+            style={[
+              styles.sendButton,
+              {
+                backgroundColor:
+                  !inputText.trim() || !isModelLoaded
+                    ? colors.border
+                    : colors.primary,
+              },
+            ]}>
+            <Send size={18} color="#FFFFFF" strokeWidth={2.5} />
+          </TouchableOpacity>
+        )}
       </View>
     </KeyboardAvoidingView>
   );

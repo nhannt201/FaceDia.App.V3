@@ -13,7 +13,7 @@ describe('settingsSlice', () => {
     disclaimerAccepted: false,
     themeMode: 'system' as const,
     sensitivity: 0.05,
-    chatModel: 'small' as const,
+    chatModel: 'gemma3_1b' as const,
   };
 
   it('returns initial state', () => {
@@ -59,8 +59,8 @@ describe('settingsSlice', () => {
   });
 
   it('setChatModel changes chatModel', () => {
-    const state = settingsReducer(initialState, setChatModel('large'));
-    expect(state.chatModel).toBe('large');
+    const state = settingsReducer(initialState, setChatModel('qwen3_5_2b'));
+    expect(state.chatModel).toBe('qwen3_5_2b');
   });
 
   it('resetSettings restores initial state', () => {
@@ -69,7 +69,7 @@ describe('settingsSlice', () => {
       disclaimerAccepted: true,
       themeMode: 'dark' as const,
       sensitivity: 0.3,
-      chatModel: 'large' as const,
+      chatModel: 'qwen3_5_2b' as const,
     };
     const state = settingsReducer(modified, resetSettings());
     expect(state).toEqual(initialState);

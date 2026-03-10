@@ -1,65 +1,47 @@
 /**
  * On-device LLM chat service using llama.rn (llama.cpp React Native binding).
  *
- * Supports multiple model sizes with relevance checking and
- * a dermatology-focused system prompt.
+ * Models are delivered via Play Asset Delivery:
+ * - gemma3_1b: install-time (bundled with app)
+ * - qwen3_5_2b: on-demand (downloaded when user selects)
  */
 import { initLlama, LlamaContext } from 'llama.rn';
+import { NativeModules, NativeEventEmitter } from 'react-native';
 import RNFS from 'react-native-fs';
 import type { ChatModelSize } from '@/types';
+
+const { AssetPackModule } = NativeModules;
 
 // ── Model configurations ──────────────────────────────────────────────
 
 interface ModelDef {
   filename: string;
-  url: string;
+  packName: string;
+  deliveryType: 'install-time' | 'on-demand';
   label: string;
   sizeMB: number;
   nCtx: number;
+  promptFormat: 'gemma' | 'chatml';
 }
 
 export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
-  small: {
-    filename: 'qwen3-0.6b-q4_k_m.gguf',
-    url: 'https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
-    label: 'Qwen3 0.6B',
-    sizeMB: 490,
+  gemma3_1b: {
+    filename: 'gemma-3-1b-it-q4_k_m.gguf',
+    packName: 'gemma_model',
+    deliveryType: 'install-time',
+    label: 'Gemma 3 1B',
+    sizeMB: 769,
     nCtx: 2048,
+    promptFormat: 'gemma',
   },
-  medium: {
-    filename: 'qwen3-1.7b-q4_k_m.gguf',
-    url: 'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf',
-    label: 'Qwen3 1.7B',
-    sizeMB: 1200,
-    nCtx: 2048,
-  },
-  large: {
-    filename: 'qwen3-4b-q4_k_m.gguf',
-    url: 'https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf',
-    label: 'Qwen3 4B',
-    sizeMB: 2600,
+  qwen3_5_2b: {
+    filename: 'Qwen3.5-2B-Q4_K_M.gguf',
+    packName: 'qwen_model',
+    deliveryType: 'on-demand',
+    label: 'Qwen 3.5 2B',
+    sizeMB: 1222,
     nCtx: 4096,
-  },
-  xxlarge: {
-    filename: 'phi-4-mini-instruct-q4_k_m.gguf',
-    url: 'https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf',
-    label: 'Phi-4 Mini 3.8B',
-    sizeMB: 2400,
-    nCtx: 4096,
-  },
-  xxxlarge: {
-    filename: 'llama-3.2-3b-instruct-q4_k_m.gguf',
-    url: 'https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/main/Llama-3.2-3B-Instruct-Q4_K_M.gguf',
-    label: 'Llama 3.2 3B',
-    sizeMB: 2020,
-    nCtx: 4096,
-  },
-  titan: {
-    filename: 'qwen3-8b-q4_k_m.gguf',
-    url: 'https://huggingface.co/unsloth/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf',
-    label: 'Qwen3 8B',
-    sizeMB: 5000,
-    nCtx: 4096,
+    promptFormat: 'chatml',
   },
 };
 
@@ -67,88 +49,93 @@ export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
 
 let context: LlamaContext | null = null;
 let isLoading = false;
-let downloadJobId: number | null = null;
 let currentModelSize: ChatModelSize | null = null;
 
 function getModelPath(size: ChatModelSize): string {
   return `${RNFS.DocumentDirectoryPath}/${MODEL_CONFIGS[size].filename}`;
 }
 
+/**
+ * Check if the model file exists in the app's document directory (already copied).
+ */
 export async function isModelAvailable(size: ChatModelSize): Promise<boolean> {
   return RNFS.exists(getModelPath(size));
 }
 
 /**
- * Copy model from Android external storage (e.g. Download folder) to app documents.
+ * Check if the asset pack is installed (available on device).
  */
-export async function copyModelFromDownloads(
-  size: ChatModelSize,
-): Promise<boolean> {
-  const dest = getModelPath(size);
-  if (await RNFS.exists(dest)) return true;
-
-  const filename = MODEL_CONFIGS[size].filename;
-  const candidates = [
-    `${RNFS.DownloadDirectoryPath}/${filename}`,
-    `${RNFS.ExternalStorageDirectoryPath}/Download/${filename}`,
-  ];
-
-  for (const src of candidates) {
-    if (await RNFS.exists(src)) {
-      await RNFS.copyFile(src, dest);
-      return true;
-    }
+export async function isAssetPackAvailable(size: ChatModelSize): Promise<boolean> {
+  try {
+    return await AssetPackModule.isPackAvailable(MODEL_CONFIGS[size].packName);
+  } catch {
+    return false;
   }
-  return false;
 }
 
 /**
- * Download the AI model from HuggingFace.
- * @param onProgress - Callback with progress (0-1)
+ * Copy model from the Play Asset Delivery pack to the app's document directory.
+ * For install-time packs, the asset is already on device after app installation.
+ * Returns true if the model is ready at the document path.
  */
-export async function downloadModel(
-  size: ChatModelSize,
-  onProgress?: (progress: number) => void,
-): Promise<boolean> {
+export async function copyModelFromAssetPack(size: ChatModelSize): Promise<boolean> {
   const dest = getModelPath(size);
   if (await RNFS.exists(dest)) return true;
 
-  const tmpDest = `${dest}.tmp`;
-
+  const config = MODEL_CONFIGS[size];
   try {
-    const response = RNFS.downloadFile({
-      fromUrl: MODEL_CONFIGS[size].url,
-      toFile: tmpDest,
-      progress: res => {
-        if (res.contentLength > 0) {
-          onProgress?.(res.bytesWritten / res.contentLength);
-        }
-      },
-      progressDivider: 5,
-    });
-
-    downloadJobId = response.jobId;
-    const result = await response.promise;
-    downloadJobId = null;
-
-    if (result.statusCode === 200) {
-      await RNFS.moveFile(tmpDest, dest);
-      return true;
-    }
-
-    if (await RNFS.exists(tmpDest)) await RNFS.unlink(tmpDest);
-    return false;
+    const path = await AssetPackModule.copyModelToFiles(
+      config.packName,
+      config.filename,
+      config.filename,
+    );
+    return path != null;
   } catch {
-    downloadJobId = null;
-    if (await RNFS.exists(tmpDest)) await RNFS.unlink(tmpDest);
     return false;
   }
 }
 
-export function cancelDownload(): void {
-  if (downloadJobId !== null) {
-    RNFS.stopDownload(downloadJobId);
-    downloadJobId = null;
+/**
+ * Request download of an on-demand asset pack.
+ * @param onProgress - Callback with progress (0-1)
+ */
+export async function requestOnDemandModel(
+  size: ChatModelSize,
+  onProgress?: (progress: number) => void,
+): Promise<boolean> {
+  const config = MODEL_CONFIGS[size];
+  if (config.deliveryType !== 'on-demand') return true;
+
+  // Check if already available
+  if (await isAssetPackAvailable(size)) return true;
+
+  try {
+    let subscription: any;
+    if (onProgress) {
+      const eventEmitter = new NativeEventEmitter(AssetPackModule);
+      subscription = eventEmitter.addListener('assetPackProgress', (event) => {
+        if (event.packName === config.packName && event.totalBytes > 0) {
+          onProgress(event.bytesDownloaded / event.totalBytes);
+        }
+      });
+    }
+
+    const success = await AssetPackModule.requestAssetPack(config.packName);
+    subscription?.remove();
+    return success;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Cancel an ongoing on-demand asset pack download.
+ */
+export function cancelAssetPackDownload(size: ChatModelSize): void {
+  try {
+    AssetPackModule.cancelAssetPackRequest(MODEL_CONFIGS[size].packName);
+  } catch {
+    // ignore
   }
 }
 
@@ -199,6 +186,15 @@ export function isChatReady(): boolean {
 
 export function getLoadedModelSize(): ChatModelSize | null {
   return currentModelSize;
+}
+
+/**
+ * Stop the current LLM generation.
+ */
+export function stopGeneration(): void {
+  if (context) {
+    context.stopCompletion();
+  }
 }
 
 // ── Relevance checking ────────────────────────────────────────────────
@@ -309,6 +305,7 @@ Quy tắc:
 - Nếu được hỏi chủ đề không liên quan, từ chối nhẹ nhàng và gợi ý hỏi về chăm sóc da.
 - Bạn KHÔNG phải bác sĩ. Nhắc người dùng gặp bác sĩ da liễu nếu cần.
 - Trả lời ngắn gọn, thân thiện, hữu ích. Dùng tiếng Việt.
+- KHÔNG thêm dòng trống thừa. Viết liền mạch, gọn gàng.
 
 Phong cách trình bày:
 - Dùng tiêu đề ngắn (## Tiêu đề) cho mỗi phần.
@@ -328,6 +325,7 @@ Rules:
 - If asked about unrelated topics, politely decline and suggest asking about skincare.
 - You are NOT a doctor. Remind users to see a dermatologist for serious concerns.
 - Be concise, friendly, and helpful. Answer in English.
+- Do NOT add excessive blank lines. Keep output compact and well-structured.
 
 Formatting:
 - Use short headings (## Heading) for each section.
@@ -345,32 +343,58 @@ export interface ChatHistoryMessage {
 
 /**
  * Build a prompt string using the correct template for the loaded model.
- * Qwen3/Phi-4: ChatML (<|im_start|>/<|im_end|>)
- * Llama 3.2: <|begin_of_text|>/<|eot_id|>
+ * Gemma3: <start_of_turn>/<end_of_turn>
+ * Qwen3.5: ChatML (<|im_start|>/<|im_end|>)
  */
 function buildPrompt(
   systemPrompt: string,
   history: ChatHistoryMessage[],
 ): { prompt: string; stop: string[] } {
   const recent = history.slice(-10);
+  const config = currentModelSize ? MODEL_CONFIGS[currentModelSize] : null;
 
-  if (currentModelSize === 'xxxlarge') {
-    // Llama 3.2 format
-    let prompt = `<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n${systemPrompt}<|eot_id|>`;
-    for (const msg of recent) {
-      prompt += `<|start_header_id|>${msg.role}<|end_header_id|>\n\n${msg.content}<|eot_id|>`;
+  if (config?.promptFormat === 'gemma') {
+    // Gemma 3 format
+    let prompt = `<start_of_turn>user\n${systemPrompt}\n\n`;
+    for (let i = 0; i < recent.length; i++) {
+      const msg = recent[i];
+      if (msg.role === 'user') {
+        if (i > 0) prompt += `<start_of_turn>user\n`;
+        prompt += `${msg.content}<end_of_turn>\n`;
+      } else {
+        prompt += `<start_of_turn>model\n${msg.content}<end_of_turn>\n`;
+      }
     }
-    prompt += '<|start_header_id|>assistant<|end_header_id|>\n\n';
-    return { prompt, stop: ['<|eot_id|>', '<|start_header_id|>'] };
+    prompt += '<start_of_turn>model\n';
+    return { prompt, stop: ['<end_of_turn>', '<start_of_turn>'] };
   }
 
-  // ChatML format (Qwen3, Phi-4, default)
+  // ChatML format (Qwen3.5, default)
   let prompt = `<|im_start|>system\n${systemPrompt}<|im_end|>\n`;
   for (const msg of recent) {
     prompt += `<|im_start|>${msg.role}\n${msg.content}<|im_end|>\n`;
   }
   prompt += '<|im_start|>assistant\n';
   return { prompt, stop: ['<|im_end|>', '<|im_start|>'] };
+}
+
+/**
+ * Clean up excessive whitespace and formatting artifacts from model output.
+ */
+function cleanResponse(text: string): string {
+  let cleaned = text;
+  // Remove thinking tags
+  cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/g, '');
+  cleaned = cleaned.replace(/<think>[\s\S]*/g, '');
+  // Collapse 3+ newlines to 2
+  cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+  // Remove whitespace-only lines
+  cleaned = cleaned.replace(/^[ \t]+$/gm, '');
+  // Remove leading blank lines
+  cleaned = cleaned.replace(/^\n+/, '');
+  // Remove trailing blank lines
+  cleaned = cleaned.replace(/\n+$/, '');
+  return cleaned.trim();
 }
 
 /**
@@ -388,8 +412,9 @@ export async function sendMessage(
 
   const { prompt, stop } = buildPrompt(getSystemPrompt(language), history);
 
-  // Filter out Qwen3 thinking tags from streamed tokens
+  // Filter out thinking tags and clean whitespace from streamed tokens
   let inThinkingBlock = false;
+  let accumulated = '';
   const filteredOnToken = (token: string) => {
     if (token.includes('<think>')) {
       inThinkingBlock = true;
@@ -400,7 +425,9 @@ export async function sendMessage(
       return;
     }
     if (!inThinkingBlock) {
-      onToken?.(token);
+      accumulated += token;
+      // Send cleaned version for display
+      onToken?.(cleanResponse(accumulated));
     }
   };
 
@@ -417,9 +444,7 @@ export async function sendMessage(
     },
   );
 
-  // Clean up thinking tags from final text
-  let text = result.text.trim();
-  text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  let text = cleanResponse(result.text);
 
   // Auto-retry once if model replied with empty text (e.g. all-thinking response)
   if (text.length < 10 && _attempt < 1) {
@@ -622,9 +647,7 @@ export async function generateSuggestions(
     });
 
     let text = result.text.trim();
-    text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-    // Strip incomplete <think> blocks (no closing tag within token limit)
-    text = text.replace(/<think>[\s\S]*/g, '').trim();
+    text = cleanResponse(text);
 
     const lines = text
       .split('\n')

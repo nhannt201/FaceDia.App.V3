@@ -1,7 +1,6 @@
 package com.fivecanh.acnoryx.ml
 
 import android.content.Context
-import android.content.pm.PackageManager
 import com.fivecanh.acnoryx.BuildConfig
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -81,29 +80,16 @@ object ModelSecurity {
     }
 
     private fun deriveKey(context: Context): ByteArray {
-        val certHash = getSigningCertHash(context)
+        // Use the cert hash embedded at build time (BuildConfig) so that decryption
+        // works regardless of whether Play App Signing re-signs the APK.
+        val certHash = BuildConfig.MODEL_CERT_HASH
+        if (certHash.isNullOrEmpty()) {
+            throw SecurityException("MODEL_CERT_HASH not configured in BuildConfig")
+        }
         val packageName = context.packageName
         val combined = "$certHash:$packageName:$KEY_SALT"
         val digest = MessageDigest.getInstance("SHA-256")
         return digest.digest(combined.toByteArray(Charsets.UTF_8))
-    }
-
-    private fun getSigningCertHash(context: Context): String {
-        val pm = context.packageManager
-        val packageInfo = pm.getPackageInfo(
-            context.packageName,
-            PackageManager.GET_SIGNING_CERTIFICATES
-        )
-        val signingInfo = packageInfo.signingInfo
-        val cert = if (signingInfo?.hasMultipleSigners() == true) {
-            signingInfo.apkContentsSigners[0]
-        } else {
-            signingInfo?.signingCertificateHistory?.get(0)
-                ?: throw SecurityException("No signing certificate found")
-        }
-        val digest = MessageDigest.getInstance("SHA-256")
-        val hash = digest.digest(cert.toByteArray())
-        return hash.joinToString("") { "%02x".format(it) }
     }
 
     private fun readAsset(context: Context, path: String): ByteArray {

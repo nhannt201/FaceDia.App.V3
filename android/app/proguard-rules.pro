@@ -37,6 +37,12 @@
 # needs its getName() and @ReactMethod methods kept.
 -keep class com.fivecanh.acnoryx.ml.AcneModelModule { *; }
 -keep class com.fivecanh.acnoryx.ml.AcneModelPackage { *; }
+-keep class com.fivecanh.acnoryx.ml.AssetPackModule { *; }
+-keep class com.fivecanh.acnoryx.ml.AssetPackPackage { *; }
+
+# Keep Play Asset Delivery
+-keep class com.google.android.play.core.assetpacks.** { *; }
+-dontwarn com.google.android.play.core.assetpacks.**
 
 # Obfuscate string constants to hinder static analysis of encryption keys
 -adaptresourcefilenames

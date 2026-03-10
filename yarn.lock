@@ -3916,7 +3916,7 @@ __metadata:
     eslint-plugin-prettier: "npm:^5.5.5"
     i18next: "npm:^25.8.14"
     jest: "npm:^30.2.0"
-    llama.rn: "npm:^0.11.3"
+    llama.rn: "npm:^0.11.4"
     lottie-react-native: "npm:^7.3.6"
     lucide-react-native: "npm:^0.577.0"
     prettier: "npm:^3.8.1"
@@ -7940,13 +7940,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"llama.rn@npm:^0.11.3":
-  version: 0.11.3
-  resolution: "llama.rn@npm:0.11.3"
+"llama.rn@npm:^0.11.4":
+  version: 0.11.4
+  resolution: "llama.rn@npm:0.11.4"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10c0/6e311be23fdf8e5907d4e0e5b82e2ac18f217948b7d21c436e5d62ef95e139ae5545eb1a09a232e485cb28f0f63956d9b95decea28aa1230f1ac0c4f03795060
+  checksum: 10c0/0fbfcdb3f1aa22678fe665599cd7095627b240c75ebd63cd80b333dfee818933a0e5bbddaa6e58845576e2cbf21208f028a6e18c01625142cd2a439f2af8c392
   languageName: node
   linkType: hard
 

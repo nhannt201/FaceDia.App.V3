@@ -1,0 +1,2 @@
+# Ignore the large GGUF model file (delivered via Play Asset Delivery)
+*.gguf

@@ -6,7 +6,7 @@ const initialState: AppSettings = {
   disclaimerAccepted: false,
   themeMode: 'system',
   sensitivity: 0.05,
-  chatModel: 'small',
+  chatModel: 'gemma3_1b',
 };
 
 const settingsSlice = createSlice({
