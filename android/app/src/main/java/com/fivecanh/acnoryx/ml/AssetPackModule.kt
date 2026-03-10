@@ -114,12 +114,12 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
     fun requestAssetPack(packName: String, promise: Promise) {
         try {
             val listener = AssetPackStateUpdateListener { state ->
-                val packState = state.packStates()[packName] ?: return@AssetPackStateUpdateListener
+                if (state.name() != packName) return@AssetPackStateUpdateListener
                 val params = Arguments.createMap().apply {
                     putString("packName", packName)
-                    putInt("status", packState.status())
-                    putDouble("bytesDownloaded", packState.bytesDownloaded().toDouble())
-                    putDouble("totalBytes", packState.totalBytesToDownload().toDouble())
+                    putInt("status", state.status())
+                    putDouble("bytesDownloaded", state.bytesDownloaded().toDouble())
+                    putDouble("totalBytes", state.totalBytesToDownload().toDouble())
                 }
                 reactApplicationContext
                     .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
@@ -138,19 +138,20 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                     }
                     // For on-demand, the listener will track progress
                     // We resolve when status becomes COMPLETED
-                    val checkListener = AssetPackStateUpdateListener { state ->
-                        val packState = state.packStates()[packName] ?: return@AssetPackStateUpdateListener
-                        when (packState.status()) {
+                    var checkListener: AssetPackStateUpdateListener? = null
+                    checkListener = AssetPackStateUpdateListener { state ->
+                        if (state.name() != packName) return@AssetPackStateUpdateListener
+                        when (state.status()) {
                             AssetPackStatus.COMPLETED -> {
-                                assetPackManager.unregisterListener(listener)
+                                checkListener?.let { assetPackManager.unregisterListener(it) }
                                 promise.resolve(true)
                             }
                             AssetPackStatus.FAILED -> {
-                                assetPackManager.unregisterListener(listener)
+                                checkListener?.let { assetPackManager.unregisterListener(it) }
                                 promise.reject("DOWNLOAD_FAILED", "Asset pack download failed: $packName")
                             }
                             AssetPackStatus.CANCELED -> {
-                                assetPackManager.unregisterListener(listener)
+                                checkListener?.let { assetPackManager.unregisterListener(it) }
                                 promise.reject("DOWNLOAD_CANCELED", "Asset pack download canceled: $packName")
                             }
                             else -> { /* still in progress */ }

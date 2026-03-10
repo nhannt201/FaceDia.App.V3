@@ -43,6 +43,7 @@
 # Keep Play Asset Delivery
 -keep class com.google.android.play.core.assetpacks.** { *; }
 -dontwarn com.google.android.play.core.assetpacks.**
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite
 
 # Obfuscate string constants to hinder static analysis of encryption keys
 -adaptresourcefilenames

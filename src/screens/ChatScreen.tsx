@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useCallback, useRef, useMemo} from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,15 +11,15 @@ import {
   Platform,
   Animated,
 } from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useNavigation, useRoute} from '@react-navigation/native';
-import {useTranslation} from 'react-i18next';
-import {useDispatch, useSelector} from 'react-redux';
-import {ArrowLeft, Send, RotateCcw, Square} from 'lucide-react-native';
-import {useThemeColors} from '@/theme/ThemeProvider';
-import {Typography} from '@/theme/typography';
-import {Spacing, BorderRadius, Shadow} from '@/theme/spacing';
-import {RootState, AppDispatch} from '@/store/store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import { ArrowLeft, Send, RotateCcw, Square } from 'lucide-react-native';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { Typography } from '@/theme/typography';
+import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { RootState, AppDispatch } from '@/store/store';
 import {
   addMessage,
   updateLastMessage,
@@ -49,23 +49,23 @@ import {
 import i18n from '@/i18n';
 
 // Animated typing dots shown while bot generates a response
-const TypingDots: React.FC<{color: string}> = ({color}) => {
+const TypingDots: React.FC<{ color: string }> = ({ color }) => {
   const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
   useEffect(() => {
     dots.forEach((dot, i) => {
       Animated.loop(
         Animated.sequence([
           Animated.delay(i * 150),
-          Animated.timing(dot, {toValue: 1, duration: 280, useNativeDriver: true}),
-          Animated.timing(dot, {toValue: 0, duration: 280, useNativeDriver: true}),
+          Animated.timing(dot, { toValue: 1, duration: 280, useNativeDriver: true }),
+          Animated.timing(dot, { toValue: 0, duration: 280, useNativeDriver: true }),
           Animated.delay(450 - i * 150),
         ]),
       ).start();
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <View style={{flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2}}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 2 }}>
       {dots.map((dot, i) => (
         <Animated.View
           key={i}
@@ -75,7 +75,7 @@ const TypingDots: React.FC<{color: string}> = ({color}) => {
             borderRadius: 4,
             backgroundColor: color,
             opacity: dot,
-            transform: [{translateY: dot.interpolate({inputRange: [0, 1], outputRange: [0, -4]})}],
+            transform: [{ translateY: dot.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }],
           }}
         />
       ))}
@@ -87,7 +87,7 @@ const ChatScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute();
-  const {t} = useTranslation();
+  const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const colors = useThemeColors();
 
@@ -111,7 +111,7 @@ const ChatScreen: React.FC = () => {
     if (messages.length > 0) {
       // Small delay to let FlatList finish layout before scrolling
       const timer = setTimeout(() => {
-        flatListRef.current?.scrollToEnd({animated: false});
+        flatListRef.current?.scrollToEnd({ animated: false });
       }, 50);
       return () => clearTimeout(timer);
     }
@@ -319,14 +319,14 @@ const ChatScreen: React.FC = () => {
     return parts.map((part, j) => {
       if (part.startsWith('**') && part.endsWith('**')) {
         return (
-          <Text key={j} style={{fontWeight: '700', color: textColor}}>
+          <Text key={j} style={{ fontWeight: '700', color: textColor }}>
             {part.slice(2, -2)}
           </Text>
         );
       }
       if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
         return (
-          <Text key={j} style={{fontStyle: 'italic', color: textColor}}>
+          <Text key={j} style={{ fontStyle: 'italic', color: textColor }}>
             {part.slice(1, -1)}
           </Text>
         );
@@ -355,7 +355,7 @@ const ChatScreen: React.FC = () => {
               key={i}
               style={[
                 styles.messageText,
-                {color: textColor, fontWeight: '700', fontSize: 15},
+                { color: textColor, fontWeight: '700', fontSize: 15 },
               ]}>
               {renderInline(heading, textColor)}
               {'\n'}
@@ -366,7 +366,7 @@ const ChatScreen: React.FC = () => {
         if (/^[-•*]\s/.test(trimmed)) {
           const content = trimmed.replace(/^[-•*]\s/, '');
           return (
-            <Text key={i} style={[styles.messageText, {color: textColor}]}>
+            <Text key={i} style={[styles.messageText, { color: textColor }]}>
               {'  \u2022 '}
               {renderInline(content, textColor)}
               {'\n'}
@@ -376,7 +376,7 @@ const ChatScreen: React.FC = () => {
         // Numbered list
         if (/^\d+[.)\s]/.test(trimmed)) {
           return (
-            <Text key={i} style={[styles.messageText, {color: textColor}]}>
+            <Text key={i} style={[styles.messageText, { color: textColor }]}>
               {'  '}
               {renderInline(trimmed, textColor)}
               {'\n'}
@@ -384,7 +384,7 @@ const ChatScreen: React.FC = () => {
           );
         }
         return (
-          <Text key={i} style={[styles.messageText, {color: textColor}]}>
+          <Text key={i} style={[styles.messageText, { color: textColor }]}>
             {renderInline(line, textColor)}
             {i < lines.length - 1 ? '\n' : ''}
           </Text>
@@ -394,7 +394,7 @@ const ChatScreen: React.FC = () => {
     [renderInline],
   );
 
-  const renderMessage = ({item}: {item: ChatMessage}) => {
+  const renderMessage = ({ item }: { item: ChatMessage }) => {
     const isUser = item.role === 'user';
     const textColor = isUser ? colors.white : colors.textPrimary;
     return (
@@ -402,15 +402,15 @@ const ChatScreen: React.FC = () => {
         style={[
           styles.messageBubble,
           isUser
-            ? [styles.messageBubbleUser, {backgroundColor: colors.primary}]
+            ? [styles.messageBubbleUser, { backgroundColor: colors.primary }]
             : [
-                styles.messageBubbleAssistant,
-                {backgroundColor: colors.surface},
-              ],
+              styles.messageBubbleAssistant,
+              { backgroundColor: colors.surface },
+            ],
         ]}>
         {item.content ? (
           isUser ? (
-            <Text style={[styles.messageText, {color: textColor}]}>
+            <Text style={[styles.messageText, { color: textColor }]}>
               {item.content}
             </Text>
           ) : (
@@ -425,50 +425,50 @@ const ChatScreen: React.FC = () => {
 
   const wrapperProps =
     Platform.OS === 'ios'
-      ? {behavior: 'padding' as const, keyboardVerticalOffset: insets.top}
-      : {behavior: 'height' as const};
+      ? { behavior: 'padding' as const, keyboardVerticalOffset: insets.top }
+      : { behavior: 'height' as const };
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, {backgroundColor: colors.background}]}
+      style={[styles.container, { backgroundColor: colors.background }]}
       {...wrapperProps}>
       {/* Header */}
-      <View style={[styles.header, {paddingTop: insets.top + Spacing.sm}]}>
+      <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
         <TouchableOpacity
           onPress={handleGoBack}
-          style={[styles.backButton, {backgroundColor: colors.surface}]}>
+          style={[styles.backButton, { backgroundColor: colors.surface }]}>
           <ArrowLeft size={20} color={colors.textPrimary} strokeWidth={2} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, {color: colors.textPrimary}]}>
+        <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
           {t('chat.title')}
         </Text>
         <TouchableOpacity
           onPress={handleNewChat}
-          style={[styles.backButton, {backgroundColor: colors.surface}]}>
+          style={[styles.backButton, { backgroundColor: colors.surface }]}>
           <RotateCcw size={18} color={colors.textPrimary} strokeWidth={2} />
         </TouchableOpacity>
       </View>
 
       {/* AI Disclaimer */}
       <View
-        style={[styles.aiDisclaimer, {backgroundColor: colors.disclaimerBg}]}>
-        <Text style={[styles.aiDisclaimerText, {color: colors.disclaimerText}]}>
+        style={[styles.aiDisclaimer, { backgroundColor: colors.disclaimerBg }]}>
+        <Text style={[styles.aiDisclaimerText, { color: colors.disclaimerText }]}>
           {t('chat.aiDisclaimer')}
         </Text>
       </View>
 
       {/* Model status banner */}
       {!modelAvail && !isDownloading && (
-        <View style={[styles.banner, {backgroundColor: colors.disclaimerBg}]}>
+        <View style={[styles.banner, { backgroundColor: colors.disclaimerBg }]}>
           <View style={styles.bannerContent}>
-            <Text style={[styles.bannerText, {color: colors.disclaimerText}]}>
+            <Text style={[styles.bannerText, { color: colors.disclaimerText }]}>
               {t('chat.modelNotAvailable')}
             </Text>
           </View>
           <TouchableOpacity
             onPress={handleDownloadModel}
-            style={[styles.downloadBtn, {backgroundColor: colors.primary}]}>
-            <Text style={[styles.downloadBtnText, {color: colors.white}]}>
+            style={[styles.downloadBtn, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.downloadBtnText, { color: colors.white }]}>
               {t('chat.downloadModel')}
             </Text>
           </TouchableOpacity>
@@ -476,16 +476,16 @@ const ChatScreen: React.FC = () => {
       )}
 
       {isDownloading && (
-        <View style={[styles.banner, {backgroundColor: colors.primaryLight}]}>
+        <View style={[styles.banner, { backgroundColor: colors.primaryLight }]}>
           <ActivityIndicator size="small" color={colors.primary} />
           <View style={styles.downloadContent}>
-            <Text style={[styles.bannerText, {color: colors.textSecondary}]}>
+            <Text style={[styles.bannerText, { color: colors.textSecondary }]}>
               {t('chat.downloading', {
                 percent: Math.round(downloadProgress * 100),
               })}
             </Text>
             <View
-              style={[styles.progressBar, {backgroundColor: colors.border}]}>
+              style={[styles.progressBar, { backgroundColor: colors.border }]}>
               <View
                 style={[
                   styles.progressFill,
@@ -501,12 +501,12 @@ const ChatScreen: React.FC = () => {
       )}
 
       {modelAvail && !isModelLoaded && (
-        <View style={[styles.banner, {backgroundColor: colors.primaryLight}]}>
+        <View style={[styles.banner, { backgroundColor: colors.primaryLight }]}>
           <ActivityIndicator size="small" color={colors.primary} />
           <Text
             style={[
               styles.bannerText,
-              {color: colors.textSecondary, marginLeft: Spacing.sm},
+              { color: colors.textSecondary, marginLeft: Spacing.sm },
             ]}>
             {t('chat.loadingModel')}
           </Text>
@@ -521,7 +521,7 @@ const ChatScreen: React.FC = () => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.messageList}
         onContentSizeChange={() =>
-          flatListRef.current?.scrollToEnd({animated: false})
+          flatListRef.current?.scrollToEnd({ animated: false })
         }
         ListFooterComponent={
           suggestions.length > 0 && !isGenerating ? (
@@ -540,7 +540,7 @@ const ChatScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.suggestionChipText,
-                      {color: colors.primary},
+                      { color: colors.primary },
                     ]}>
                     {s}
                   </Text>
@@ -587,7 +587,7 @@ const ChatScreen: React.FC = () => {
             onPress={handleStopGeneration}
             style={[
               styles.sendButton,
-              {backgroundColor: colors.error || '#E53935'},
+              { backgroundColor: colors.error || '#E53935' },
             ]}>
             <Square size={16} color="#FFFFFF" strokeWidth={2.5} fill="#FFFFFF" />
           </TouchableOpacity>
@@ -613,7 +613,7 @@ const ChatScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: {flex: 1},
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -629,15 +629,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...Shadow.sm,
   },
-  headerTitle: {...Typography.subtitle},
-  headerSpacer: {width: 40},
+  headerTitle: { ...Typography.subtitle },
+  headerSpacer: { width: 40 },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
   },
-  bannerText: {...Typography.caption},
+  bannerText: { ...Typography.caption },
   aiDisclaimer: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.xs,
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   messageBubbleAssistant: {
     alignSelf: 'flex-start',
   },
-  messageText: {...Typography.body, lineHeight: 22},
+  messageText: { ...Typography.body, lineHeight: 22 },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
