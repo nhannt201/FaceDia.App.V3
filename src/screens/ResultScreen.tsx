@@ -1,4 +1,10 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, {
+  useMemo,
+  useState,
+  useCallback,
+  useEffect,
+  useRef,
+} from 'react';
 import {
   View,
   Text,
@@ -8,6 +14,9 @@ import {
   TouchableOpacity,
   Dimensions,
   Modal,
+  ActivityIndicator,
+  PanResponder,
+  GestureResponderEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -20,8 +29,9 @@ import {
   AlertTriangle,
   CheckCircle,
   X,
+  Search,
 } from 'lucide-react-native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
@@ -29,8 +39,14 @@ import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
 import { Card, AppButton, DisclaimerBanner } from '@/components';
 import { ScreenName } from '@/navigation/ScreenName';
 import { clearChat } from '@/store/slices/chatSlice';
-import { AppDispatch } from '@/store/store';
+import { AppDispatch, RootState } from '@/store/store';
 import { ScanResult, ClassificationResult, DetectionDetail } from '@/types';
+import {
+  initChat,
+  sendMessage,
+  stopGeneration,
+} from '@/services/chatService';
+import { setKeepScreenOn } from '@/utils/keepScreenOn';
 
 const acneTypeColors: Record<string, string> = {
   blackhead: '#374151',
@@ -54,11 +70,27 @@ const ResultScreen = () => {
   const styles = useMemo(() => createStyles(colors), [colors]);
   const result = (route.params as any)?.result as ScanResult;
 
+  const aiEvalEnabled = useSelector((s: RootState) => s.settings.aiEvalEnabled);
+  const isModelLoaded = useSelector((s: RootState) => s.chat.isModelLoaded);
+  const chatModel = useSelector((s: RootState) => s.settings.chatModel);
+  const language = useSelector((s: RootState) => s.settings.language);
+
   const hasAcne = result?.average?.length > 0;
   const [showOverlay, setShowOverlay] = useState(true);
   const [selectedDetection, setSelectedDetection] =
     useState<DetectionDetail | null>(null);
   const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
+
+  // AI zone evaluation state
+  const [aiEvalText, setAiEvalText] = useState('');
+  const [aiEvalLoading, setAiEvalLoading] = useState(false);
+  const evalAbortRef = useRef(false);
+  const aiEvalScrollRef = useRef<ScrollView>(null);
+  const [aiOverviewText, setAiOverviewText] = useState('');
+  const [aiOverviewLoading, setAiOverviewLoading] = useState(false);
+  const overviewAbortRef = useRef(false);
+  const overviewCompleteRef = useRef(false);
+  const [overviewTrigger, setOverviewTrigger] = useState(0);
 
   const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
 
@@ -71,6 +103,87 @@ const ResultScreen = () => {
     return 360;
   }, [imageLayout, screenWidth]);
 
+  // --- Inspection ("soi mụn") state ---
+  const [inspectMode, setInspectMode] = useState(false);
+  const [loupePos, setLoupePos] = useState<{ x: number; y: number } | null>(
+    null,
+  );
+  const [nearbyDet, setNearbyDet] = useState<DetectionDetail | null>(null);
+  const imageContainerRef = useRef<View>(null);
+  const imageOriginRef = useRef({ x: 0, y: 0 });
+
+  const LOUPE_RADIUS = 60;
+
+  // Compute scale/offset once imageLayout is known
+  const imgTransform = useMemo(() => {
+    if (imageLayout.width === 0) return null;
+    const scaleX = screenWidth / imageLayout.width;
+    const scaleY = imageDisplayHeight / imageLayout.height;
+    const scale = Math.min(scaleX, scaleY);
+    const offsetX = (screenWidth - imageLayout.width * scale) / 2;
+    const offsetY = (imageDisplayHeight - imageLayout.height * scale) / 2;
+    return { scale, offsetX, offsetY };
+  }, [imageLayout, screenWidth, imageDisplayHeight]);
+
+  // Find nearest detection to a touch point (in view coords relative to image container)
+  const findNearby = useCallback(
+    (touchX: number, touchY: number) => {
+      if (!imgTransform || !result?.details.length) return null;
+      const { scale, offsetX, offsetY } = imgTransform;
+      let closest: DetectionDetail | null = null;
+      let minDist = Infinity;
+      for (const det of result.details) {
+        const cx = det.box.x * scale + offsetX + (det.box.width * scale) / 2;
+        const cy = det.box.y * scale + offsetY + (det.box.height * scale) / 2;
+        const dist = Math.sqrt((touchX - cx) ** 2 + (touchY - cy) ** 2);
+        const hitRadius =
+          (Math.max(det.box.width, det.box.height) * scale) / 2 + LOUPE_RADIUS;
+        if (dist < hitRadius && dist < minDist) {
+          minDist = dist;
+          closest = det;
+        }
+      }
+      return closest;
+    },
+    [imgTransform, result?.details],
+  );
+
+  const handleInspectTouch = useCallback(
+    (evt: GestureResponderEvent) => {
+      const { pageX, pageY } = evt.nativeEvent;
+      const ox = pageX - imageOriginRef.current.x;
+      const oy = pageY - imageOriginRef.current.y;
+      setLoupePos({ x: ox, y: oy });
+      setNearbyDet(findNearby(ox, oy));
+    },
+    [findNearby],
+  );
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => inspectMode,
+        onMoveShouldSetPanResponder: () => inspectMode,
+        onPanResponderGrant: evt => {
+          handleInspectTouch(evt);
+        },
+        onPanResponderMove: evt => {
+          handleInspectTouch(evt);
+        },
+        onPanResponderRelease: () => {
+          // keep last position visible
+        },
+      }),
+    [inspectMode, handleInspectTouch],
+  );
+
+  // Measure image container position on layout
+  const measureImageContainer = useCallback(() => {
+    imageContainerRef.current?.measureInWindow((x, y) => {
+      imageOriginRef.current = { x, y };
+    });
+  }, []);
+
   const handleImageLayout = useCallback(() => {
     if (result?.imageUri) {
       Image.getSize(result.imageUri, (w, h) => {
@@ -78,6 +191,141 @@ const ResultScreen = () => {
       });
     }
   }, [result?.imageUri]);
+
+  useEffect(() => {
+    setKeepScreenOn(true);
+    return () => {
+      setKeepScreenOn(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!aiEvalEnabled || !isModelLoaded) {
+      setAiOverviewText('');
+      setAiOverviewLoading(false);
+      return;
+    }
+
+    // Don't start overview while zone modal is open
+    if (selectedDetection) return;
+    // Already completed — skip re-run
+    if (overviewCompleteRef.current) return;
+
+    overviewAbortRef.current = false;
+    setAiOverviewText('');
+    setAiOverviewLoading(true);
+
+    const summaryTypes = result.average
+      .slice(0, 4)
+      .map(
+        item =>
+          `${t(`acneTypes.${item.type}`, { defaultValue: item.label })} (${item.percent.toFixed(1)}%)`,
+      )
+      .join(', ');
+    const langNote =
+      language === 'vi'
+        ? 'IMPORTANT: You MUST respond entirely in Vietnamese (Tiếng Việt). '
+        : 'IMPORTANT: You MUST respond entirely in English. ';
+    const overviewPrompt = hasAcne
+      ? `${langNote}Scan result summary: ${result.details.length} acne zones detected. Main types: ${summaryTypes}. Return markdown only in this exact structure: "## Overview" on the first line, then 2 or 3 short bullet points starting with "- ". Mention the main concern and 1 or 2 simple next steps. Keep each bullet short.`
+      : `${langNote}Scan result summary: no clear acne pattern detected. Return markdown only in this exact structure: "## Overview" on the first line, then 2 short bullet points starting with "- ". Reassure the user and mention simple skin care next steps.`;
+
+    const runOverview = async () => {
+      const ready = await initChat(chatModel, { profile: 'analysis' });
+      if (!ready || overviewAbortRef.current) {
+        if (!overviewAbortRef.current) setAiOverviewLoading(false);
+        return;
+      }
+
+      // sendMessage already retries up to 2x for wrong language
+      await sendMessage(
+        [{ role: 'user', content: overviewPrompt }],
+        language,
+        (token: string) => {
+          if (!overviewAbortRef.current) setAiOverviewText(token);
+        },
+        { maxTokens: 512 },
+      ).catch(() => '');
+
+      if (overviewAbortRef.current) return;
+
+      overviewCompleteRef.current = true;
+      setAiOverviewLoading(false);
+    };
+
+    runOverview();
+
+    return () => {
+      overviewAbortRef.current = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiEvalEnabled, isModelLoaded, chatModel, hasAcne, result, language, t, selectedDetection, overviewTrigger]);
+
+  // Run AI evaluation when a zone is tapped (if enabled)
+  useEffect(() => {
+    if (!selectedDetection || !aiEvalEnabled || !isModelLoaded) {
+      setAiEvalText('');
+      setAiEvalLoading(false);
+      return;
+    }
+
+    evalAbortRef.current = false;
+    setAiEvalText('');
+    setAiEvalLoading(true);
+
+    const types = selectedDetection.classifications
+      .map(
+        c =>
+          t(`acneTypes.${c.type}`, { defaultValue: c.type }) +
+          ` (${c.percent.toFixed(1)}%)`,
+      )
+      .join(', ');
+    const confidence = ((selectedDetection.box.confidence || 0) * 100).toFixed(
+      0,
+    );
+    const langNote =
+      language === 'vi'
+        ? ' Respond in Vietnamese (Tiếng Việt).'
+        : ' Respond in English.';
+    const userContent = `An acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}. Return markdown only in this exact structure: "## Zone" on the first line, then 1 or 2 short bullet points starting with "- ". Explain what it means and one simple care tip. Keep it brief and do not end mid-sentence.${langNote}`;
+
+    const runAiEval = async () => {
+      const ready = await initChat(chatModel, { profile: 'analysis' });
+      if (!ready || evalAbortRef.current) {
+        if (!evalAbortRef.current) setAiEvalLoading(false);
+        return;
+      }
+
+      // sendMessage already retries up to 2x for wrong language
+      await sendMessage(
+        [{ role: 'user', content: userContent }],
+        language,
+        (token: string) => {
+          if (!evalAbortRef.current) setAiEvalText(token);
+        },
+        { maxTokens: 512 },
+      )
+        .catch(() => { })
+        .finally(() => {
+          if (!evalAbortRef.current) setAiEvalLoading(false);
+        });
+    };
+
+    runAiEval();
+
+    return () => {
+      evalAbortRef.current = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDetection, aiEvalEnabled, isModelLoaded, chatModel, language, t]);
+
+  useEffect(() => {
+    if (!aiEvalText) return;
+
+    requestAnimationFrame(() => {
+      aiEvalScrollRef.current?.scrollToEnd({ animated: true });
+    });
+  }, [aiEvalText]);
 
   const conclusionText = useMemo(() => {
     if (!hasAcne) return t('result.noAcne');
@@ -88,8 +336,8 @@ const ResultScreen = () => {
       types.length <= 1
         ? types[0]
         : types.slice(0, -1).join(', ') +
-          t('result.and') +
-          types[types.length - 1];
+        t('result.and') +
+        types[types.length - 1];
     return `${t('result.possibleYouHave')}${joined}.`;
   }, [hasAcne, result, t]);
 
@@ -102,6 +350,99 @@ const ResultScreen = () => {
     dispatch(clearChat());
     navigation.navigate(ScreenName.CHAT, { acneTypes });
   }, [result, navigation, dispatch]);
+
+  const renderInlineMarkdown = useCallback(
+    (text: string, textColor: string) => {
+      const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+      return parts.map((part, index) => {
+        if (part.startsWith('**') && part.endsWith('**')) {
+          return (
+            <Text key={index} style={{ fontWeight: '700', color: textColor }}>
+              {part.slice(2, -2)}
+            </Text>
+          );
+        }
+        if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+          return (
+            <Text key={index} style={{ fontStyle: 'italic', color: textColor }}>
+              {part.slice(1, -1)}
+            </Text>
+          );
+        }
+        return part;
+      });
+    },
+    [],
+  );
+
+  const renderAiEvalMarkdown = useCallback(
+    (text: string, textColor: string) => {
+      const cleaned = text.replace(/\n{3,}/g, '\n\n');
+      const lines = cleaned.split('\n');
+
+      return lines.map((line, index) => {
+        const trimmed = line.trimStart();
+
+        if (trimmed === '') {
+          return <View key={`space-${index}`} style={styles.aiEvalSpacer} />;
+        }
+
+        if (/^#{1,3}\s/.test(trimmed)) {
+          const heading = trimmed.replace(/^#+\s/, '');
+          return (
+            <Text
+              key={`heading-${index}`}
+              style={[styles.aiEvalHeading, { color: textColor }]}>
+              {renderInlineMarkdown(heading, textColor)}
+            </Text>
+          );
+        }
+
+        if (/^[-•*]\s/.test(trimmed)) {
+          const content = trimmed.replace(/^[-•*]\s/, '');
+          return (
+            <View key={`bullet-${index}`} style={styles.aiEvalBulletRow}>
+              <Text style={[styles.aiEvalBullet, { color: textColor }]}>•</Text>
+              <Text style={[styles.aiEvalText, { color: textColor }]}>
+                {renderInlineMarkdown(content, textColor)}
+              </Text>
+            </View>
+          );
+        }
+
+        if (/^\d+[.)]\s/.test(trimmed)) {
+          const marker = trimmed.match(/^\d+[.)]/)?.[0] ?? '';
+          const content = trimmed.replace(/^\d+[.)]\s/, '');
+          return (
+            <View key={`number-${index}`} style={styles.aiEvalBulletRow}>
+              <Text style={[styles.aiEvalBullet, { color: textColor }]}>
+                {marker}
+              </Text>
+              <Text style={[styles.aiEvalText, { color: textColor }]}>
+                {renderInlineMarkdown(content, textColor)}
+              </Text>
+            </View>
+          );
+        }
+
+        return (
+          <Text
+            key={`text-${index}`}
+            style={[styles.aiEvalText, { color: textColor }]}>
+            {renderInlineMarkdown(trimmed, textColor)}
+          </Text>
+        );
+      });
+    },
+    [
+      renderInlineMarkdown,
+      styles.aiEvalBullet,
+      styles.aiEvalBulletRow,
+      styles.aiEvalHeading,
+      styles.aiEvalSpacer,
+      styles.aiEvalText,
+    ],
+  );
 
   if (!result) {
     return (
@@ -128,48 +469,102 @@ const ResultScreen = () => {
         showsVerticalScrollIndicator={false}>
         {/* Image Preview with Acne Region Overlay */}
         {result.imageUri && (
-          <View style={[styles.imageContainer, { height: imageDisplayHeight }]}>
-            <Image
-              source={{ uri: result.imageUri }}
-              style={styles.image}
-              resizeMode="contain"
-              onLoad={handleImageLayout}
-            />
-            {/* Bounding box overlay */}
-            {showOverlay &&
-              imageLayout.width > 0 &&
-              result.details.map((det, idx) => {
-                const scaleX = screenWidth / imageLayout.width;
-                const scaleY = imageDisplayHeight / imageLayout.height;
-                const scale = Math.min(scaleX, scaleY);
-                const offsetX = (screenWidth - imageLayout.width * scale) / 2;
-                const offsetY =
-                  (imageDisplayHeight - imageLayout.height * scale) / 2;
+          <View
+            ref={imageContainerRef}
+            onLayout={measureImageContainer}
+            style={[styles.imageContainer, { height: imageDisplayHeight }]}>
+            {/* Pan-responder layer: image + boxes + loupe (no buttons here) */}
+            <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers}>
+              <Image
+                source={{ uri: result.imageUri }}
+                style={styles.image}
+                resizeMode="contain"
+                onLoad={handleImageLayout}
+              />
+              {/* Bounding box overlay */}
+              {showOverlay &&
+                imageLayout.width > 0 &&
+                result.details.map((det, idx) => {
+                  if (!imgTransform) return null;
+                  const { scale, offsetX, offsetY } = imgTransform;
+                  const topType = det.classifications[0]?.type || 'unknown';
+                  const boxColor = acneTypeColors[topType] || '#2B90E3';
+                  const isHighlighted = inspectMode && nearbyDet === det;
 
-                const topType = det.classifications[0]?.type || 'unknown';
-                const boxColor = acneTypeColors[topType] || '#2B90E3';
+                  return (
+                    <TouchableOpacity
+                      key={`det-${idx}`}
+                      style={[
+                        styles.boundingBox,
+                        {
+                          left: det.box.x * scale + offsetX,
+                          top: det.box.y * scale + offsetY,
+                          width: det.box.width * scale,
+                          height: det.box.height * scale,
+                          borderColor: isHighlighted ? '#FFFFFF' : boxColor,
+                          backgroundColor: isHighlighted
+                            ? `${boxColor}50`
+                            : `${boxColor}20`,
+                          borderWidth: isHighlighted ? 3 : 2,
+                        },
+                      ]}
+                      onPress={() => !inspectMode && setSelectedDetection(det)}
+                      activeOpacity={0.7}
+                      disabled={inspectMode}
+                    />
+                  );
+                })}
+              {/* Inspection loupe */}
+              {inspectMode && loupePos && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.loupe,
+                    {
+                      left: loupePos.x - LOUPE_RADIUS,
+                      top: loupePos.y - LOUPE_RADIUS,
+                      width: LOUPE_RADIUS * 2,
+                      height: LOUPE_RADIUS * 2,
+                      borderRadius: LOUPE_RADIUS,
+                      borderColor: nearbyDet ? '#EF4444' : '#FFFFFF',
+                    },
+                  ]}
+                />
+              )}
+              {/* Inspection tooltip */}
+              {inspectMode && loupePos && nearbyDet && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.inspectTooltip,
+                    {
+                      left: Math.max(
+                        4,
+                        Math.min(loupePos.x - 80, screenWidth - 164),
+                      ),
+                      top: Math.max(4, loupePos.y - LOUPE_RADIUS - 50),
+                      backgroundColor: colors.surface,
+                    },
+                  ]}>
+                  {nearbyDet.classifications.slice(0, 2).map((cls, i) => (
+                    <Text
+                      key={i}
+                      style={[
+                        styles.inspectTooltipText,
+                        { color: colors.textPrimary },
+                      ]}
+                      numberOfLines={1}>
+                      {t(`acneTypes.${cls.type}`, { defaultValue: cls.type })}{' '}
+                      {cls.percent.toFixed(0)}%
+                    </Text>
+                  ))}
+                </View>
+              )}
+            </View>
 
-                return (
-                  <TouchableOpacity
-                    key={`det-${idx}`}
-                    style={[
-                      styles.boundingBox,
-                      {
-                        left: det.box.x * scale + offsetX,
-                        top: det.box.y * scale + offsetY,
-                        width: det.box.width * scale,
-                        height: det.box.height * scale,
-                        borderColor: boxColor,
-                        backgroundColor: `${boxColor}20`,
-                      },
-                    ]}
-                    onPress={() => setSelectedDetection(det)}
-                    activeOpacity={0.7}
-                  />
-                );
-              })}
+            {/* Buttons rendered outside the panResponder view so they always receive taps */}
             {/* Toggle overlay button */}
-            {hasAcne && (
+            {hasAcne && !inspectMode && (
               <TouchableOpacity
                 style={styles.overlayToggle}
                 onPress={() => setShowOverlay(!showOverlay)}>
@@ -178,6 +573,21 @@ const ResultScreen = () => {
                 ) : (
                   <Eye size={16} color="#FFFFFF" strokeWidth={2} />
                 )}
+              </TouchableOpacity>
+            )}
+            {/* Inspect toggle button */}
+            {hasAcne && (
+              <TouchableOpacity
+                style={[
+                  styles.inspectToggle,
+                  inspectMode && { backgroundColor: colors.primary },
+                ]}
+                onPress={() => {
+                  setInspectMode(prev => !prev);
+                  setLoupePos(null);
+                  setNearbyDet(null);
+                }}>
+                <Search size={16} color="#FFFFFF" strokeWidth={2} />
               </TouchableOpacity>
             )}
             {/* Detection count badge */}
@@ -195,10 +605,12 @@ const ResultScreen = () => {
           transparent
           animationType="fade"
           onRequestClose={() => setSelectedDetection(null)}>
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
-            onPress={() => setSelectedDetection(null)}>
+          <View style={styles.modalOverlay}>
+            <TouchableOpacity
+              style={StyleSheet.absoluteFill}
+              activeOpacity={1}
+              onPress={() => setSelectedDetection(null)}
+            />
             <View
               style={[
                 styles.modalContent,
@@ -245,8 +657,50 @@ const ResultScreen = () => {
                   ).toFixed(0),
                 })}
               </Text>
+              {/* AI Zone Analysis */}
+              {aiEvalEnabled && isModelLoaded && (
+                <View style={styles.aiEvalSection}>
+                  <Text
+                    style={[styles.aiEvalTitle, { color: colors.textPrimary }]}>
+                    {t('result.aiEvalTitle')}
+                  </Text>
+                  {aiEvalLoading && !aiEvalText ? (
+                    <View style={styles.aiEvalLoadingRow}>
+                      <ActivityIndicator size="small" color={colors.primary} />
+                      <Text
+                        style={[
+                          styles.aiEvalLoadingText,
+                          { color: colors.textHint },
+                        ]}>
+                        {t('result.aiEvalLoading')}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {aiEvalText ? (
+                    <ScrollView
+                      ref={aiEvalScrollRef}
+                      style={styles.aiEvalScroll}
+                      nestedScrollEnabled
+                      keyboardShouldPersistTaps="handled"
+                      showsVerticalScrollIndicator>
+                      <View>
+                        {renderAiEvalMarkdown(aiEvalText, colors.textSecondary)}
+                      </View>
+                    </ScrollView>
+                  ) : null}
+                </View>
+              )}
+              {aiEvalEnabled && !isModelLoaded && (
+                <Text
+                  style={[
+                    styles.aiEvalUnavailable,
+                    { color: colors.textHint },
+                  ]}>
+                  {t('result.aiEvalUnavailable')}
+                </Text>
+              )}
             </View>
-          </TouchableOpacity>
+          </View>
         </Modal>
 
         {/* Conclusion Card */}
@@ -311,6 +765,31 @@ const ResultScreen = () => {
                 </View>
               </View>
             ))}
+          </Card>
+        )}
+
+        {aiEvalEnabled && isModelLoaded && (
+          <Card style={styles.aiOverviewCard}>
+            <Text style={styles.aiOverviewTitle}>
+              {t('result.aiOverviewTitle')}
+            </Text>
+            {aiOverviewLoading && !aiOverviewText ? (
+              <View style={styles.aiOverviewLoadingRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text
+                  style={[
+                    styles.aiOverviewLoadingText,
+                    { color: colors.textHint },
+                  ]}>
+                  {t('result.aiOverviewLoading')}
+                </Text>
+              </View>
+            ) : null}
+            {aiOverviewText ? (
+              <View>
+                {renderAiEvalMarkdown(aiOverviewText, colors.textSecondary)}
+              </View>
+            ) : null}
           </Card>
         )}
 
@@ -393,6 +872,34 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    inspectToggle: {
+      position: 'absolute',
+      top: Spacing.md,
+      left: Spacing.md,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: 'rgba(0,0,0,0.6)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    loupe: {
+      position: 'absolute',
+      borderWidth: 2.5,
+      backgroundColor: 'rgba(255,255,255,0.08)',
+    },
+    inspectTooltip: {
+      position: 'absolute',
+      borderRadius: 8,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: Spacing.xs,
+      minWidth: 120,
+      ...Shadow.md,
+    },
+    inspectTooltipText: {
+      ...Typography.small,
+      fontWeight: '600',
+    },
     detectionBadge: {
       position: 'absolute',
       bottom: Spacing.md,
@@ -425,6 +932,22 @@ const createStyles = (colors: ColorPalette) =>
     },
     breakdownCard: {
       marginBottom: Spacing.lg,
+    },
+    aiOverviewCard: {
+      marginBottom: Spacing.lg,
+    },
+    aiOverviewTitle: {
+      ...Typography.subtitle,
+      color: colors.textPrimary,
+      marginBottom: Spacing.sm,
+    },
+    aiOverviewLoadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
+    aiOverviewLoadingText: {
+      ...Typography.small,
     },
     breakdownTitle: {
       ...Typography.subtitle,
@@ -494,7 +1017,8 @@ const createStyles = (colors: ColorPalette) =>
     },
     modalContent: {
       width: '100%',
-      maxWidth: 320,
+      maxWidth: 340,
+      maxHeight: '85%',
       borderRadius: BorderRadius.xl,
       padding: Spacing.lg,
       ...Shadow.lg,
@@ -523,6 +1047,59 @@ const createStyles = (colors: ColorPalette) =>
       textAlign: 'right',
     },
     modalConfidence: {
+      ...Typography.small,
+      marginTop: Spacing.md,
+      textAlign: 'center',
+    },
+    aiEvalSection: {
+      marginTop: Spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.divider,
+      paddingTop: Spacing.md,
+    },
+    aiEvalTitle: {
+      ...Typography.captionMedium,
+      fontWeight: '700',
+      marginBottom: Spacing.sm,
+    },
+    aiEvalLoadingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+    },
+    aiEvalLoadingText: {
+      ...Typography.small,
+    },
+    aiEvalScroll: {
+      maxHeight: 240,
+      paddingRight: 4,
+    },
+    aiEvalHeading: {
+      ...Typography.captionMedium,
+      fontWeight: '700',
+      lineHeight: 18,
+      marginBottom: 4,
+    },
+    aiEvalBulletRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginBottom: 4,
+    },
+    aiEvalBullet: {
+      ...Typography.small,
+      fontWeight: '700',
+      minWidth: 18,
+      lineHeight: 18,
+    },
+    aiEvalText: {
+      ...Typography.small,
+      lineHeight: 18,
+      marginBottom: 4,
+    },
+    aiEvalSpacer: {
+      height: 4,
+    },
+    aiEvalUnavailable: {
       ...Typography.small,
       marginTop: Spacing.md,
       textAlign: 'center',

@@ -7,12 +7,14 @@ import {
   sendMessage,
   isRelevantQuery,
 } from '@/services/chatService';
+import { resetDevicePerfCache } from '@/utils/devicePerf';
 import RNFS from 'react-native-fs';
 import { initLlama } from 'llama.rn';
 
 describe('chatService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetDevicePerfCache();
     // Reset module state by releasing any existing context
     return releaseChat();
   });
@@ -20,20 +22,28 @@ describe('chatService', () => {
   describe('isModelAvailable', () => {
     it('returns true when model file exists', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      const result = await isModelAvailable('gemma3_1b');
+      const result = await isModelAvailable('qwen3_06b');
       expect(result).toBe(true);
       expect(RNFS.exists).toHaveBeenCalledWith(
-        expect.stringContaining('gemma-3-1b-it-q4_k_m.gguf'),
+        expect.stringContaining('Qwen3-0.6B-Q4_K_M.gguf'),
       );
     });
 
     it('returns false when model file does not exist', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(false);
-      const result = await isModelAvailable('gemma3_1b');
+      const result = await isModelAvailable('qwen3_06b');
       expect(result).toBe(false);
     });
 
-    it('checks correct file for qwen model', async () => {
+    it('checks correct file for qwen3_5_08b model', async () => {
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      await isModelAvailable('qwen3_5_08b');
+      expect(RNFS.exists).toHaveBeenCalledWith(
+        expect.stringContaining('Qwen3.5-0.8B.q4_k_m.gguf'),
+      );
+    });
+
+    it('checks correct file for qwen 2b model', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       await isModelAvailable('qwen3_5_2b');
       expect(RNFS.exists).toHaveBeenCalledWith(
@@ -45,29 +55,40 @@ describe('chatService', () => {
   describe('initChat', () => {
     it('returns false if model file does not exist', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(false);
-      const result = await initChat('gemma3_1b');
+      const result = await initChat('qwen3_06b');
       expect(result).toBe(false);
       expect(initLlama).not.toHaveBeenCalled();
     });
 
     it('returns true when model loads successfully', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      const result = await initChat('gemma3_1b');
+      const result = await initChat('qwen3_06b');
       expect(result).toBe(true);
       expect(initLlama).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: expect.stringContaining('gemma-3-1b-it-q4_k_m.gguf'),
+          model: expect.stringContaining('Qwen3-0.6B-Q4_K_M.gguf'),
+          n_ctx: 1024,
+          n_batch: 512,
+        }),
+      );
+    });
+
+    it('uses correct n_ctx for qwen 2b model', async () => {
+      (RNFS.exists as jest.Mock).mockResolvedValue(true);
+      await initChat('qwen3_5_2b');
+      expect(initLlama).toHaveBeenCalledWith(
+        expect.objectContaining({
           n_ctx: 2048,
         }),
       );
     });
 
-    it('uses correct n_ctx for qwen model', async () => {
+    it('uses smaller batch size for analysis profile', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('qwen3_5_2b');
+      await initChat('qwen3_5_08b', { profile: 'analysis' });
       expect(initLlama).toHaveBeenCalledWith(
         expect.objectContaining({
-          n_ctx: 4096,
+          n_batch: 256,
         }),
       );
     });
@@ -75,7 +96,7 @@ describe('chatService', () => {
     it('returns false if initLlama throws', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       (initLlama as jest.Mock).mockRejectedValueOnce(new Error('load failed'));
-      const result = await initChat('gemma3_1b');
+      const result = await initChat('qwen3_5_08b');
       expect(result).toBe(false);
     });
   });
@@ -87,7 +108,7 @@ describe('chatService', () => {
 
     it('returns true after successful init', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('gemma3_1b');
+      await initChat('qwen3_5_08b');
       expect(isChatReady()).toBe(true);
     });
   });
@@ -109,9 +130,7 @@ describe('chatService', () => {
     });
 
     it('returns true when history exists', () => {
-      expect(
-        isRelevantQuery('Tell me more about that', true),
-      ).toBe(true);
+      expect(isRelevantQuery('Tell me more about that', true)).toBe(true);
     });
   });
 
@@ -124,7 +143,7 @@ describe('chatService', () => {
 
     it('generates response with correct prompt', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('gemma3_1b');
+      await initChat('qwen3_5_08b');
 
       const result = await getAcneInfo(['papule', 'blackhead'], 'en');
       expect(result).toBe('Mock AI response');
@@ -149,7 +168,7 @@ describe('chatService', () => {
         release: jest.fn(),
       });
 
-      await initChat('gemma3_1b');
+      await initChat('qwen3_5_08b');
       await sendMessage([{ role: 'user', content: 'test' }], 'vi');
 
       expect(mockCompletion).toHaveBeenCalledWith(
@@ -164,7 +183,7 @@ describe('chatService', () => {
   describe('releaseChat', () => {
     it('releases context and resets state', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('gemma3_1b');
+      await initChat('qwen3_5_08b');
       expect(isChatReady()).toBe(true);
 
       await releaseChat();

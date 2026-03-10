@@ -9,7 +9,6 @@ import {
   Platform,
   Linking,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,37 +21,24 @@ import {
   HardDrive,
   ChevronDown,
   ChevronUp,
+  Check,
 } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing } from '@/theme/spacing';
-import { SettingsRow, Card } from '@/components';
+import { SettingsRow, Card, SettingsAISection } from '@/components';
 import { AppDispatch, RootState } from '@/store/store';
 import {
   setLanguage,
   setThemeMode,
   setSensitivity,
-  setChatModel,
 } from '@/store/slices/settingsSlice';
 import { clearHistory } from '@/store/slices/scanSlice';
 import { scanStorage } from '@/services/storage';
-import {
-  MODEL_CONFIGS,
-  isModelAvailable as checkModelAvailable,
-  isAssetPackAvailable,
-  requestOnDemandModel,
-  copyModelFromAssetPack,
-  initChat,
-} from '@/services/chatService';
-import {
-  setModelAvailable,
-  setModelLoaded,
-  setDownloading,
-  setDownloadProgress,
-} from '@/store/slices/chatSlice';
+
 import i18n from '@/i18n';
-import { ThemeMode, ChatModelSize } from '@/types';
+import { ThemeMode } from '@/types';
 const appVersion: string = require('../../package.json').version;
 
 type PermStatus = 'granted' | 'denied' | 'not_asked';
@@ -66,21 +52,26 @@ const SettingsScreen = () => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const currentLanguage = i18n.language === 'vi' ? 'vi' : 'en';
+  const currentLanguage = useSelector(
+    (state: RootState) => state.settings.language,
+  );
   const themeMode = useSelector((state: RootState) => state.settings.themeMode);
   const sensitivity = useSelector(
     (state: RootState) => state.settings.sensitivity,
   );
-  const chatModel = useSelector((state: RootState) => state.settings.chatModel);
-  const { isDownloading, downloadProgress } = useSelector(
-    (state: RootState) => state.chat,
-  );
-  const [modelAvailMap, setModelAvailMap] = useState<Record<string, boolean>>(
-    {},
-  );
-  const [modelPickerOpen, setModelPickerOpen] = useState(false);
+  const [sensitivityPickerOpen, setSensitivityPickerOpen] = useState(false);
 
-  const modelSizes: ChatModelSize[] = ['gemma3_1b', 'qwen3_5_2b'];
+  const sensitivityPresets = [
+    { key: 'sensitive', value: 0.05 },
+    { key: 'balanced', value: 0.15 },
+    { key: 'accurate', value: 0.3 },
+  ] as const;
+
+  const currentPreset =
+    sensitivityPresets.find(p => p.value === sensitivity) ||
+    sensitivityPresets[1];
+  const currentPresetKey =
+    currentPreset.key.charAt(0).toUpperCase() + currentPreset.key.slice(1);
 
   const themeModes: ThemeMode[] = ['system', 'light', 'dark'];
   const themeModeLabels: Record<ThemeMode, string> = {
@@ -107,65 +98,6 @@ const SettingsScreen = () => {
   useEffect(() => {
     checkPermissions();
   }, [checkPermissions]);
-
-  // Check availability of all models
-  useEffect(() => {
-    const checkAll = async () => {
-      const map: Record<string, boolean> = {};
-      for (const size of modelSizes) {
-        map[size] = await checkModelAvailable(size);
-      }
-      setModelAvailMap(map);
-    };
-    checkAll();
-  }, [isDownloading]);
-
-  // Auto-download and load when model selection changes
-  const handleModelSelect = useCallback(
-    async (size: ChatModelSize) => {
-      dispatch(setChatModel(size));
-
-      // Check if model file already exists in documents
-      let available = await checkModelAvailable(size);
-
-      if (!available) {
-        // Try copying from asset pack (works for install-time packs)
-        available = await copyModelFromAssetPack(size);
-      }
-
-      if (available) {
-        dispatch(setModelAvailable(true));
-        const loaded = await initChat(size);
-        dispatch(setModelLoaded(loaded));
-        setModelAvailMap(prev => ({ ...prev, [size]: true }));
-      } else {
-        dispatch(setModelAvailable(false));
-        dispatch(setModelLoaded(false));
-        // For on-demand models, request download via Play Asset Delivery
-        const config = MODEL_CONFIGS[size];
-        if (config.deliveryType === 'on-demand') {
-          dispatch(setDownloading(true));
-          dispatch(setDownloadProgress(0));
-          const packReady = await requestOnDemandModel(size, progress => {
-            dispatch(setDownloadProgress(progress));
-          });
-          if (packReady) {
-            const copied = await copyModelFromAssetPack(size);
-            dispatch(setDownloading(false));
-            if (copied) {
-              setModelAvailMap(prev => ({ ...prev, [size]: true }));
-              dispatch(setModelAvailable(true));
-              const loaded = await initChat(size);
-              dispatch(setModelLoaded(loaded));
-            }
-          } else {
-            dispatch(setDownloading(false));
-          }
-        }
-      }
-    },
-    [dispatch],
-  );
 
   const permStatusLabel = (status: PermStatus): string => {
     switch (status) {
@@ -199,7 +131,6 @@ const SettingsScreen = () => {
 
   const handleLanguageToggle = () => {
     const newLang = currentLanguage === 'en' ? 'vi' : 'en';
-    i18n.changeLanguage(newLang);
     dispatch(setLanguage(newLang));
   };
 
@@ -243,41 +174,99 @@ const SettingsScreen = () => {
             value={themeModeLabels[themeMode]}
             onPress={handleThemeToggle}
           />
+          <SettingsRow
+            label={t('settings.clearData')}
+            onPress={handleClearData}
+            danger
+          />
+        </Card>
+
+        {/* Scan AI — Sensitivity & Model Versions */}
+        <Card style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t('settings.scanAI')}</Text>
+          </View>
           <View style={styles.sensitivityRow}>
-            <View style={styles.sensitivityHeader}>
-              <Text style={styles.sensitivityLabel}>
-                {t('settings.sensitivity')}
-              </Text>
-              <Text style={styles.sensitivityValue}>
-                {Math.round(sensitivity * 100)}%
-              </Text>
-            </View>
-            <View style={styles.sensitivityButtons}>
-              {[0.01, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5].map(val => (
-                <TouchableOpacity
-                  key={val}
-                  onPress={() => dispatch(setSensitivity(val))}
-                  style={[
-                    styles.sensitivityBtn,
-                    sensitivity === val && {
-                      backgroundColor: colors.primaryLight,
-                    },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.sensitivityBtnText,
-                      {
-                        color:
-                          sensitivity === val
-                            ? colors.primary
-                            : colors.textHint,
-                      },
-                    ]}>
-                    {Math.round(val * 100)}%
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <TouchableOpacity
+              style={styles.dropdownTrigger}
+              onPress={() => setSensitivityPickerOpen(!sensitivityPickerOpen)}
+              activeOpacity={0.7}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sensitivityLabel}>
+                  {t('settings.sensitivity')}
+                </Text>
+                <Text style={[styles.dropdownValue, { color: colors.primary }]}>
+                  {t(`settings.preset${currentPresetKey}` as any)}
+                </Text>
+              </View>
+              {sensitivityPickerOpen ? (
+                <ChevronUp size={20} color={colors.textHint} strokeWidth={2} />
+              ) : (
+                <ChevronDown
+                  size={20}
+                  color={colors.textHint}
+                  strokeWidth={2}
+                />
+              )}
+            </TouchableOpacity>
+            {sensitivityPickerOpen && (
+              <View style={styles.modelList}>
+                {sensitivityPresets.map(preset => {
+                  const isActive = sensitivity === preset.value;
+                  const presetKey =
+                    preset.key.charAt(0).toUpperCase() + preset.key.slice(1);
+                  return (
+                    <TouchableOpacity
+                      key={preset.key}
+                      onPress={() => {
+                        dispatch(setSensitivity(preset.value));
+                        setSensitivityPickerOpen(false);
+                      }}
+                      style={[
+                        styles.modelRow,
+                        isActive && {
+                          backgroundColor: colors.primaryLight,
+                          borderColor: colors.primary,
+                        },
+                      ]}>
+                      <View style={styles.modelInfo}>
+                        <View style={{ flex: 1 }}>
+                          <Text
+                            style={[
+                              styles.modelRowLabel,
+                              {
+                                color: isActive
+                                  ? colors.primary
+                                  : colors.textPrimary,
+                              },
+                            ]}>
+                            {t(`settings.preset${presetKey}` as any)}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.presetDesc,
+                              {
+                                color: isActive
+                                  ? colors.primary
+                                  : colors.textHint,
+                              },
+                            ]}>
+                            {t(`settings.preset${presetKey}Desc` as any)}
+                          </Text>
+                        </View>
+                        {isActive && (
+                          <Check
+                            size={18}
+                            color={colors.primary}
+                            strokeWidth={2.5}
+                          />
+                        )}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
             <Text style={styles.sensitivityDesc}>
               {t('settings.sensitivityDesc')}
             </Text>
@@ -310,126 +299,14 @@ const SettingsScreen = () => {
               {t('settings.modelVersionsDesc')}
             </Text>
           </View>
+        </Card>
 
-          {/* Chat AI Model Selection */}
-          <View style={styles.sensitivityRow}>
-            <TouchableOpacity
-              style={styles.dropdownTrigger}
-              onPress={() => setModelPickerOpen(!modelPickerOpen)}
-              activeOpacity={0.7}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sensitivityLabel}>
-                  {t('settings.chatModel')}
-                </Text>
-                <Text style={[styles.dropdownValue, { color: colors.primary }]}>
-                  {MODEL_CONFIGS[chatModel].label}
-                  {' · ~'}
-                  {MODEL_CONFIGS[chatModel].sizeMB >= 1000
-                    ? `${(MODEL_CONFIGS[chatModel].sizeMB / 1000).toFixed(1)} GB`
-                    : `${MODEL_CONFIGS[chatModel].sizeMB} MB`}
-                  {modelAvailMap[chatModel] ? ' ✓' : ''}
-                </Text>
-              </View>
-              {modelPickerOpen ? (
-                <ChevronUp size={20} color={colors.textHint} strokeWidth={2} />
-              ) : (
-                <ChevronDown
-                  size={20}
-                  color={colors.textHint}
-                  strokeWidth={2}
-                />
-              )}
-            </TouchableOpacity>
-            {modelPickerOpen && (
-              <View style={styles.modelList}>
-                {modelSizes.map(size => {
-                  const isSelected = chatModel === size;
-                  const isAvail = modelAvailMap[size];
-                  const isCurrentlyDownloading = isSelected && isDownloading;
-                  return (
-                    <TouchableOpacity
-                      key={size}
-                      onPress={() => {
-                        handleModelSelect(size);
-                        setModelPickerOpen(false);
-                      }}
-                      disabled={isDownloading}
-                      style={[
-                        styles.modelRow,
-                        isSelected && {
-                          backgroundColor: colors.primaryLight,
-                          borderColor: colors.primary,
-                        },
-                      ]}>
-                      <View style={styles.modelInfo}>
-                        <View style={{ flex: 1 }}>
-                          <Text
-                            style={[
-                              styles.modelRowLabel,
-                              {
-                                color: isSelected
-                                  ? colors.primary
-                                  : colors.textPrimary,
-                              },
-                            ]}>
-                            {MODEL_CONFIGS[size].label}
-                          </Text>
-                          {isCurrentlyDownloading && (
-                            <View style={styles.downloadRow}>
-                              <ActivityIndicator
-                                size="small"
-                                color={colors.primary}
-                              />
-                              <Text
-                                style={[
-                                  styles.downloadText,
-                                  { color: colors.primary },
-                                ]}>
-                                {Math.round(downloadProgress * 100)}%
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                        <View style={{ alignItems: 'flex-end' }}>
-                          <Text
-                            style={[
-                              styles.modelRowSize,
-                              {
-                                color: isSelected
-                                  ? colors.primary
-                                  : colors.textHint,
-                              },
-                            ]}>
-                            ~
-                            {MODEL_CONFIGS[size].sizeMB >= 1000
-                              ? `${(MODEL_CONFIGS[size].sizeMB / 1000).toFixed(1)} GB`
-                              : `${MODEL_CONFIGS[size].sizeMB} MB`}
-                          </Text>
-                          {isAvail && (
-                            <Text
-                              style={[
-                                styles.modelStatusText,
-                                { color: colors.primary },
-                              ]}>
-                              ✓
-                            </Text>
-                          )}
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
-            <Text style={styles.sensitivityDesc}>
-              {t('settings.chatModelDesc')}
-            </Text>
+        {/* Chat AI Settings */}
+        <Card style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t('settings.chatAI')}</Text>
           </View>
-          <SettingsRow
-            label={t('settings.clearData')}
-            onPress={handleClearData}
-            danger
-          />
+          <SettingsAISection />
         </Card>
 
         {/* Permissions */}
@@ -737,8 +614,7 @@ const createStyles = (colors: ColorPalette) =>
       color: colors.primary,
     },
     sensitivityButtons: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
+      flexDirection: 'column',
       gap: Spacing.xs,
     },
     sensitivityBtn: {
@@ -750,6 +626,29 @@ const createStyles = (colors: ColorPalette) =>
     sensitivityBtnText: {
       ...Typography.small,
       fontWeight: '600',
+    },
+    presetRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.md,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: Spacing.xs,
+    },
+    presetInfo: {
+      flex: 1,
+      marginRight: Spacing.sm,
+    },
+    presetName: {
+      ...Typography.captionMedium,
+      fontWeight: '600',
+    },
+    presetDesc: {
+      ...Typography.small,
+      marginTop: 2,
     },
     sensitivityDesc: {
       ...Typography.small,
@@ -801,24 +700,6 @@ const createStyles = (colors: ColorPalette) =>
     modelRowLabel: {
       ...Typography.captionMedium,
       fontWeight: '600',
-    },
-    modelRowSize: {
-      ...Typography.small,
-    },
-    downloadRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      marginTop: 2,
-    },
-    downloadText: {
-      ...Typography.small,
-      fontWeight: '600',
-    },
-    modelStatusText: {
-      ...Typography.small,
-      fontWeight: '700',
-      marginTop: 2,
     },
   });
 

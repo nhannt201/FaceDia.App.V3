@@ -56,7 +56,9 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type ChatModelSize = 'gemma3_1b' | 'qwen3_5_2b';
+export type ChatModelSize = 'qwen3_06b' | 'qwen3_5_08b' | 'qwen3_5_2b';
+export type SensitivityPreset = 'sensitive' | 'balanced' | 'accurate';
+export type ResponseQuality = 'fast' | 'balanced' | 'quality';
 
 export interface AppSettings {
   language: 'en' | 'vi';
@@ -64,4 +66,7 @@ export interface AppSettings {
   themeMode: ThemeMode;
   sensitivity: number; // 0.01 - 0.50, default 0.05
   chatModel: ChatModelSize;
+  autoDownloadDone: boolean; // true after first auto-download completes/started
+  aiEvalEnabled: boolean; // advanced: AI evaluates tapped acne zone in results
+  responseQuality: ResponseQuality; // LLM response quality preset
 }

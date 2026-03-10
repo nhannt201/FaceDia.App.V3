@@ -4,3 +4,4 @@ export { default as Card } from './molecules/Card';
 export { default as SettingsRow } from './molecules/SettingsRow';
 export { default as DisclaimerBanner } from './organisms/DisclaimerBanner';
 export { default as ScanHistoryList } from './organisms/ScanHistoryList';
+export { default as SettingsAISection } from './organisms/SettingsAISection';

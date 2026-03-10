@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
+        versionCode 7
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -150,8 +150,6 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
-
-    assetPacks = [":gemma_model", ":qwen_model"]
 
     buildFeatures {
         buildConfig true
@@ -218,7 +216,7 @@ tasks.configureEach { task ->
     }
 }
 
-// Strip plain (unencrypted) model files from release builds
+// Strip plain (unencrypted) model files from release builds and gzip encrypted models
 android.applicationVariants.configureEach { variant ->
     if (variant.buildType.name == "release") {
         variant.mergeAssetsProvider.get().doLast {
@@ -234,6 +232,21 @@ android.applicationVariants.configureEach { variant ->
                     println "🔒 Removed from release: ${path}"
                 }
             }
+
+            // Gzip the encrypted model files for smaller AAB/APK
+            ["models/detection/model.onnx.enc",
+             "models/classification/model.tflite.enc"].each { path ->
+                def f = new File(assetsDir, path)
+                if (f.exists()) {
+                    def gzFile = new File(assetsDir, "${path}.gz")
+                    new java.util.zip.GZIPOutputStream(new FileOutputStream(gzFile)).withStream { gz ->
+                        f.withInputStream { input -> input.transferTo(gz) }
+                    }
+                    def origSize = f.length()
+                    f.delete()
+                    println "📦 Compressed: ${path} (${origSize} → ${gzFile.length()} bytes, ${Math.round((1 - gzFile.length() / (double)origSize) * 100)}% smaller)"
+                }
+            }
         }
     }
 }
@@ -247,10 +260,6 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     // On-device ML: TFLite for classification
     implementation("org.tensorflow:tensorflow-lite:2.17.0")
-
-    // Play Asset Delivery for LLM models
-    implementation("com.google.android.play:asset-delivery:2.3.0")
-    implementation("com.google.android.play:asset-delivery-ktx:2.2.2")
 
     // Firebase Analytics
     implementation(platform("com.google.firebase:firebase-bom:34.10.0"))

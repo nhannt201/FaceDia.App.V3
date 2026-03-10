@@ -4,6 +4,8 @@ import settingsReducer, {
   setThemeMode,
   setSensitivity,
   setChatModel,
+  setAutoDownloadDone,
+  setAiEvalEnabled,
   resetSettings,
 } from '@/store/slices/settingsSlice';
 
@@ -13,7 +15,10 @@ describe('settingsSlice', () => {
     disclaimerAccepted: false,
     themeMode: 'system' as const,
     sensitivity: 0.05,
-    chatModel: 'gemma3_1b' as const,
+    chatModel: 'qwen3_06b' as const,
+    autoDownloadDone: false,
+    aiEvalEnabled: false,
+    responseQuality: 'balanced' as const,
   };
 
   it('returns initial state', () => {
@@ -70,6 +75,9 @@ describe('settingsSlice', () => {
       themeMode: 'dark' as const,
       sensitivity: 0.3,
       chatModel: 'qwen3_5_2b' as const,
+      autoDownloadDone: true,
+      aiEvalEnabled: true,
+      responseQuality: 'quality' as const,
     };
     const state = settingsReducer(modified, resetSettings());
     expect(state).toEqual(initialState);

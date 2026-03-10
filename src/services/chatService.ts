@@ -1,112 +1,229 @@
 /**
  * On-device LLM chat service using llama.rn (llama.cpp React Native binding).
  * Model configs and prompts live in chatConfig.ts.
+ * Models are downloaded from HuggingFace with resume support.
  */
 import { initLlama, LlamaContext } from 'llama.rn';
-import { NativeModules, NativeEventEmitter } from 'react-native';
 import RNFS from 'react-native-fs';
-import type { ChatModelSize } from '@/types';
-import {
-  MODEL_CONFIGS,
-  SKINCARE_KEYWORDS,
-  getSystemPrompt,
-} from './chatConfig';
+import type { ChatModelSize, ResponseQuality } from '@/types';
+import { MODEL_CONFIGS, SKINCARE_KEYWORDS, getSystemPrompt } from './chatConfig';
+import { getDevicePerf, type DevicePerfConfig } from '@/utils/devicePerf';
 
 export { MODEL_CONFIGS } from './chatConfig';
 
-const { AssetPackModule } = NativeModules;
+export type ChatRuntimeProfile = 'chat' | 'analysis';
+
+export interface InitChatOptions {
+  profile?: ChatRuntimeProfile;
+  responseQuality?: ResponseQuality;
+}
+
+const CHAT_BATCH_SIZES: Record<ChatRuntimeProfile, number> = {
+  chat: 512,
+  analysis: 256,
+};
+
+/** Temperature & top_p per quality preset */
+const QUALITY_PARAMS: Record<ResponseQuality, { temperature: number; top_p: number; maxTokensMul: number }> = {
+  fast: { temperature: 0.5, top_p: 0.85, maxTokensMul: 0.6 },
+  balanced: { temperature: 0.7, top_p: 0.9, maxTokensMul: 1.0 },
+  quality: { temperature: 0.8, top_p: 0.95, maxTokensMul: 1.4 },
+};
 
 // ── State ─────────────────────────────────────────────────────────────
 
 let context: LlamaContext | null = null;
 let isLoading = false;
 let currentModelSize: ChatModelSize | null = null;
+let currentRuntimeProfile: ChatRuntimeProfile | null = null;
+let activeDownloadJobId: number | null = null;
+
+// Pending init promise — allows concurrent callers to await the same load
+let pendingInit: {
+  size: ChatModelSize;
+  profile: ChatRuntimeProfile;
+  promise: Promise<boolean>;
+} | null = null;
+
+// Singleton download state — prevents duplicate concurrent downloads
+let activeDownload: {
+  size: ChatModelSize;
+  promise: Promise<boolean>;
+  listeners: Set<(progress: number) => void>;
+} | null = null;
 
 function getModelPath(size: ChatModelSize): string {
   return `${RNFS.DocumentDirectoryPath}/${MODEL_CONFIGS[size].filename}`;
 }
 
+function getPartialPath(size: ChatModelSize): string {
+  return `${RNFS.DocumentDirectoryPath}/${MODEL_CONFIGS[size].filename}.partial`;
+}
+
 /**
- * Check if the model file exists in the app's document directory (already copied).
+ * Check if the model file exists in the app's document directory (fully downloaded).
  */
 export async function isModelAvailable(size: ChatModelSize): Promise<boolean> {
   return RNFS.exists(getModelPath(size));
 }
 
 /**
- * Check if the asset pack is installed (available on device).
+ * Download a model from HuggingFace with resume support.
+ * Singleton: if a download for the same model is already running,
+ * new callers subscribe to the same download's progress instead of
+ * starting a duplicate. Continues in background when the screen is off.
  */
-export async function isAssetPackAvailable(
-  size: ChatModelSize,
-): Promise<boolean> {
-  try {
-    return await AssetPackModule.isPackAvailable(MODEL_CONFIGS[size].packName);
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Copy model from the Play Asset Delivery pack to the app's document directory.
- * For install-time packs, the asset is already on device after app installation.
- * Returns true if the model is ready at the document path.
- */
-export async function copyModelFromAssetPack(
-  size: ChatModelSize,
-): Promise<boolean> {
-  const dest = getModelPath(size);
-  if (await RNFS.exists(dest)) return true;
-
-  const config = MODEL_CONFIGS[size];
-  try {
-    const path = await AssetPackModule.copyModelToFiles(
-      config.packName,
-      config.filename,
-      config.filename,
-    );
-    return path != null;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Request download of a fast-follow or on-demand asset pack.
- */
-export async function requestOnDemandModel(
+export async function downloadModel(
   size: ChatModelSize,
   onProgress?: (progress: number) => void,
 ): Promise<boolean> {
-  const config = MODEL_CONFIGS[size];
+  const destPath = getModelPath(size);
 
-  // Check if already available
-  if (await isAssetPackAvailable(size)) return true;
+  // Already fully downloaded
+  if (await RNFS.exists(destPath)) return true;
 
-  try {
-    let subscription: any;
-    if (onProgress) {
-      const eventEmitter = new NativeEventEmitter(AssetPackModule);
-      subscription = eventEmitter.addListener('assetPackProgress', event => {
-        if (event.packName === config.packName && event.totalBytes > 0) {
-          onProgress(event.bytesDownloaded / event.totalBytes);
-        }
-      });
+  // If a download for this model is already active, just subscribe
+  if (activeDownload && activeDownload.size === size) {
+    if (onProgress) activeDownload.listeners.add(onProgress);
+    try {
+      return await activeDownload.promise;
+    } finally {
+      if (onProgress) activeDownload?.listeners.delete(onProgress);
     }
-
-    const success = await AssetPackModule.requestAssetPack(config.packName);
-    subscription?.remove();
-    return success;
-  } catch {
-    return false;
   }
+
+  // Cancel any download for a different model
+  if (activeDownload && activeDownload.size !== size) {
+    cancelDownload();
+  }
+
+  const listeners = new Set<(progress: number) => void>();
+  if (onProgress) listeners.add(onProgress);
+
+  const doDownload = async (): Promise<boolean> => {
+    const config = MODEL_CONFIGS[size];
+    const partialPath = getPartialPath(size);
+    try {
+      let existingBytes = 0;
+      if (await RNFS.exists(partialPath)) {
+        const stat = await RNFS.stat(partialPath);
+        existingBytes = Number(stat.size);
+      }
+
+      const headers: Record<string, string> = {};
+      if (existingBytes > 0) {
+        headers.Range = `bytes=${existingBytes}-`;
+      }
+
+      const downloadResult = RNFS.downloadFile({
+        fromUrl: config.downloadUrl,
+        toFile: partialPath,
+        headers,
+        background: true,
+        discretionary: false,
+        begin: () => { },
+        progress: res => {
+          const totalBytes = existingBytes + res.contentLength;
+          const downloadedBytes = existingBytes + res.bytesWritten;
+          if (totalBytes > 0) {
+            const p = downloadedBytes / totalBytes;
+            listeners.forEach(fn => fn(p));
+          }
+        },
+        progressInterval: 500,
+        progressDivider: 0,
+        resumable: () => { },
+        connectionTimeout: 30000,
+        readTimeout: 60000,
+      });
+
+      activeDownloadJobId = downloadResult.jobId;
+      const result = await downloadResult.promise;
+      activeDownloadJobId = null;
+
+      if (result.statusCode === 200 || result.statusCode === 206) {
+        await RNFS.moveFile(partialPath, destPath);
+        return true;
+      }
+      return false;
+    } catch {
+      activeDownloadJobId = null;
+      return false;
+    } finally {
+      activeDownload = null;
+    }
+  };
+
+  const promise = doDownload();
+  activeDownload = { size, promise, listeners };
+  return promise;
 }
 
-export async function initChat(size: ChatModelSize): Promise<boolean> {
-  if (context && currentModelSize === size) return true;
-  if (isLoading) return false;
+/**
+ * Cancel an ongoing model download.
+ */
+export function cancelDownload(): void {
+  if (activeDownloadJobId != null) {
+    RNFS.stopDownload(activeDownloadJobId);
+    activeDownloadJobId = null;
+  }
+  activeDownload = null;
+}
+
+/** Check if a download is currently in progress */
+export function isDownloadActive(): boolean {
+  return activeDownload !== null;
+}
+
+/**
+ * Delete a downloaded model to free storage.
+ */
+export async function deleteModel(size: ChatModelSize): Promise<void> {
+  const destPath = getModelPath(size);
+  const partialPath = getPartialPath(size);
+  if (await RNFS.exists(destPath)) await RNFS.unlink(destPath);
+  if (await RNFS.exists(partialPath)) await RNFS.unlink(partialPath);
+}
+
+export async function initChat(
+  size: ChatModelSize,
+  options?: InitChatOptions,
+): Promise<boolean> {
+  const profile = options?.profile ?? 'chat';
+  const baseBatch = CHAT_BATCH_SIZES[profile];
+
+  // Auto-tune based on device RAM
+  const perf: DevicePerfConfig = await getDevicePerf();
+  const batchSize = Math.max(256, Math.round(baseBatch * perf.batchMultiplier));
+  const nThreads = perf.nThreads;
+
+  if (
+    context &&
+    currentModelSize === size &&
+    currentRuntimeProfile === profile
+  ) {
+    return true;
+  }
+
+  // If already loading the same model, wait for that to finish
+  if (
+    isLoading &&
+    pendingInit?.size === size &&
+    pendingInit.profile === profile
+  ) {
+    return pendingInit.promise;
+  }
+
+  // If loading a different model, wait then release
+  if (isLoading && pendingInit) {
+    await pendingInit.promise;
+  }
 
   // Release previous model if switching
-  if (context && currentModelSize !== size) {
+  if (
+    context &&
+    (currentModelSize !== size || currentRuntimeProfile !== profile)
+  ) {
     await releaseChat();
   }
 
@@ -115,23 +232,33 @@ export async function initChat(size: ChatModelSize): Promise<boolean> {
 
   const config = MODEL_CONFIGS[size];
   isLoading = true;
-  try {
-    context = await initLlama({
-      model: modelPath,
-      n_ctx: config.nCtx,
-      n_batch: 256,
-      n_threads: 4,
-      use_mlock: false,
-    });
-    currentModelSize = size;
-    isLoading = false;
-    return true;
-  } catch {
-    isLoading = false;
-    context = null;
-    currentModelSize = null;
-    return false;
-  }
+
+  const doLoad = async (): Promise<boolean> => {
+    try {
+      context = await initLlama({
+        model: modelPath,
+        n_ctx: config.nCtx,
+        n_batch: batchSize,
+        n_threads: nThreads,
+        use_mlock: false,
+      });
+      currentModelSize = size;
+      currentRuntimeProfile = profile;
+      return true;
+    } catch {
+      context = null;
+      currentModelSize = null;
+      currentRuntimeProfile = null;
+      return false;
+    } finally {
+      isLoading = false;
+      pendingInit = null;
+    }
+  };
+
+  const promise = doLoad();
+  pendingInit = { size, profile, promise };
+  return promise;
 }
 
 export async function releaseChat(): Promise<void> {
@@ -140,6 +267,8 @@ export async function releaseChat(): Promise<void> {
     context = null;
     currentModelSize = null;
   }
+  currentRuntimeProfile = null;
+  pendingInit = null;
 }
 
 export function isChatReady(): boolean {
@@ -176,35 +305,23 @@ export interface ChatHistoryMessage {
   content: string;
 }
 
+export interface SendMessageOptions {
+  maxTokens?: number;
+  responseQuality?: ResponseQuality;
+}
+
 /**
- * Build a prompt string using the correct template for the loaded model.
- * Gemma3: <start_of_turn>/<end_of_turn>
- * Qwen3.5: ChatML (<|im_start|>/<|im_end|>)
+ * Build a prompt string using ChatML template for the loaded model.
  */
 function buildPrompt(
   systemPrompt: string,
   history: ChatHistoryMessage[],
+  nCtx: number = 2048,
 ): { prompt: string; stop: string[] } {
-  const recent = history.slice(-10);
-  const config = currentModelSize ? MODEL_CONFIGS[currentModelSize] : null;
+  const maxTurns = nCtx <= 1024 ? 2 : 6;
+  const recent = history.slice(-maxTurns);
 
-  if (config?.promptFormat === 'gemma') {
-    // Gemma 3 format
-    let prompt = `<start_of_turn>user\n${systemPrompt}\n\n`;
-    for (let i = 0; i < recent.length; i++) {
-      const msg = recent[i];
-      if (msg.role === 'user') {
-        if (i > 0) prompt += `<start_of_turn>user\n`;
-        prompt += `${msg.content}<end_of_turn>\n`;
-      } else {
-        prompt += `<start_of_turn>model\n${msg.content}<end_of_turn>\n`;
-      }
-    }
-    prompt += '<start_of_turn>model\n';
-    return { prompt, stop: ['<end_of_turn>', '<start_of_turn>'] };
-  }
-
-  // ChatML format (Qwen3.5, default)
+  // ChatML format (Qwen3.5)
   let prompt = `<|im_start|>system\n${systemPrompt}<|im_end|>\n`;
   for (const msg of recent) {
     prompt += `<|im_start|>${msg.role}\n${msg.content}<|im_end|>\n`;
@@ -239,13 +356,30 @@ export async function sendMessage(
   history: ChatHistoryMessage[],
   language: string,
   onToken?: (token: string) => void,
+  options?: SendMessageOptions,
   _attempt = 0,
 ): Promise<string> {
   if (!context) {
     throw new Error('Chat model not initialized. Call initChat() first.');
   }
 
-  const { prompt, stop } = buildPrompt(getSystemPrompt(language), history);
+  const { prompt, stop } = buildPrompt(
+    getSystemPrompt(language),
+    history,
+    currentModelSize ? MODEL_CONFIGS[currentModelSize].nCtx : 2048,
+  );
+
+  const quality = options?.responseQuality ?? 'balanced';
+  const qp = QUALITY_PARAMS[quality];
+
+  const nPredict =
+    options?.maxTokens
+      ? Math.round(options.maxTokens * qp.maxTokensMul)
+      : Math.round(
+          (currentModelSize && MODEL_CONFIGS[currentModelSize].nCtx <= 1024
+            ? 400
+            : 768) * qp.maxTokensMul,
+        );
 
   // Filter out thinking tags and clean whitespace from streamed tokens
   let inThinkingBlock = false;
@@ -269,9 +403,9 @@ export async function sendMessage(
   const result = await context.completion(
     {
       prompt,
-      n_predict: 1536,
-      temperature: _attempt === 0 ? 0.7 : 0.8,
-      top_p: 0.9,
+      n_predict: nPredict,
+      temperature: _attempt === 0 ? qp.temperature : qp.temperature + 0.1,
+      top_p: qp.top_p,
       stop,
     },
     (data: { token: string }) => {
@@ -281,9 +415,15 @@ export async function sendMessage(
 
   let text = cleanResponse(result.text);
 
-  // Auto-retry once if model replied with empty text (e.g. all-thinking response)
-  if (text.length < 10 && _attempt < 1) {
-    return sendMessage(history, language, onToken, _attempt + 1);
+  // Auto-retry up to 2 times for empty or wrong-language responses
+  if (_attempt < 2) {
+    if (text.length < 10) {
+      return sendMessage(history, language, onToken, options, _attempt + 1);
+    }
+    if (text.length > 20 && !verifyResponseLanguage(text, language)) {
+      // Already correct language → keep; wrong → retry with slightly higher temperature
+      return sendMessage(history, language, onToken, options, _attempt + 1);
+    }
   }
   return text;
 }
@@ -300,14 +440,27 @@ export async function getAcneInfo(
   const langNote = language === 'vi' ? ' Respond in Vietnamese.' : '';
   const userContent = `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.${langNote}`;
 
-  return sendMessage(
-    [{ role: 'user', content: userContent }],
-    language,
-    onToken,
-  );
+  return sendMessage([{ role: 'user', content: userContent }], language, onToken);
 }
 
 // ── Follow-up suggestions ─────────────────────────────────────────────
+
+/**
+ * Heuristic check: does the response match the expected language?
+ * For Vietnamese, look for diacritical chars. For English, ensure
+ * the text isn't predominantly Vietnamese.
+ */
+export function verifyResponseLanguage(
+  text: string,
+  expectedLang: string,
+): boolean {
+  if (text.length < 20) return true; // too short to judge
+  const viPattern = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+  const viMatches = (text.match(viPattern) || []).length;
+  const ratio = viMatches / text.length;
+  if (expectedLang === 'vi') return ratio > 0.01;
+  return ratio < 0.01;
+}
 
 /**
  * Use the loaded LLM to generate 3 dynamic follow-up questions
@@ -331,25 +484,33 @@ export async function generateSuggestions(
     { role: 'user', content: userContent },
   ]);
 
-  try {
-    const result = await context.completion({
-      prompt,
-      n_predict: 150,
-      temperature: 0.8,
-      top_p: 0.9,
-      stop,
-    });
+  const run = async (attempt = 0): Promise<string[]> => {
+    try {
+      const result = await context!.completion({
+        prompt,
+        n_predict: 100,
+        temperature: 0.8 + attempt * 0.1,
+        top_p: 0.9,
+        stop,
+      });
 
-    let text = result.text.trim();
-    text = cleanResponse(text);
+      let text = result.text.trim();
+      text = cleanResponse(text);
 
-    const lines = text
-      .split('\n')
-      .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
-      .filter((l: string) => l.length > 5 && l.length < 100);
+      // Retry if wrong language (up to 2 times)
+      if (attempt < 2 && text.length > 20 && !verifyResponseLanguage(text, language)) {
+        return run(attempt + 1);
+      }
 
-    return lines.slice(0, 3);
-  } catch {
-    return [];
-  }
+      const lines = text
+        .split('\n')
+        .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
+        .filter((l: string) => l.length > 5 && l.length < 100);
+
+      return lines.slice(0, 3);
+    } catch {
+      return [];
+    }
+  };
+  return run();
 }

@@ -9,12 +9,23 @@ jest.mock('react-native', () => {
       JSON.stringify({
         details: [
           {
-            box: {x: 100, y: 100, w: 50, h: 50, conf: 0.9},
-            classifications: [{type: 'papule', percent: 0.85}],
+            box: { x: 100, y: 100, w: 50, h: 50, conf: 0.9 },
+            classifications: [{ type: 'papule', percent: 0.85 }],
           },
         ],
       }),
     ),
+  };
+  RN.NativeModules.KeepScreenOnModule = {
+    setEnabled: jest.fn().mockResolvedValue(true),
+  };
+  RN.NativeModules.DeviceInfoModule = {
+    getMemoryInfo: jest.fn().mockResolvedValue({
+      totalMemMB: 4096,
+      availMemMB: 2048,
+      lowMemory: false,
+      cpuCores: 8,
+    }),
   };
   return RN;
 });
@@ -50,25 +61,25 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 
 // Mock react-native-safe-area-context
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({top: 0, bottom: 0, left: 0, right: 0}),
-  SafeAreaProvider: ({children}) => children,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  SafeAreaProvider: ({ children }) => children,
 }));
 
 // Mock react-navigation
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({navigate: jest.fn(), goBack: jest.fn()}),
-  useRoute: () => ({params: {}}),
-  NavigationContainer: ({children}) => children,
+  useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn() }),
+  useRoute: () => ({ params: {} }),
+  NavigationContainer: ({ children }) => children,
 }));
 
 jest.mock('@react-navigation/stack', () => ({
-  createStackNavigator: () => ({Screen: () => null, Navigator: () => null}),
+  createStackNavigator: () => ({ Screen: () => null, Navigator: () => null }),
 }));
 
 // Mock react-native-localize
 jest.mock('react-native-localize', () => ({
-  getLocales: () => [{languageCode: 'en', countryCode: 'US'}],
-  findBestLanguageTag: () => ({languageTag: 'en', isRTL: false}),
+  getLocales: () => [{ languageCode: 'en', countryCode: 'US' }],
+  findBestLanguageTag: () => ({ languageTag: 'en', isRTL: false }),
 }));
 
 // Mock react-native-image-picker
@@ -98,7 +109,7 @@ jest.mock('@/i18n', () => ({
 // Mock llama.rn
 jest.mock('llama.rn', () => ({
   initLlama: jest.fn().mockResolvedValue({
-    completion: jest.fn().mockResolvedValue({text: 'Mock AI response'}),
+    completion: jest.fn().mockResolvedValue({ text: 'Mock AI response' }),
     release: jest.fn().mockResolvedValue(undefined),
   }),
 }));
@@ -111,7 +122,13 @@ jest.mock('react-native-fs', () => ({
   readFile: jest.fn().mockResolvedValue(''),
   writeFile: jest.fn().mockResolvedValue(undefined),
   unlink: jest.fn().mockResolvedValue(undefined),
-  stat: jest.fn().mockResolvedValue({size: 0}),
+  stat: jest.fn().mockResolvedValue({ size: 0 }),
+  moveFile: jest.fn().mockResolvedValue(undefined),
+  downloadFile: jest.fn().mockReturnValue({
+    jobId: 1,
+    promise: Promise.resolve({ statusCode: 200, bytesWritten: 1000 }),
+  }),
+  stopDownload: jest.fn(),
 }));
 
 // Mock useColorScheme

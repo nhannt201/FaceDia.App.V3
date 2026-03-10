@@ -58,6 +58,16 @@ export async function loadPersistedSettings(): Promise<void> {
       });
     if (saved.disclaimerAccepted)
       store.dispatch({ type: 'settings/acceptDisclaimer' });
+    if (saved.gemmaAutoDownloadDone || saved.autoDownloadDone)
+      store.dispatch({
+        type: 'settings/setAutoDownloadDone',
+        payload: true,
+      });
+    if (saved.aiEvalEnabled != null)
+      store.dispatch({
+        type: 'settings/setAiEvalEnabled',
+        payload: saved.aiEvalEnabled,
+      });
   }
 }
 

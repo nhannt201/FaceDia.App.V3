@@ -4,6 +4,7 @@ import android.content.Context
 import com.fivecanh.acnoryx.BuildConfig
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -33,24 +34,44 @@ object ModelSecurity {
 
     /**
      * Load model securely.
-     * Release builds: ONLY load encrypted .enc files (plain models stripped from APK).
-     * Debug builds: Try plain first, fall back to encrypted for convenience.
+     * Release builds: try gzipped encrypted (.enc.gz) first, then plain encrypted (.enc).
+     * Debug builds: try plain first, fall back to encrypted for convenience.
      */
     fun loadModelSafe(context: Context, assetPath: String): ByteArray {
         return if (BuildConfig.DEBUG) {
             try {
                 readAsset(context, assetPath)
             } catch (_: Exception) {
-                loadModel(context, "$assetPath.enc")
+                try {
+                    loadModelGzipped(context, "$assetPath.enc.gz")
+                } catch (_: Exception) {
+                    loadModel(context, "$assetPath.enc")
+                }
             }
         } else {
-            // Release: only encrypted models allowed
-            loadModel(context, "$assetPath.enc")
+            // Release: try gzipped first (smaller AAB), fall back to uncompressed encrypted
+            try {
+                loadModelGzipped(context, "$assetPath.enc.gz")
+            } catch (_: Exception) {
+                loadModel(context, "$assetPath.enc")
+            }
         }
     }
 
     fun loadModel(context: Context, assetPath: String): ByteArray {
         val encryptedBytes = readAsset(context, assetPath)
+        val key = deriveKey(context)
+        return decrypt(encryptedBytes, key)
+    }
+
+    /**
+     * Load a gzip-compressed encrypted model: decompress first, then decrypt.
+     */
+    private fun loadModelGzipped(context: Context, assetPath: String): ByteArray {
+        val compressed = readAsset(context, assetPath)
+        val encryptedBytes = GZIPInputStream(compressed.inputStream()).use { gz ->
+            gz.readBytes()
+        }
         val key = deriveKey(context)
         return decrypt(encryptedBytes, key)
     }

@@ -7,7 +7,11 @@ import com.facebook.react.uimanager.ViewManager
 
 class AcneModelPackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
-        return listOf(AcneModelModule(reactContext))
+        return listOf(
+            AcneModelModule(reactContext),
+            KeepScreenOnModule(reactContext),
+            DeviceInfoModule(reactContext),
+        )
     }
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> {

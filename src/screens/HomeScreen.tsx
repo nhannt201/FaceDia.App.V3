@@ -40,16 +40,12 @@ import { setLanguage } from '@/store/slices/settingsSlice';
 import {
   setModelAvailable,
   setModelLoaded,
-  setDownloading,
-  setDownloadProgress,
 } from '@/store/slices/chatSlice';
 import { scanStorage, settingsStorage } from '@/services/storage';
 import { initModels } from '@/services/mlService';
 import {
   isModelAvailable as checkModelAvailable,
   initChat,
-  requestOnDemandModel,
-  copyModelFromAssetPack,
 } from '@/services/chatService';
 import { ScanHistoryItem } from '@/types';
 
@@ -116,28 +112,13 @@ const HomeScreen = () => {
       await initModels();
 
       // Check if currently selected chat model is available
+      // (Download is handled centrally by App.tsx auto-download)
       const model = (store.getState() as RootState).settings.chatModel;
       const available = await checkModelAvailable(model);
       dispatch(setModelAvailable(available));
       if (available) {
         const loaded = await initChat(model);
         dispatch(setModelLoaded(loaded));
-      } else {
-        // Auto-download model via Play Asset Delivery
-        dispatch(setDownloading(true));
-        dispatch(setDownloadProgress(0));
-        const ok = await requestOnDemandModel(model, p =>
-          dispatch(setDownloadProgress(p)),
-        );
-        dispatch(setDownloading(false));
-        if (ok) {
-          const copied = await copyModelFromAssetPack(model);
-          if (copied) {
-            dispatch(setModelAvailable(true));
-            const loaded = await initChat(model);
-            dispatch(setModelLoaded(loaded));
-          }
-        }
       }
     };
     init();

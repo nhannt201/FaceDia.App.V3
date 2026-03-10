@@ -17,6 +17,7 @@ import { useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { ArrowLeft, Send, RotateCcw, Square } from 'lucide-react-native';
+import LottieView from 'lottie-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
@@ -38,16 +39,13 @@ import {
   getAcneInfo,
   sendMessage,
   isModelAvailable as checkModelAvailable,
-  copyModelFromAssetPack,
-  requestOnDemandModel,
-  isAssetPackAvailable,
+  downloadModel,
   isRelevantQuery,
   generateSuggestions,
   getLoadedModelSize,
   stopGeneration,
-  MODEL_CONFIGS,
 } from '@/services/chatService';
-import i18n from '@/i18n';
+import { setKeepScreenOn } from '@/utils/keepScreenOn';
 
 // Animated typing dots shown while bot generates a response
 const TypingDots: React.FC<{ color: string }> = ({ color }) => {
@@ -126,11 +124,21 @@ const ChatScreen: React.FC = () => {
     downloadProgress,
   } = useSelector((s: RootState) => s.chat);
   const chatModel = useSelector((s: RootState) => s.settings.chatModel);
+  const language = useSelector((s: RootState) => s.settings.language);
 
   const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
   const [inputText, setInputText] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const flatListRef = useRef<FlatList>(null);
+
+  const quickSuggestions: string[] = t('chat.quickSuggestions', { returnObjects: true }) as any;
+
+  useEffect(() => {
+    setKeepScreenOn(true);
+    return () => {
+      setKeepScreenOn(false);
+    };
+  }, []);
 
   // Auto-scroll on every message update (including streaming tokens)
   useEffect(() => {
@@ -153,36 +161,7 @@ const ChatScreen: React.FC = () => {
       }
 
       // Check if model file already exists in documents
-      let available = await checkModelAvailable(chatModel);
-
-      // If not, try copying from asset pack
-      if (!available) {
-        available = await copyModelFromAssetPack(chatModel);
-      }
-
-      // For fast-follow packs: auto-monitor background download (no manual tap needed)
-      if (
-        !available &&
-        MODEL_CONFIGS[chatModel].deliveryType === 'fast-follow'
-      ) {
-        // Check if pack already downloaded (usually finishes shortly after install)
-        const packReady = await isAssetPackAvailable(chatModel);
-        if (packReady) {
-          // Pack is on device, just copy it
-          available = await copyModelFromAssetPack(chatModel);
-        } else {
-          // Pack still downloading, show progress
-          dispatch(setDownloading(true));
-          dispatch(setDownloadProgress(0));
-          const ready = await requestOnDemandModel(chatModel, progress => {
-            dispatch(setDownloadProgress(progress));
-          });
-          dispatch(setDownloading(false));
-          if (ready) {
-            available = await copyModelFromAssetPack(chatModel);
-          }
-        }
-      }
+      const available = await checkModelAvailable(chatModel);
 
       dispatch(setModelAvailable(available));
       if (available) {
@@ -199,21 +178,14 @@ const ChatScreen: React.FC = () => {
     dispatch(setDownloading(true));
     dispatch(setDownloadProgress(0));
 
-    // Request on-demand asset pack download
-    const packReady = await requestOnDemandModel(chatModel, progress => {
+    const ok = await downloadModel(chatModel, progress => {
       dispatch(setDownloadProgress(progress));
     });
-    if (packReady) {
-      // Copy model from asset pack to documents
-      const copied = await copyModelFromAssetPack(chatModel);
-      dispatch(setDownloading(false));
-      if (copied) {
-        dispatch(setModelAvailable(true));
-        const loaded = await initChat(chatModel);
-        dispatch(setModelLoaded(loaded));
-      }
-    } else {
-      dispatch(setDownloading(false));
+    dispatch(setDownloading(false));
+    if (ok) {
+      dispatch(setModelAvailable(true));
+      const loaded = await initChat(chatModel);
+      dispatch(setModelLoaded(loaded));
     }
   }, [dispatch, chatModel]);
 
@@ -253,13 +225,13 @@ const ChatScreen: React.FC = () => {
 
       try {
         const translatedTypes = types.map(tt => t(`acneTypes.${tt}`));
-        await getAcneInfo(translatedTypes, i18n.language, (cleaned: string) => {
+        await getAcneInfo(translatedTypes, language, (cleaned: string) => {
           dispatch(updateLastMessage(cleaned));
         });
         dispatch(setGenerating(false));
         const chips = await generateSuggestions(
           messages[messages.length - 1]?.content || '',
-          i18n.language,
+          language,
         );
         setSuggestions(chips);
       } catch (err) {
@@ -267,7 +239,7 @@ const ChatScreen: React.FC = () => {
         dispatch(setGenerating(false));
       }
     },
-    [dispatch, t, messages],
+    [dispatch, t, messages, language],
   );
 
   const handleSend = useCallback(
@@ -327,13 +299,13 @@ const ChatScreen: React.FC = () => {
             content: m.content,
           }));
 
-        await sendMessage(history, i18n.language, (cleaned: string) => {
+        await sendMessage(history, language, (cleaned: string) => {
           dispatch(updateLastMessage(cleaned));
         });
         dispatch(setGenerating(false));
         const chips = await generateSuggestions(
           messages[messages.length - 1]?.content || '',
-          i18n.language,
+          language,
         );
         setSuggestions(chips);
       } catch (err) {
@@ -341,7 +313,7 @@ const ChatScreen: React.FC = () => {
         dispatch(setGenerating(false));
       }
     },
-    [inputText, isGenerating, isModelLoaded, messages, dispatch, t],
+    [inputText, isGenerating, isModelLoaded, messages, dispatch, t, language],
   );
 
   const handleGoBack = () => navigation.goBack();
@@ -565,42 +537,84 @@ const ChatScreen: React.FC = () => {
       )}
 
       {/* Messages */}
-      <FlatList
-        ref={flatListRef}
-        data={messages}
-        renderItem={renderMessage}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.messageList}
-        onContentSizeChange={() =>
-          flatListRef.current?.scrollToEnd({ animated: false })
-        }
-        ListFooterComponent={
-          suggestions.length > 0 && !isGenerating ? (
-            <View style={styles.suggestionsWrap}>
-              {suggestions.map((s, i) => (
-                <TouchableOpacity
-                  key={i}
+      {messages.length === 0 ? (
+        <View style={styles.emptyState}>
+          <LottieView
+            source={require('@/assets/animations/logo.json')}
+            autoPlay
+            loop
+            style={styles.emptyLogo}
+          />
+          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+            {t('chat.welcomeTitle')}
+          </Text>
+          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+            {t('chat.welcomeSubtitle')}
+          </Text>
+          <View style={styles.quickSuggestions}>
+            {quickSuggestions.map((q, i) => (
+              <TouchableOpacity
+                key={i}
+                style={[
+                  styles.quickChip,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={() => handleSend(q)}
+                disabled={!isModelLoaded || isGenerating}>
+                <Text
                   style={[
-                    styles.suggestionChip,
+                    styles.quickChipText,
                     {
-                      backgroundColor: colors.primaryLight,
-                      borderColor: colors.primary,
+                      color: isModelLoaded ? colors.textPrimary : colors.textHint,
                     },
-                  ]}
-                  onPress={() => handleSendSuggestion(s)}>
-                  <Text
+                  ]}>
+                  {q}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <FlatList
+          ref={flatListRef}
+          data={messages}
+          renderItem={renderMessage}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.messageList}
+          onContentSizeChange={() =>
+            flatListRef.current?.scrollToEnd({ animated: false })
+          }
+          ListFooterComponent={
+            suggestions.length > 0 && !isGenerating ? (
+              <View style={styles.suggestionsWrap}>
+                {suggestions.map((s, i) => (
+                  <TouchableOpacity
+                    key={i}
                     style={[
-                      styles.suggestionChipText,
-                      { color: colors.primary },
-                    ]}>
-                    {s}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : null
-        }
-      />
+                      styles.suggestionChip,
+                      {
+                        backgroundColor: colors.primaryLight,
+                        borderColor: colors.primary,
+                      },
+                    ]}
+                    onPress={() => handleSendSuggestion(s)}>
+                    <Text
+                      style={[
+                        styles.suggestionChipText,
+                        { color: colors.primary },
+                      ]}>
+                      {s}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null
+          }
+        />
+      )}
 
       {/* Input */}
       <View
@@ -784,6 +798,41 @@ const styles = StyleSheet.create({
   },
   suggestionChipText: {
     ...Typography.body,
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.xl,
+  },
+  emptyLogo: {
+    width: 100,
+    height: 100,
+    marginBottom: Spacing.md,
+  },
+  emptyTitle: {
+    ...Typography.h3,
+    textAlign: 'center',
+    marginBottom: Spacing.xs,
+  },
+  emptySubtitle: {
+    ...Typography.body,
+    textAlign: 'center',
+    marginBottom: Spacing.xl,
+  },
+  quickSuggestions: {
+    width: '100%',
+    gap: Spacing.sm,
+  },
+  quickChip: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+  },
+  quickChipText: {
+    ...Typography.body,
+    textAlign: 'center',
   },
 });
 

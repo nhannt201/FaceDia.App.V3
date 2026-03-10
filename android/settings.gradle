@@ -3,6 +3,4 @@ plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
 rootProject.name = 'Acnoryx'
 include ':app'
-include ':gemma_model'
-include ':qwen_model'
 includeBuild('../node_modules/@react-native/gradle-plugin')
