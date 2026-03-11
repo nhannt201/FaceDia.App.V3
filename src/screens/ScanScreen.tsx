@@ -10,7 +10,6 @@ import {
   Image,
   ActivityIndicator,
   PanResponder,
-  Dimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';

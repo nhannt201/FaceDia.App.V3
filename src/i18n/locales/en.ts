@@ -112,7 +112,7 @@ export default {
     qualityQuality: 'Quality',
     qualityQualityDesc: 'Detailed answers, takes longer',
     qualityNeedMoreRAM: 'Needs more RAM',
-    verifyResponse: 'Verify answer matches question',
+    reasoning: 'Reasoning mode',
     advancedAI: 'AI Settings',
     scanAI: 'Scan AI',
     chatAI: 'Chat AI',

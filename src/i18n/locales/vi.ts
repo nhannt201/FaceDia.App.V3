@@ -112,7 +112,7 @@ export default {
     qualityQuality: 'Chất lượng',
     qualityQualityDesc: 'Chi tiết hơn, mất nhiều thời gian hơn',
     qualityNeedMoreRAM: 'Cần nhiều RAM hơn',
-    verifyResponse: 'Kiểm tra câu trả lời khớp câu hỏi',
+    reasoning: 'Chế độ lý luận',
     advancedAI: 'Cài đặt AI',
     scanAI: 'AI quét mụn',
     chatAI: 'AI trò chuyện',

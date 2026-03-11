@@ -17,7 +17,7 @@ import { SettingsRow } from '@/components';
 import { AppDispatch, RootState } from '@/store/store';
 import {
   setAiEvalEnabled,
-  setVerifyAiResponse,
+  setReasoningEnabled,
   setResponseQuality,
 } from '@/store/slices/settingsSlice';
 import { ResponseQuality } from '@/types';
@@ -37,8 +37,8 @@ const SettingsAISection = () => {
   const responseQuality = useSelector(
     (state: RootState) => state.settings.responseQuality,
   );
-  const verifyAiResponse = useSelector(
-    (state: RootState) => state.settings.verifyAiResponse,
+  const reasoningEnabled = useSelector(
+    (state: RootState) => state.settings.reasoningEnabled,
   );
 
   const [qualityPickerOpen, setQualityPickerOpen] = useState(false);
@@ -77,9 +77,9 @@ const SettingsAISection = () => {
       />
 
       <SettingsRow
-        label={t('settings.verifyResponse')}
-        value={verifyAiResponse ? t('settings.on') : t('settings.off')}
-        onPress={() => dispatch(setVerifyAiResponse(!verifyAiResponse))}
+        label={t('settings.reasoning')}
+        value={reasoningEnabled ? t('settings.on') : t('settings.off')}
+        onPress={() => dispatch(setReasoningEnabled(!reasoningEnabled))}
       />
 
       {/* Response Quality Picker */}

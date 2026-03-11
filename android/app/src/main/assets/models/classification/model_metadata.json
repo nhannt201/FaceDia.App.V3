@@ -23,10 +23,7 @@
     "N_LoChanLong": "N_LoChanLong"
   },
   "num_classes": 9,
-  "image_size": [
-    128,
-    128
-  ],
+  "image_size": [128, 128],
   "val_accuracy": 0.8709677457809448,
   "val_loss": 0.08801475912332535,
   "heavy_augmentation": false

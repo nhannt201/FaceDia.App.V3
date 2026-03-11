@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
-import { NavigationContainer, Theme } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  Theme,
+  DefaultTheme,
+} from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { store, RootState, AppDispatch } from '@/store/store';
@@ -96,6 +100,7 @@ const AppContent: React.FC = () => {
         border: colors.border,
         notification: colors.error,
       },
+      fonts: DefaultTheme.fonts,
     }),
     [colors],
   );

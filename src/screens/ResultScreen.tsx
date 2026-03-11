@@ -41,7 +41,11 @@ import { ScreenName } from '@/navigation/ScreenName';
 import { clearChat } from '@/store/slices/chatSlice';
 import { AppDispatch, RootState } from '@/store/store';
 import { ScanResult, ClassificationResult, DetectionDetail } from '@/types';
-import { initChat, sendMessage } from '@/services/chatService';
+import { initChat, sendMessage, llmQueue } from '@/services/chatService';
+import {
+  buildScanOverviewMessage,
+  buildZoneEvalMessage,
+} from '@/configs/prompts';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 
 const acneTypeColors: Record<string, string> = {
@@ -72,6 +76,9 @@ const ResultScreen = () => {
   const language = useSelector((s: RootState) => s.settings.language);
   const responseQuality = useSelector(
     (s: RootState) => s.settings.responseQuality,
+  );
+  const reasoningEnabled = useSelector(
+    (s: RootState) => s.settings.reasoningEnabled,
   );
 
   const hasAcne = result?.average?.length > 0;
@@ -220,13 +227,11 @@ const ResultScreen = () => {
           `${t(`acneTypes.${item.type}`, { defaultValue: item.label })} (${item.percent.toFixed(1)}%)`,
       )
       .join(', ');
-    const langNote =
-      language === 'vi'
-        ? 'IMPORTANT: You MUST respond entirely in Vietnamese (Tiếng Việt). '
-        : 'IMPORTANT: You MUST respond entirely in English. ';
-    const overviewPrompt = hasAcne
-      ? `${langNote}Scan result summary: ${result.details.length} acne zones detected. Main types: ${summaryTypes}. Return markdown only in this exact structure: "## Overview" on the first line, then 2 or 3 short bullet points starting with "- ". Mention the main concern and 1 or 2 simple next steps. Keep each bullet short.`
-      : `${langNote}Scan result summary: no clear acne pattern detected. Return markdown only in this exact structure: "## Overview" on the first line, then 2 short bullet points starting with "- ". Reassure the user and mention simple skin care next steps.`;
+    const overviewPrompt = buildScanOverviewMessage(
+      summaryTypes,
+      result.details.length,
+      hasAcne,
+    );
 
     const runOverview = async () => {
       const ready = await initChat(chatModel, { profile: 'analysis' });
@@ -235,8 +240,7 @@ const ResultScreen = () => {
         return;
       }
 
-      // sendMessage already retries up to 2x for wrong language
-      await sendMessage(
+      const { promise } = sendMessage(
         [{ role: 'user', content: overviewPrompt }],
         language,
         (token: string) => {
@@ -246,10 +250,14 @@ const ResultScreen = () => {
           maxTokens: 512,
           responseQuality,
           targetLanguage: language,
+          reasoning: reasoningEnabled,
         },
-      ).catch(() => '');
+      );
+      await promise.catch(() => '');
 
-      if (overviewAbortRef.current) return;
+      if (overviewAbortRef.current) {
+        return;
+      }
 
       overviewCompleteRef.current = true;
       setAiOverviewLoading(false);
@@ -260,7 +268,6 @@ const ResultScreen = () => {
     return () => {
       overviewAbortRef.current = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     aiEvalEnabled,
     isModelLoaded,
@@ -271,6 +278,7 @@ const ResultScreen = () => {
     t,
     selectedDetection,
     responseQuality,
+    reasoningEnabled,
   ]);
 
   // Run AI evaluation when a zone is tapped (if enabled)
@@ -295,11 +303,7 @@ const ResultScreen = () => {
     const confidence = ((selectedDetection.box.confidence || 0) * 100).toFixed(
       0,
     );
-    const langNote =
-      language === 'vi'
-        ? ' Respond in Vietnamese (Tiếng Việt).'
-        : ' Respond in English.';
-    const userContent = `An acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}. Return markdown only in this exact structure: "## Zone" on the first line, then 1 or 2 short bullet points starting with "- ". Explain what it means and one simple care tip. Keep it brief and do not end mid-sentence.${langNote}`;
+    const userContent = buildZoneEvalMessage(types, confidence);
 
     const runAiEval = async () => {
       const ready = await initChat(chatModel, { profile: 'analysis' });
@@ -308,8 +312,7 @@ const ResultScreen = () => {
         return;
       }
 
-      // sendMessage already retries up to 2x for wrong language
-      await sendMessage(
+      const { promise } = sendMessage(
         [{ role: 'user', content: userContent }],
         language,
         (token: string) => {
@@ -319,8 +322,10 @@ const ResultScreen = () => {
           maxTokens: 512,
           responseQuality,
           targetLanguage: language,
+          reasoning: reasoningEnabled,
         },
-      )
+      );
+      await promise
         .catch(() => {})
         .finally(() => {
           if (!evalAbortRef.current) setAiEvalLoading(false);
@@ -331,8 +336,8 @@ const ResultScreen = () => {
 
     return () => {
       evalAbortRef.current = true;
+      llmQueue.cancelAll();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     selectedDetection,
     aiEvalEnabled,
@@ -341,6 +346,7 @@ const ResultScreen = () => {
     language,
     t,
     responseQuality,
+    reasoningEnabled,
   ]);
 
   useEffect(() => {

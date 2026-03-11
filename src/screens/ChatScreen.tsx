@@ -35,16 +35,15 @@ import {
   ChatMessage,
 } from '@/store/slices/chatSlice';
 import {
-  detectPreferredLanguage,
   initChat,
   getAcneInfo,
   sendMessage,
   isModelAvailable as checkModelAvailable,
   downloadModel,
-  isRelevantQuery,
   generateSuggestions,
   getLoadedModelSize,
   stopGeneration,
+  llmQueue,
 } from '@/services/chatService';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 
@@ -129,8 +128,8 @@ const ChatScreen: React.FC = () => {
   const responseQuality = useSelector(
     (s: RootState) => s.settings.responseQuality,
   );
-  const verifyAiResponse = useSelector(
-    (s: RootState) => s.settings.verifyAiResponse,
+  const reasoningEnabled = useSelector(
+    (s: RootState) => s.settings.reasoningEnabled,
   );
 
   const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
@@ -243,7 +242,7 @@ const ChatScreen: React.FC = () => {
         }
 
         const translatedTypes = types.map(tt => t(`acneTypes.${tt}`));
-        const responseText = await getAcneInfo(
+        const { promise } = getAcneInfo(
           translatedTypes,
           targetLanguage,
           (cleaned: string) => {
@@ -252,26 +251,32 @@ const ChatScreen: React.FC = () => {
           {
             responseQuality,
             targetLanguage,
-            verifyRelevance: verifyAiResponse,
+            reasoning: reasoningEnabled,
           },
         );
+        const responseText = await promise;
         dispatch(setGenerating(false));
-        const chips = await generateSuggestions(responseText, targetLanguage);
+        const { promise: sugPromise } = generateSuggestions(
+          responseText,
+          targetLanguage,
+        );
+        const chips = await sugPromise;
         setSuggestions(chips);
       } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
         dispatch(updateLastMessage(t('chat.generationFailed')));
         dispatch(setError(String(err)));
         dispatch(setGenerating(false));
       }
     },
-    [dispatch, t, language, chatModel, responseQuality, verifyAiResponse],
+    [dispatch, t, language, chatModel, responseQuality, reasoningEnabled],
   );
 
   const handleSend = useCallback(
     async (overrideText?: string) => {
       const text = (overrideText ?? inputText).trim();
       if (!text || isGenerating) return;
-      const targetLanguage = detectPreferredLanguage(text, language);
+      const targetLanguage = language;
       setInputText('');
       setSuggestions([]);
 
@@ -292,18 +297,6 @@ const ChatScreen: React.FC = () => {
           timestamp: Date.now(),
         };
         dispatch(addMessage(errMsg));
-        return;
-      }
-
-      // Relevance check — silently decline off-topic queries
-      if (!isRelevantQuery(text, messages.length > 0)) {
-        const declineMsg: ChatMessage = {
-          id: `msg_${Date.now()}_decline`,
-          role: 'assistant',
-          content: t('chat.offTopicResponse'),
-          timestamp: Date.now(),
-        };
-        dispatch(addMessage(declineMsg));
         return;
       }
 
@@ -341,13 +334,18 @@ const ChatScreen: React.FC = () => {
           {
             responseQuality,
             targetLanguage,
-            verifyRelevance: verifyAiResponse,
+            reasoning: reasoningEnabled,
           },
-        );
+        ).promise;
         dispatch(setGenerating(false));
-        const chips = await generateSuggestions(responseText, targetLanguage);
+        const { promise: sugPromise } = generateSuggestions(
+          responseText,
+          targetLanguage,
+        );
+        const chips = await sugPromise;
         setSuggestions(chips);
       } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
         dispatch(updateLastMessage(t('chat.generationFailed')));
         dispatch(setError(String(err)));
         dispatch(setGenerating(false));
@@ -363,7 +361,7 @@ const ChatScreen: React.FC = () => {
       language,
       chatModel,
       responseQuality,
-      verifyAiResponse,
+      reasoningEnabled,
     ],
   );
 
@@ -376,6 +374,7 @@ const ChatScreen: React.FC = () => {
 
   const handleStopGeneration = useCallback(() => {
     stopGeneration();
+    llmQueue.cancelAll();
     dispatch(setGenerating(false));
   }, [dispatch]);
 

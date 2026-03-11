@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {scanStorage, settingsStorage} from '@/services/storage';
-import {ScanResult} from '@/types';
+import { scanStorage, settingsStorage } from '@/services/storage';
+import { ScanResult } from '@/types';
 
 // Access internal store from mock
 const getStore = () => (AsyncStorage as any)._store as Record<string, string>;
@@ -15,11 +15,11 @@ const makeScanResult = (id: string, timestamp = Date.now()): ScanResult => ({
   id,
   timestamp,
   imageUri: `file:///img_${id}.jpg`,
-  average: [{type: 'papule', label: 'Papule', percent: 0.7}],
+  average: [{ type: 'papule', label: 'Papule', percent: 0.7 }],
   details: [
     {
-      box: {x: 0, y: 0, width: 50, height: 50, confidence: 0.9},
-      classifications: [{type: 'papule', label: 'Papule', percent: 0.7}],
+      box: { x: 0, y: 0, width: 50, height: 50, confidence: 0.9 },
+      classifications: [{ type: 'papule', label: 'Papule', percent: 0.7 }],
     },
   ],
 });
@@ -94,7 +94,7 @@ describe('settingsStorage', () => {
   });
 
   it('saves and retrieves objects', async () => {
-    const obj = {nested: {a: 1}, arr: [1, 2, 3]};
+    const obj = { nested: { a: 1 }, arr: [1, 2, 3] };
     await settingsStorage.set('complex', obj);
     const val = await settingsStorage.get('complex', null);
     expect(val).toEqual(obj);

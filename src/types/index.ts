@@ -56,7 +56,7 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type ChatModelSize = 'qwen3_06b' | 'qwen3_5_08b' | 'qwen3_5_2b';
+export type ChatModelSize = 'qwen3_06b';
 export type SensitivityPreset = 'sensitive' | 'balanced' | 'accurate';
 export type ResponseQuality = 'fast' | 'balanced' | 'quality';
 
@@ -68,6 +68,6 @@ export interface AppSettings {
   chatModel: ChatModelSize;
   autoDownloadDone: boolean; // true after first auto-download completes/started
   aiEvalEnabled: boolean; // advanced: AI evaluates tapped acne zone in results
-  verifyAiResponse: boolean; // optionally verify and retry wrong-language AI output
   responseQuality: ResponseQuality; // LLM response quality preset
+  reasoningEnabled: boolean; // enable step-by-step reasoning in LLM output
 }

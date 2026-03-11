@@ -7,6 +7,6 @@ module.exports = {
   trailingComma: 'all',
   arrowParens: 'avoid',
   bracketSpacing: true,
-  endOfLine: 'lf',
+  endOfLine: 'auto',
   bracketSameLine: true,
 };

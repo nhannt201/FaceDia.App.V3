@@ -51,11 +51,6 @@ export async function loadPersistedSettings(): Promise<void> {
         type: 'settings/setSensitivity',
         payload: saved.sensitivity,
       });
-    if (saved.chatModel)
-      store.dispatch({
-        type: 'settings/setChatModel',
-        payload: saved.chatModel,
-      });
     if (saved.disclaimerAccepted)
       store.dispatch({ type: 'settings/acceptDisclaimer' });
     if (saved.gemmaAutoDownloadDone || saved.autoDownloadDone)
@@ -68,10 +63,10 @@ export async function loadPersistedSettings(): Promise<void> {
         type: 'settings/setAiEvalEnabled',
         payload: saved.aiEvalEnabled,
       });
-    if (saved.verifyAiResponse != null)
+    if (saved.reasoningEnabled != null)
       store.dispatch({
-        type: 'settings/setVerifyAiResponse',
-        payload: saved.verifyAiResponse,
+        type: 'settings/setReasoningEnabled',
+        payload: saved.reasoningEnabled,
       });
   }
 }

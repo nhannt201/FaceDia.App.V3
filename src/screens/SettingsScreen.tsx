@@ -37,7 +37,6 @@ import {
 import { clearHistory } from '@/store/slices/scanSlice';
 import { scanStorage } from '@/services/storage';
 
-import i18n from '@/i18n';
 import { ThemeMode } from '@/types';
 const appVersion: string = require('../../package.json').version;
 

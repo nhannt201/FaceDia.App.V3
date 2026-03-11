@@ -14,7 +14,7 @@ class KeepScreenOnModule(reactContext: ReactApplicationContext) :
 
     @ReactMethod
     fun setEnabled(enabled: Boolean, promise: Promise) {
-        val activity: Activity? = currentActivity
+        val activity: Activity? = reactApplicationContext.getCurrentActivity()
         if (activity == null) {
             promise.resolve(false)
             return

@@ -3,10 +3,7 @@ import settingsReducer, {
   acceptDisclaimer,
   setThemeMode,
   setSensitivity,
-  setChatModel,
-  setAutoDownloadDone,
-  setAiEvalEnabled,
-  setVerifyAiResponse,
+  setReasoningEnabled,
   resetSettings,
 } from '@/store/slices/settingsSlice';
 
@@ -19,7 +16,7 @@ describe('settingsSlice', () => {
     chatModel: 'qwen3_06b' as const,
     autoDownloadDone: false,
     aiEvalEnabled: true,
-    verifyAiResponse: false,
+    reasoningEnabled: false,
     responseQuality: 'balanced' as const,
   };
 
@@ -65,14 +62,9 @@ describe('settingsSlice', () => {
     expect(state.sensitivity).toBe(0.2);
   });
 
-  it('setChatModel changes chatModel', () => {
-    const state = settingsReducer(initialState, setChatModel('qwen3_5_2b'));
-    expect(state.chatModel).toBe('qwen3_5_2b');
-  });
-
-  it('setVerifyAiResponse changes verifyAiResponse', () => {
-    const state = settingsReducer(initialState, setVerifyAiResponse(true));
-    expect(state.verifyAiResponse).toBe(true);
+  it('setReasoningEnabled changes reasoningEnabled', () => {
+    const state = settingsReducer(initialState, setReasoningEnabled(true));
+    expect(state.reasoningEnabled).toBe(true);
   });
 
   it('resetSettings restores initial state', () => {
@@ -81,10 +73,10 @@ describe('settingsSlice', () => {
       disclaimerAccepted: true,
       themeMode: 'dark' as const,
       sensitivity: 0.3,
-      chatModel: 'qwen3_5_2b' as const,
+      chatModel: 'qwen3_06b' as const,
       autoDownloadDone: true,
       aiEvalEnabled: true,
-      verifyAiResponse: true,
+      reasoningEnabled: true,
       responseQuality: 'quality' as const,
     };
     const state = settingsReducer(modified, resetSettings());

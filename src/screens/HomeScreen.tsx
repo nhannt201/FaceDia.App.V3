@@ -37,10 +37,7 @@ import {
 } from '@/store/store';
 import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
 import { setLanguage } from '@/store/slices/settingsSlice';
-import {
-  setModelAvailable,
-  setModelLoaded,
-} from '@/store/slices/chatSlice';
+import { setModelAvailable, setModelLoaded } from '@/store/slices/chatSlice';
 import { scanStorage, settingsStorage } from '@/services/storage';
 import { initModels } from '@/services/mlService';
 import {
@@ -74,7 +71,6 @@ const HomeScreen = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const history = useSelector((state: RootState) => state.scan.history);
-  const chatModel = useSelector((state: RootState) => state.settings.chatModel);
   const [refreshing, setRefreshing] = useState(false);
   const lottieRef = useRef<LottieView>(null);
   const colors = useThemeColors();
