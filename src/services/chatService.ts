@@ -187,9 +187,7 @@ async function completeRaw(
 
   const qp = QUALITY_PARAMS[quality];
 
-  const nPredict = options?.maxTokens
-    ? Math.round(options.maxTokens * qp.maxTokensMul)
-    : Math.round((MODEL_CONFIG.nCtx <= 1024 ? 400 : 768) * qp.maxTokensMul);
+  const nPredict = options?.maxTokens ?? (MODEL_CONFIG.nCtx <= 1024 ? 400 : 768);
 
   // Stream filter: strip thinking tags
   let inThinkingBlock = false;

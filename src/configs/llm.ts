@@ -38,11 +38,10 @@ export const CHAT_BATCH_SIZES: Record<ChatRuntimeProfile, number> = {
 export interface QualityParams {
   temperature: number;
   top_p: number;
-  maxTokensMul: number;
 }
 
 export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
-  fast: { temperature: 0.5, top_p: 0.85, maxTokensMul: 0.6 },
-  balanced: { temperature: 0.7, top_p: 0.9, maxTokensMul: 1.0 },
-  quality: { temperature: 0.8, top_p: 0.95, maxTokensMul: 1.4 },
+  fast: { temperature: 0.5, top_p: 0.85 },
+  balanced: { temperature: 0.7, top_p: 0.9 },
+  quality: { temperature: 0.8, top_p: 0.95 },
 };

@@ -476,9 +476,9 @@ const ChatScreen: React.FC = () => {
           isUser
             ? [styles.messageBubbleUser, { backgroundColor: colors.primary }]
             : [
-                styles.messageBubbleAssistant,
-                { backgroundColor: colors.surface },
-              ],
+              styles.messageBubbleAssistant,
+              { backgroundColor: colors.surface },
+            ],
         ]}>
         {item.content ? (
           isUser ? (
