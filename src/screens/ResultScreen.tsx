@@ -410,69 +410,83 @@ const ResultScreen = () => {
     (text: string, textColor: string) => {
       const cleaned = text.replace(/\n{3,}/g, '\n\n');
       const lines = cleaned.split('\n');
+      const elements: React.ReactNode[] = [];
 
-      return lines.map((line, index) => {
+      lines.forEach((line, index) => {
         const trimmed = line.trimStart();
 
         if (trimmed === '') {
-          return <View key={`space-${index}`} style={styles.aiEvalSpacer} />;
+          elements.push(<View key={`space-${index}`} style={styles.aiEvalSpacer} />);
+          return;
         }
 
         if (/^#{1,3}\s/.test(trimmed)) {
           const heading = trimmed.replace(/^#+\s/, '');
-          return (
+          elements.push(
             <Text
               key={`heading-${index}`}
               style={[styles.aiEvalHeading, { color: textColor }]}>
               {renderInlineMarkdown(heading, textColor)}
-            </Text>
+            </Text>,
           );
+          return;
+        }
+
+        if (/^>\s?/.test(trimmed)) {
+          const content = trimmed.replace(/^>\s?/, '');
+          elements.push(
+            <View
+              key={`bq-${index}`}
+              style={[styles.aiEvalBlockquote, { borderLeftColor: colors.primary, backgroundColor: colors.primaryLight }]}>
+              <Text style={[styles.aiEvalBlockquoteText, { color: colors.textSecondary }]}>
+                {renderInlineMarkdown(content, colors.textSecondary)}
+              </Text>
+            </View>,
+          );
+          return;
         }
 
         if (/^[-•*]\s/.test(trimmed)) {
           const content = trimmed.replace(/^[-•*]\s/, '');
-          return (
+          elements.push(
             <View key={`bullet-${index}`} style={styles.aiEvalBulletRow}>
-              <Text style={[styles.aiEvalBullet, { color: textColor }]}>•</Text>
+              <Text style={[styles.aiEvalBullet, { color: colors.primary }]}>{'\u2022'}</Text>
               <Text style={[styles.aiEvalText, { color: textColor }]}>
                 {renderInlineMarkdown(content, textColor)}
               </Text>
-            </View>
+            </View>,
           );
+          return;
         }
 
         if (/^\d+[.)]\s/.test(trimmed)) {
           const marker = trimmed.match(/^\d+[.)]/)?.[0] ?? '';
           const content = trimmed.replace(/^\d+[.)]\s/, '');
-          return (
+          elements.push(
             <View key={`number-${index}`} style={styles.aiEvalBulletRow}>
-              <Text style={[styles.aiEvalBullet, { color: textColor }]}>
+              <Text style={[styles.aiEvalBullet, { color: colors.primary }]}>
                 {marker}
               </Text>
               <Text style={[styles.aiEvalText, { color: textColor }]}>
                 {renderInlineMarkdown(content, textColor)}
               </Text>
-            </View>
+            </View>,
           );
+          return;
         }
 
-        return (
+        elements.push(
           <Text
             key={`text-${index}`}
             style={[styles.aiEvalText, { color: textColor }]}>
             {renderInlineMarkdown(trimmed, textColor)}
-          </Text>
+          </Text>,
         );
       });
+
+      return elements;
     },
-    [
-      renderInlineMarkdown,
-      styles.aiEvalBullet,
-      styles.aiEvalBulletRow,
-      styles.aiEvalHeading,
-      styles.aiEvalSpacer,
-      styles.aiEvalText,
-    ],
+    [renderInlineMarkdown, styles, colors],
   );
 
   if (!result) {
@@ -1120,6 +1134,19 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.small,
       fontWeight: '700',
       minWidth: 18,
+      lineHeight: 18,
+      color: undefined,
+    },
+    aiEvalBlockquote: {
+      borderLeftWidth: 3,
+      borderRadius: 4,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 3,
+      marginVertical: 3,
+    },
+    aiEvalBlockquoteText: {
+      ...Typography.small,
+      fontStyle: 'italic',
       lineHeight: 18,
     },
     aiEvalText: {

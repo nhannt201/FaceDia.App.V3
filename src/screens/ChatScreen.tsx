@@ -359,61 +359,108 @@ const ChatScreen: React.FC = () => {
 
   // Markdown-like rendering for assistant messages
   const renderFormattedText = useCallback(
-    (text: string, textColor: string) => {
-      // Collapse 3+ consecutive newlines down to 2
+    (text: string, textColor: string, accentColor: string) => {
       const cleaned = text.replace(/\n{3,}/g, '\n\n');
       const lines = cleaned.split('\n');
-      return lines.map((line, i) => {
+      const elements: React.ReactNode[] = [];
+
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
         const trimmed = line.trimStart();
-        // Empty line → small paragraph gap (no explicit \n character)
+
+        // Empty line → paragraph gap
         if (trimmed === '') {
-          return <View key={i} style={{ height: 4 }} />;
+          elements.push(<View key={`gap-${i}`} style={{ height: 6 }} />);
+          i++;
+          continue;
         }
-        // Headings (#, ##, ###)
+
+        // Headings: #, ##, ###
         if (/^#{1,3}\s/.test(trimmed)) {
+          const level = (trimmed.match(/^(#+)/)?.[1].length ?? 1);
           const heading = trimmed.replace(/^#+\s/, '');
-          return (
-            <Text
-              key={i}
-              style={[
-                styles.messageText,
-                { color: textColor, fontWeight: '700', fontSize: 15 },
+          const isH1 = level === 1;
+          elements.push(
+            <View key={`h-${i}`} style={styles.mdHeadingRow}>
+              <Text style={[
+                styles.mdHeading,
+                { color: textColor, fontSize: isH1 ? 16 : 14 },
               ]}>
-              {renderInline(heading, textColor)}
-            </Text>
+                {renderInline(heading, textColor)}
+              </Text>
+            </View>,
           );
+          i++;
+          continue;
         }
-        // Bullet points (-, •, *)
+
+        // Blockquote: > ...
+        if (/^>\s?/.test(trimmed)) {
+          const content = trimmed.replace(/^>\s?/, '');
+          elements.push(
+            <View key={`bq-${i}`} style={[
+              styles.mdBlockquote,
+              { borderLeftColor: accentColor, backgroundColor: accentColor + '18' },
+            ]}>
+              <Text style={[styles.mdBlockquoteText, { color: textColor }]}>
+                {renderInline(content, textColor)}
+              </Text>
+            </View>,
+          );
+          i++;
+          continue;
+        }
+
+        // Bullet: -, •, *
         if (/^[-•*]\s/.test(trimmed)) {
           const content = trimmed.replace(/^[-•*]\s/, '');
-          return (
-            <Text key={i} style={[styles.messageText, { color: textColor }]}>
-              {'\u2022 '}
-              {renderInline(content, textColor)}
-            </Text>
+          elements.push(
+            <View key={`ul-${i}`} style={styles.mdBulletRow}>
+              <Text style={[styles.mdBulletDot, { color: accentColor }]}>{'\u2022'}</Text>
+              <Text style={[styles.mdBulletText, { color: textColor }]}>
+                {renderInline(content, textColor)}
+              </Text>
+            </View>,
           );
+          i++;
+          continue;
         }
-        // Numbered list
+
+        // Numbered list: 1. 2) etc.
         if (/^\d+[.)\s]/.test(trimmed)) {
-          return (
-            <Text key={i} style={[styles.messageText, { color: textColor }]}>
-              {renderInline(trimmed, textColor)}
-            </Text>
+          const marker = trimmed.match(/^(\d+[.)])/)?.[1] ?? '';
+          const content = trimmed.replace(/^\d+[.)\s]\s*/, '');
+          elements.push(
+            <View key={`ol-${i}`} style={styles.mdBulletRow}>
+              <Text style={[styles.mdBulletDot, { color: accentColor }]}>{marker}</Text>
+              <Text style={[styles.mdBulletText, { color: textColor }]}>
+                {renderInline(content, textColor)}
+              </Text>
+            </View>,
           );
+          i++;
+          continue;
         }
-        return (
-          <Text key={i} style={[styles.messageText, { color: textColor }]}>
+
+        // Regular paragraph
+        elements.push(
+          <Text key={`p-${i}`} style={[styles.messageText, { color: textColor }]}>
             {renderInline(line, textColor)}
-          </Text>
+          </Text>,
         );
-      });
+        i++;
+      }
+
+      return elements;
     },
     [renderInline],
   );
 
-  const renderMessage = ({ item }: { item: ChatMessage }) => {
+  const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => {
     const isUser = item.role === 'user';
     const textColor = isUser ? colors.white : colors.textPrimary;
+    const isStreaming = isGenerating && !isUser && index === messages.length - 1;
     return (
       <View
         style={[
@@ -423,6 +470,7 @@ const ChatScreen: React.FC = () => {
             : [
               styles.messageBubbleAssistant,
               { backgroundColor: colors.surface },
+              isStreaming && { width: '80%' },
             ],
         ]}>
         {item.content ? (
@@ -431,7 +479,7 @@ const ChatScreen: React.FC = () => {
               {item.content}
             </Text>
           ) : (
-            <View>{renderFormattedText(item.content, textColor)}</View>
+            <View>{renderFormattedText(item.content, textColor, colors.primary)}</View>
           )
         ) : (
           <TypingDots color={colors.textHint} />
@@ -667,6 +715,46 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   messageText: { ...Typography.body, lineHeight: 22 },
+  // ── Markdown elements ─────────────────────────────────────────────
+  mdHeadingRow: {
+    marginTop: Spacing.sm,
+    marginBottom: 2,
+  },
+  mdHeading: {
+    ...Typography.body,
+    fontWeight: '700',
+    lineHeight: 22,
+  },
+  mdBlockquote: {
+    borderLeftWidth: 3,
+    borderRadius: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    marginVertical: 4,
+  },
+  mdBlockquoteText: {
+    ...Typography.small,
+    fontStyle: 'italic',
+    lineHeight: 20,
+  },
+  mdBulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginVertical: 1,
+    gap: 4,
+  },
+  mdBulletDot: {
+    ...Typography.body,
+    fontSize: 18,
+    lineHeight: 22,
+    width: 16,
+    textAlign: 'center',
+  },
+  mdBulletText: {
+    ...Typography.body,
+    lineHeight: 22,
+    flex: 1,
+  },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
