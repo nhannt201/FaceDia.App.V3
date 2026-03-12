@@ -9,6 +9,7 @@ class AcneModelPackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
         return listOf(
             AcneModelModule(reactContext),
+            AssetPackModule(reactContext),
             KeepScreenOnModule(reactContext),
             DeviceInfoModule(reactContext),
         )

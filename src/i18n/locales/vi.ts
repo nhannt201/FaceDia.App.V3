@@ -9,6 +9,17 @@ export default {
     text: 'Ứng dụng chỉ mang tính chất tham khảo, không thay thế cho chuyên gia y tế. Vui lòng đến phòng khám da liễu gần nhất để được chẩn đoán chính xác.',
     accept: 'Tôi đã hiểu',
   },
+  loading: {
+    checkingModels: 'Đang kiểm tra mô hình AI...',
+    downloadingModels: 'Đang tải mô hình AI...',
+    downloadingChat: 'Đang tải mô hình chat...',
+    downloadFailed: 'Tải thất bại. Chat có thể không khả dụng.',
+    decryptingChat: 'Đang giải mã mô hình chat...',
+    loadingScanModels: 'Đang tải mô hình quét...',
+    loadingChatModel: 'Đang tải mô hình chat...',
+    ready: 'Sẵn sàng!',
+    error: 'Có lỗi xảy ra. Vui lòng khởi động lại ứng dụng.',
+  },
   home: {
     title: 'Trang chủ',
     welcome: 'Xin chào!',

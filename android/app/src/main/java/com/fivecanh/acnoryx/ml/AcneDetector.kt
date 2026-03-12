@@ -1,6 +1,5 @@
 package com.fivecanh.acnoryx.ml
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -18,7 +17,7 @@ data class Detection(
     val confidence: Float,
 )
 
-class AcneDetector(context: Context) {
+class AcneDetector(modelBytes: ByteArray) {
 
     private val ortEnv: OrtEnvironment = OrtEnvironment.getEnvironment()
     private val session: OrtSession
@@ -33,7 +32,6 @@ class AcneDetector(context: Context) {
     }
 
     init {
-        val modelBytes = ModelSecurity.loadModelSafe(context, "models/detection/model.onnx")
         session = ortEnv.createSession(modelBytes)
         inputName = session.inputNames.first()
     }

@@ -205,7 +205,7 @@ const ResultScreen = () => {
   }, []);
 
   useEffect(() => {
-    if (!aiEvalEnabled || !isModelLoaded) {
+    if (!aiEvalEnabled || !isModelLoaded || !hasAcne) {
       setAiOverviewText('');
       setAiOverviewLoading(false);
       return;
@@ -231,6 +231,7 @@ const ResultScreen = () => {
       summaryTypes,
       result.details.length,
       hasAcne,
+      language,
     );
 
     const runOverview = async () => {
@@ -303,7 +304,7 @@ const ResultScreen = () => {
     const confidence = ((selectedDetection.box.confidence || 0) * 100).toFixed(
       0,
     );
-    const userContent = buildZoneEvalMessage(types, confidence);
+    const userContent = buildZoneEvalMessage(types, confidence, language);
 
     const runAiEval = async () => {
       const ready = await initChat(chatModel, { profile: 'analysis' });
@@ -798,7 +799,7 @@ const ResultScreen = () => {
           </Card>
         )}
 
-        {aiEvalEnabled && isModelLoaded && (
+        {aiEvalEnabled && isModelLoaded && hasAcne && (
           <Card style={styles.aiOverviewCard}>
             <Text style={styles.aiOverviewTitle}>
               {t('result.aiOverviewTitle')}

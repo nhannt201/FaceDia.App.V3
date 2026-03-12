@@ -1,0 +1,10 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "ml_scan_pack"
+    dynamicDelivery {
+        deliveryType = "fast-follow"
+    }
+}
+// Plain model source files live in ml_scan_pack/models/ (not bundled).
+// Encrypted .enc files are written to src/main/assets/ by encryptScanPackModels.

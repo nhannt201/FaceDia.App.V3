@@ -3,6 +3,9 @@ package com.fivecanh.acnoryx.ml
 import android.content.Context
 import com.fivecanh.acnoryx.BuildConfig
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import javax.crypto.Cipher
@@ -88,6 +91,84 @@ object ModelSecurity {
         val iv = cipher.iv // auto-generated 12-byte IV
         val encrypted = cipher.doFinal(plainBytes)
         return iv + encrypted
+    }
+
+    /**
+     * Load and decrypt a model from an absolute file path (not from AssetManager).
+     * Used for scan models delivered via PAD packs.
+     */
+    fun loadFromFilePath(context: Context, encFilePath: String): ByteArray {
+        val encBytes = File(encFilePath).readBytes()
+        val key = deriveKey(context)
+        return decrypt(encBytes, key)
+    }
+
+    /**
+     * Streaming decrypt from [encFilePath] to [destFile].
+     *
+     * Uses chunked I/O so only ~64 KB is in memory at a time — safe for
+     * large files (e.g. 500+ MB GGUF models).
+     *
+     * Output is written to a temp file first; on success the temp file is
+     * atomically renamed to [destFile] so partial writes are never visible.
+     *
+     * @param progressCallback  Optional lambda called with 0.0–1.0 progress.
+     */
+    fun decryptToFile(
+        context: Context,
+        encFilePath: String,
+        destFile: File,
+        progressCallback: ((Float) -> Unit)? = null,
+    ) {
+        val key = deriveKey(context)
+        val encFile = File(encFilePath)
+        val totalBytes = encFile.length()
+
+        val tempFile = File(destFile.parent, "${destFile.name}.tmp")
+        tempFile.parentFile?.mkdirs()
+
+        try {
+            FileInputStream(encFile).use { fis ->
+                // Read 12-byte IV header
+                val iv = ByteArray(GCM_IV_LENGTH)
+                var read = 0
+                while (read < GCM_IV_LENGTH) {
+                    val n = fis.read(iv, read, GCM_IV_LENGTH - read)
+                    if (n == -1) throw SecurityException("Encrypted file too short: missing IV")
+                    read += n
+                }
+
+                val keySpec = SecretKeySpec(key, "AES")
+                val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
+                val cipher  = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec)
+
+                FileOutputStream(tempFile).use { fos ->
+                    val buf   = ByteArray(65536)
+                    var bytesRead = GCM_IV_LENGTH.toLong()
+                    var n: Int
+                    while (fis.read(buf).also { n = it } != -1) {
+                        val chunk = cipher.update(buf, 0, n)
+                        if (chunk != null) fos.write(chunk)
+                        bytesRead += n
+                        progressCallback?.invoke(bytesRead.toFloat() / totalBytes)
+                    }
+                    // doFinal verifies the GCM authentication tag — throws on tamper
+                    val finalChunk = cipher.doFinal()
+                    if (finalChunk != null) fos.write(finalChunk)
+                }
+            }
+
+            // Atomic rename: only visible once fully written and verified
+            destFile.delete()
+            if (!tempFile.renameTo(destFile)) {
+                tempFile.copyTo(destFile, overwrite = true)
+                tempFile.delete()
+            }
+        } catch (e: Exception) {
+            tempFile.delete()
+            throw e
+        }
     }
 
     private fun decrypt(data: ByteArray, key: ByteArray): ByteArray {

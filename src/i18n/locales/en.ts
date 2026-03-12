@@ -9,6 +9,17 @@ export default {
     text: 'This application is for reference purposes only and does not replace medical professionals. Please visit your nearest dermatology clinic for an accurate diagnosis.',
     accept: 'I Understand',
   },
+  loading: {
+    checkingModels: 'Checking AI models...',
+    downloadingModels: 'Downloading AI models...',
+    downloadingChat: 'Downloading chat model...',
+    downloadFailed: 'Download failed. Chat may be unavailable.',
+    decryptingChat: 'Decrypting chat model...',
+    loadingScanModels: 'Loading scan models...',
+    loadingChatModel: 'Loading chat model...',
+    ready: 'Ready!',
+    error: 'Something went wrong. Please restart the app.',
+  },
   home: {
     title: 'Home',
     welcome: 'Hello!',

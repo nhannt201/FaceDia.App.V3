@@ -56,7 +56,7 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
-export type ChatModelSize = 'qwen3_06b';
+export type ChatModelSize = 'acnoryx_08b';
 export type SensitivityPreset = 'sensitive' | 'balanced' | 'accurate';
 export type ResponseQuality = 'fast' | 'balanced' | 'quality';
 

@@ -32,9 +32,6 @@ export type { ChatRuntimeProfile } from '@/configs/llm';
 export type { ChatHistoryMessage } from '@/configs/prompts';
 export {
   isModelAvailable,
-  downloadModel,
-  cancelDownload,
-  isDownloadActive,
   deleteModel,
 } from '@/services/modelManager';
 export { llmQueue } from '@/services/llmQueue';
@@ -104,7 +101,7 @@ export async function initChat(
     await releaseChat();
   }
 
-  const modelPath = getModelPath(size);
+  const modelPath = await getModelPath(size);
   if (!(await RNFS.exists(modelPath))) return false;
 
   isLoading = true;

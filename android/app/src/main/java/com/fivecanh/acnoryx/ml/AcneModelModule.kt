@@ -8,6 +8,8 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.fivecanh.acnoryx.BuildConfig
+import com.google.android.play.core.assetpacks.AssetPackManagerFactory
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -28,11 +30,29 @@ class AcneModelModule(reactContext: ReactApplicationContext) :
         executor.execute {
             try {
                 val context = reactApplicationContext
-                detector = AcneDetector(context)
-                classifier = AcneClassifier(context)
+                val detectionBytes: ByteArray
+                val classificationBytes: ByteArray
+
+                if (!BuildConfig.DEBUG) {
+                    // Release: load from PAD pack (encrypted .enc files)
+                    val manager = AssetPackManagerFactory.getInstance(context)
+                    val scanLoc = manager.getPackLocation(AssetPackModule.SCAN_PACK)
+                        ?: throw IllegalStateException("ml_scan_pack PAD pack not available")
+                    val base = scanLoc.assetsPath()
+                    detectionBytes = ModelSecurity.loadFromFilePath(context, "$base/detection/model.onnx.enc")
+                    classificationBytes = ModelSecurity.loadFromFilePath(context, "$base/classification/model.tflite.enc")
+                } else {
+                    // Debug: load from app assets (plain files copied by copyDebugScanModels Gradle task)
+                    detectionBytes = ModelSecurity.loadModelSafe(context, "models/detection/model.onnx")
+                    classificationBytes = ModelSecurity.loadModelSafe(context, "models/classification/model.tflite")
+                }
+
+                detector = AcneDetector(detectionBytes)
+                classifier = AcneClassifier(classificationBytes)
                 isLoaded = true
                 promise.resolve(true)
             } catch (e: Exception) {
+                Log.e("AcneModelModule", "loadModels failed", e)
                 isLoaded = false
                 promise.reject("MODEL_LOAD_ERROR", e.message, e)
             }

@@ -1,7 +1,8 @@
 /**
  * LLM model definitions and runtime parameters.
  *
- * Single on-device model: Qwen3 0.6B Q4_K_M (chatml format).
+ * Single on-device model: Acnoryx fine-tuned Qwen3.5 Q4_K_M (chatml format).
+ * Delivered via Play Asset Delivery (ml_chat_pack), decrypted to filesDir on first launch.
  * All callers share these tuning values.
  */
 import type { ResponseQuality } from '@/types';
@@ -10,18 +11,13 @@ import type { ResponseQuality } from '@/types';
 
 export interface ModelDef {
   filename: string;
-  downloadUrl: string;
-  sizeMB: number;
   nCtx: number;
 }
 
-/** On-device chat model: Qwen3 0.6B Q4_K_M */
+/** On-device chat model: Acnoryx fine-tuned Qwen3.5 Q4_K_M */
 export const MODEL_CONFIG: ModelDef = {
-  filename: 'Qwen3-0.6B-Q4_K_M.gguf',
-  downloadUrl:
-    'https://huggingface.co/nhannt201/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
-  sizeMB: 400,
-  nCtx: 1024,
+  filename: 'acnoryx-chat.gguf',
+  nCtx: 2048,
 };
 
 // ── Runtime profiles ──────────────────────────────────────────────────

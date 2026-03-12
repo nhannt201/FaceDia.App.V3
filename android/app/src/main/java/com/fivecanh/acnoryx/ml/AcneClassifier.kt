@@ -1,6 +1,5 @@
 package com.fivecanh.acnoryx.ml
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import org.tensorflow.lite.Interpreter
@@ -12,7 +11,7 @@ data class ClassificationItem(
     val percent: Float,
 )
 
-class AcneClassifier(context: Context) {
+class AcneClassifier(modelBytes: ByteArray) {
 
     private val interpreter: Interpreter
 
@@ -41,7 +40,6 @@ class AcneClassifier(context: Context) {
     }
 
     init {
-        val modelBytes = ModelSecurity.loadModelSafe(context, "models/classification/model.tflite")
         val byteBuffer = ByteBuffer.allocateDirect(modelBytes.size)
         byteBuffer.order(ByteOrder.nativeOrder())
         byteBuffer.put(modelBytes)

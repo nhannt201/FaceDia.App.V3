@@ -14,10 +14,9 @@ export interface ChatHistoryMessage {
 // ── Quality prompt modifiers ──────────────────────────────────────────
 
 const QUALITY_INSTRUCTIONS: Record<ResponseQuality, string> = {
-  fast: '\n- Be very concise. Use short sentences. Maximum 3-4 bullet points. Skip detailed explanations.',
+  fast: ' Answer briefly in 2-3 short bullet points.',
   balanced: '',
-  quality:
-    '\n- Be thorough and detailed. Provide comprehensive explanations with examples when relevant.',
+  quality: ' Be thorough with detailed explanations and examples.',
 };
 
 // ── System prompt ─────────────────────────────────────────────────────
@@ -27,37 +26,12 @@ export function getSystemPrompt(
   quality: ResponseQuality = 'balanced',
   reasoning: boolean = false,
 ): string {
-  const langInstruction =
-    language === 'vi'
-      ? 'Always respond in Vietnamese (Tiếng Việt).'
-      : "Always respond in the user's language. Default to English.";
+  const langNote =
+    language === 'vi' ? ' Respond in Vietnamese.' : '';
 
   const qualityNote = QUALITY_INSTRUCTIONS[quality];
 
-  const reasoningNote = reasoning
-    ? '\n- Think step by step before answering. Show your reasoning process.'
-    : '';
-
-  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app.
-
-Your expertise:
-- Acne types (blackheads, whiteheads, papules, pustules, nodules, cysts), causes, and treatments
-- Skincare routines and product recommendations
-- Skin health and dermatology topics
-
-Rules:
-- Only answer questions about skincare, dermatology, and skin health.
-- If asked about unrelated topics, politely decline and suggest asking about skincare.
-- You are NOT a doctor. Remind users to see a dermatologist for serious concerns.
-- Be concise, friendly, and helpful.
-- Do NOT add excessive blank lines. Keep output compact and well-structured.
-- ${langInstruction}${qualityNote}${reasoningNote}
-
-Formatting:
-- Use short headings (## Heading) for each section.
-- Use bullet lists (- item) for listing information.
-- Use **bold** for key terms and important words.
-- Keep sentences short and easy to read on mobile.`;
+  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor. Be concise, friendly, helpful. Use markdown: ## headings, - bullets, **bold** for key terms.${langNote}${qualityNote}`;
 }
 
 // ── Prompt building (ChatML) ──────────────────────────────────────────
@@ -94,8 +68,8 @@ export function buildSuggestionsPrompt(lastReply: string): {
   const excerpt = lastReply.slice(0, 400).replace(/\n+/g, ' ').trim();
   return {
     systemPrompt:
-      'You are a skincare assistant. Generate concise follow-up questions.',
-    userContent: `Based on this skincare answer: "${excerpt}"\n\nWrite exactly 3 short follow-up questions (one per line, no numbering).`,
+      'You are a skincare assistant. Generate concise follow-up questions based on the conversation.',
+    userContent: `Based on this skincare conversation: "${excerpt}"\n\nWrite exactly 3 short follow-up questions the user might ask next. One per line, no numbering, no bullet points.`,
   };
 }
 
@@ -109,11 +83,15 @@ export function buildScanOverviewMessage(
   summaryTypes: string,
   count: number,
   hasAcne: boolean,
+  language: string = 'en',
 ): string {
-  if (!hasAcne) {
-    return 'Scan result: no clear acne pattern detected. Return markdown with "## Overview" heading, then 2 short bullet points (- item). Reassure the user and suggest simple skin care next steps.';
+  if (language === 'vi') {
+    return `Kết quả quét: phát hiện ${count} vùng mụn. Loại mụn chính: ${summaryTypes}. Hãy tóm tắt tình trạng da và gợi ý hướng chăm sóc phù hợp.`;
   }
-  return `Scan result: ${count} acne zones detected. Main types: ${summaryTypes}. Return markdown with "## Overview" heading, then 2-3 short bullet points (- item). Mention the main concern and 1-2 simple next steps. Keep each bullet short.`;
+  if (!hasAcne) {
+    return 'Scan result: no clear acne pattern detected. Reassure the user and suggest simple skincare next steps.';
+  }
+  return `Scan result: ${count} acne zones detected. Main types: ${summaryTypes}.`;
 }
 
 /**
@@ -122,6 +100,10 @@ export function buildScanOverviewMessage(
 export function buildZoneEvalMessage(
   types: string,
   confidence: string,
+  language: string = 'en',
 ): string {
-  return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}. Return markdown with "## Zone" heading, then 1-2 short bullet points (- item). Explain what it means and one simple care tip. Keep it brief and do not end mid-sentence.`;
+  if (language === 'vi') {
+    return `Bộ quét mụn phát hiện vùng này với độ tin cậy ${confidence}%. Phân loại: ${types}. Hãy phân tích và gợi ý cách xử lý.`;
+  }
+  return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}.`;
 }

@@ -1,4 +1,5 @@
 export enum ScreenName {
+  LOADING = 'Loading',
   MAIN_TAB = 'MainTab',
   HOME = 'Home',
   SETTINGS = 'Settings',

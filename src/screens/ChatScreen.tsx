@@ -6,7 +6,6 @@ import {
   TextInput,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Animated,
@@ -26,11 +25,7 @@ import {
   addMessage,
   updateLastMessage,
   setGenerating,
-  setModelLoaded,
-  setModelAvailable,
   setError,
-  setDownloading,
-  setDownloadProgress,
   clearChat,
   ChatMessage,
 } from '@/store/slices/chatSlice';
@@ -38,10 +33,7 @@ import {
   initChat,
   getAcneInfo,
   sendMessage,
-  isModelAvailable as checkModelAvailable,
-  downloadModel,
   generateSuggestions,
-  getLoadedModelSize,
   stopGeneration,
   llmQueue,
 } from '@/services/chatService';
@@ -119,9 +111,6 @@ const ChatScreen: React.FC = () => {
     messages,
     isGenerating,
     isModelLoaded,
-    isModelAvailable: modelAvail,
-    isDownloading,
-    downloadProgress,
   } = useSelector((s: RootState) => s.chat);
   const chatModel = useSelector((s: RootState) => s.settings.chatModel);
   const language = useSelector((s: RootState) => s.settings.language);
@@ -158,45 +147,6 @@ const ChatScreen: React.FC = () => {
       return () => clearTimeout(timer);
     }
   }, [messages]);
-
-  // Check model availability and auto-load
-  useEffect(() => {
-    const check = async () => {
-      // If a different model is currently loaded, mark as not loaded
-      const loadedSize = getLoadedModelSize();
-      if (loadedSize && loadedSize !== chatModel) {
-        dispatch(setModelLoaded(false));
-      }
-
-      // Check if model file already exists in documents
-      const available = await checkModelAvailable(chatModel);
-
-      dispatch(setModelAvailable(available));
-      if (available) {
-        dispatch(setModelLoaded(false));
-        const loaded = await initChat(chatModel);
-        dispatch(setModelLoaded(loaded));
-      } else {
-        dispatch(setModelLoaded(false));
-      }
-    };
-    check();
-  }, [dispatch, chatModel]);
-
-  const handleDownloadModel = useCallback(async () => {
-    dispatch(setDownloading(true));
-    dispatch(setDownloadProgress(0));
-
-    const ok = await downloadModel(chatModel, progress => {
-      dispatch(setDownloadProgress(progress));
-    });
-    dispatch(setDownloading(false));
-    if (ok) {
-      dispatch(setModelAvailable(true));
-      const loaded = await initChat(chatModel);
-      dispatch(setModelLoaded(loaded));
-    }
-  }, [dispatch, chatModel]);
 
   // Auto-generate acne info on first load if acneTypes provided
   useEffect(() => {
@@ -261,7 +211,7 @@ const ChatScreen: React.FC = () => {
           targetLanguage,
         );
         const chips = await sugPromise;
-        setSuggestions(chips);
+        setSuggestions(chips.filter(s => !s.includes('##')));
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         dispatch(updateLastMessage(t('chat.generationFailed')));
@@ -343,7 +293,7 @@ const ChatScreen: React.FC = () => {
           targetLanguage,
         );
         const chips = await sugPromise;
-        setSuggestions(chips);
+        setSuggestions(chips.filter(s => !s.includes('##')));
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         dispatch(updateLastMessage(t('chat.generationFailed')));
@@ -410,14 +360,14 @@ const ChatScreen: React.FC = () => {
   // Markdown-like rendering for assistant messages
   const renderFormattedText = useCallback(
     (text: string, textColor: string) => {
-      // Clean up excessive blank lines
+      // Collapse 3+ consecutive newlines down to 2
       const cleaned = text.replace(/\n{3,}/g, '\n\n');
       const lines = cleaned.split('\n');
       return lines.map((line, i) => {
         const trimmed = line.trimStart();
-        // Skip empty lines but keep spacing
+        // Empty line → small paragraph gap (no explicit \n character)
         if (trimmed === '') {
-          return <Text key={i}>{'\n'}</Text>;
+          return <View key={i} style={{ height: 4 }} />;
         }
         // Headings (#, ##, ###)
         if (/^#{1,3}\s/.test(trimmed)) {
@@ -430,7 +380,6 @@ const ChatScreen: React.FC = () => {
                 { color: textColor, fontWeight: '700', fontSize: 15 },
               ]}>
               {renderInline(heading, textColor)}
-              {'\n'}
             </Text>
           );
         }
@@ -439,9 +388,8 @@ const ChatScreen: React.FC = () => {
           const content = trimmed.replace(/^[-•*]\s/, '');
           return (
             <Text key={i} style={[styles.messageText, { color: textColor }]}>
-              {'  \u2022 '}
+              {'\u2022 '}
               {renderInline(content, textColor)}
-              {'\n'}
             </Text>
           );
         }
@@ -449,16 +397,13 @@ const ChatScreen: React.FC = () => {
         if (/^\d+[.)\s]/.test(trimmed)) {
           return (
             <Text key={i} style={[styles.messageText, { color: textColor }]}>
-              {'  '}
               {renderInline(trimmed, textColor)}
-              {'\n'}
             </Text>
           );
         }
         return (
           <Text key={i} style={[styles.messageText, { color: textColor }]}>
             {renderInline(line, textColor)}
-            {i < lines.length - 1 ? '\n' : ''}
           </Text>
         );
       });
@@ -529,62 +474,6 @@ const ChatScreen: React.FC = () => {
           {t('chat.aiDisclaimer')}
         </Text>
       </View>
-
-      {/* Model status banner */}
-      {!modelAvail && !isDownloading && (
-        <View style={[styles.banner, { backgroundColor: colors.disclaimerBg }]}>
-          <View style={styles.bannerContent}>
-            <Text style={[styles.bannerText, { color: colors.disclaimerText }]}>
-              {t('chat.modelNotAvailable')}
-            </Text>
-          </View>
-          <TouchableOpacity
-            onPress={handleDownloadModel}
-            style={[styles.downloadBtn, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.downloadBtnText, { color: colors.white }]}>
-              {t('chat.downloadModel')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {isDownloading && (
-        <View style={[styles.banner, { backgroundColor: colors.primaryLight }]}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <View style={styles.downloadContent}>
-            <Text style={[styles.bannerText, { color: colors.textSecondary }]}>
-              {t('chat.downloading', {
-                percent: Math.round(downloadProgress * 100),
-              })}
-            </Text>
-            <View
-              style={[styles.progressBar, { backgroundColor: colors.border }]}>
-              <View
-                style={[
-                  styles.progressFill,
-                  {
-                    width: `${downloadProgress * 100}%`,
-                    backgroundColor: colors.primary,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-        </View>
-      )}
-
-      {modelAvail && !isModelLoaded && (
-        <View style={[styles.banner, { backgroundColor: colors.primaryLight }]}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text
-            style={[
-              styles.bannerText,
-              { color: colors.textSecondary, marginLeft: Spacing.sm },
-            ]}>
-            {t('chat.loadingModel')}
-          </Text>
-        </View>
-      )}
 
       {/* Messages */}
       {messages.length === 0 ? (
@@ -751,13 +640,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { ...Typography.subtitle },
   headerSpacer: { width: 40 },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-  },
-  bannerText: { ...Typography.caption },
   aiDisclaimer: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.xs,
@@ -808,33 +690,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: Spacing.sm,
-  },
-  downloadBtn: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: BorderRadius.sm,
-    marginLeft: Spacing.sm,
-  },
-  downloadBtnText: {
-    ...Typography.captionMedium,
-    fontWeight: '600',
-  },
-  bannerContent: {
-    flex: 1,
-  },
-  downloadContent: {
-    flex: 1,
-    marginLeft: Spacing.sm,
-  },
-  progressBar: {
-    height: 4,
-    borderRadius: 2,
-    marginTop: Spacing.xs,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 4,
-    borderRadius: 2,
   },
   suggestionsWrap: {
     flexDirection: 'row',

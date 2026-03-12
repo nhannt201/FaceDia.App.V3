@@ -160,15 +160,46 @@ android {
             useLegacyPackaging = false
         }
     }
+
+    assetPacks = [":ml_scan_pack", ":ml_chat_pack"]
 }
 
 // ── ML Model Encryption ────────────────────────────────────────────
-// Encrypts plain model files to .enc using AES-256-GCM with a key
-// derived from the release signing certificate (same as ModelSecurity.kt).
-// Run manually:  ./gradlew encryptModels
-// Runs automatically before release asset merging.
-task encryptModels {
-    description = 'Encrypt ML model files for release builds'
+// All models are AES-256-GCM encrypted at build time and delivered via
+// Google Play Asset Delivery packs (ml_scan_pack, ml_chat_pack).
+//
+// Debug builds: scan models loaded from app assets (plain), chat model
+//   loaded from filesDir — push via:  ./gradlew pushChatModelForDebug
+// Release builds: scan models from ml_scan_pack (.enc), chat model
+//   decrypted from ml_chat_pack into app filesDir on first launch.
+//
+// Run manually: ./gradlew encryptScanPackModels encryptChatModel
+// Runs automatically before release AAB bundling.
+// ── Shared encryption helper ──────────────────────────────────────
+def encryptModelFile(File plainFile, File encFile) {
+    def packageName = "com.fivecanh.acnoryx"
+    def salt = "acnoryx_ml_2026_5canh_private"
+    def combined = "${modelCertHash}:${packageName}:${salt}"
+    def keyDigest = java.security.MessageDigest.getInstance("SHA-256")
+    def key = keyDigest.digest(combined.getBytes("UTF-8"))
+
+    def plainBytes = plainFile.bytes
+    def keySpec = new javax.crypto.spec.SecretKeySpec(key, "AES")
+    def cipher  = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keySpec)
+    def iv = cipher.getIV()
+    def encrypted = cipher.doFinal(plainBytes)
+
+    def output = new ByteArrayOutputStream()
+    output.write(iv)
+    output.write(encrypted)
+    encFile.bytes = output.toByteArray()
+    println "✓ Encrypted: ${plainFile.name} → ${encFile.name} (${encFile.length()} bytes)"
+}
+
+// ── Encrypt scan models for PAD scan pack ────────────────────────
+task encryptScanPackModels {
+    description = 'Encrypt scan model files into ml_scan_pack assets (PAD)'
     group = 'ml'
 
     doLast {
@@ -176,78 +207,152 @@ task encryptModels {
             throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
         }
 
+        // Source: ml_scan_pack/models/ (plain files, not bundled in pack)
+        // Output: ml_scan_pack/src/main/assets/ (.enc files, bundled in pack)
+        def srcDir    = file("../../ml_scan_pack/models")
+        def assetsDir = file("../../ml_scan_pack/src/main/assets")
+
+        ["detection/model.onnx", "classification/model.tflite"].each { modelPath ->
+            def plainFile = new File(srcDir, modelPath)
+            def encFile   = new File(assetsDir, "${modelPath}.enc")
+
+            if (!plainFile.exists()) {
+                println "⏭ Skipping ${modelPath}: plain file not found in ml_scan_pack/models"
+                return
+            }
+
+            encFile.parentFile.mkdirs()
+            encryptModelFile(plainFile, encFile)
+        }
+    }
+}
+
+// ── Encrypt GGUF chat model for PAD chat pack ────────────────────
+task encryptChatModel {
+    description = 'Encrypt GGUF chat model into ml_chat_pack assets (PAD). Streaming-safe.'
+    group = 'ml'
+
+    doLast {
+        if (modelCertHash.isEmpty()) {
+            throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
+        }
+
+        // Source: ml_chat_pack/models/acnoryx-chat.gguf (plain, not bundled)
+        // Output: ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc (bundled in pack)
+        def plainFile = file("../../ml_chat_pack/models/acnoryx-chat.gguf")
+        def encFile   = file("../../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc")
+
+        if (!plainFile.exists()) {
+            println "⏭ Skipping chat model: acnoryx-chat.gguf not found in ml_chat_pack/models"
+            return
+        }
+
+        encFile.parentFile.mkdirs()
+
+        // For large files, use streaming encryption to avoid heap pressure
         def packageName = "com.fivecanh.acnoryx"
         def salt = "acnoryx_ml_2026_5canh_private"
         def combined = "${modelCertHash}:${packageName}:${salt}"
         def keyDigest = java.security.MessageDigest.getInstance("SHA-256")
         def key = keyDigest.digest(combined.getBytes("UTF-8"))
+        def keySpec = new javax.crypto.spec.SecretKeySpec(key, "AES")
+        def cipher  = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keySpec)
+        def iv = cipher.getIV()
 
-        def modelsDir = file("src/main/assets/models")
-        ["detection/model.onnx", "classification/model.tflite"].each { modelPath ->
-            def plainFile = new File(modelsDir, modelPath)
-            def encFile   = new File(modelsDir, "${modelPath}.enc")
-
-            if (!plainFile.exists()) {
-                println "⏭ Skipping ${modelPath}: plain file not found"
-                return
+        encFile.withOutputStream { out ->
+            out.write(iv)                // 12-byte IV header
+            def buf = new byte[65536]   // 64 KB chunks
+            plainFile.withInputStream { inp ->
+                int n
+                while ((n = inp.read(buf)) != -1) {
+                    def chunk = cipher.update(buf, 0, n)
+                    if (chunk) out.write(chunk)
+                }
             }
+            def finalBytes = cipher.doFinal()  // GCM tag appended
+            if (finalBytes) out.write(finalBytes)
+        }
 
-            def plainBytes = plainFile.bytes
-            def keySpec = new javax.crypto.spec.SecretKeySpec(key, "AES")
-            def cipher  = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keySpec)
-            def iv = cipher.getIV()
-            def encrypted = cipher.doFinal(plainBytes)
+        println "✓ Encrypted chat model: acnoryx-chat.gguf → acnoryx-chat.gguf.enc (${encFile.length()} bytes)"
+    }
+}
 
-            def output = new ByteArrayOutputStream()
-            output.write(iv)
-            output.write(encrypted)
-            encFile.bytes = output.toByteArray()
+// ── Debug: copy plain scan models from ml_scan_pack/models/ into app assets ─
+// app/src/main/assets/models/ is gitignored and populated here at build time.
+// Release builds never run this task, so models/ is absent from the released APK
+// (all models come from PAD packs in release).
+task copyDebugScanModels(type: Copy) {
+    description = 'Copy plain scan models from ml_scan_pack/models/ into app assets for debug builds'
+    group = 'ml'
 
-            println "✓ Encrypted: ${modelPath} → ${modelPath}.enc (${encFile.length()} bytes)"
+    from('../ml_scan_pack/models') {
+        include 'detection/model.onnx'
+        include 'classification/model.tflite'
+        include 'classification/class_names.txt'
+        include 'classification/model_metadata.json'
+    }
+    into('src/main/assets/models')
+
+    doFirst {
+        def src = file('../ml_scan_pack/models')
+        if (!src.exists()) {
+            throw new IllegalStateException(
+                "Scan model source not found: ${src.absolutePath}\n" +
+                "Check out the model files or run the project setup.")
         }
     }
 }
 
-// Auto-encrypt models before release asset merging
+// Auto-encrypt PAD pack models before release bundle/install.
+// Plain files in PAD source directories are the encryption *inputs* and are
+// excluded from the published pack via aaptOptions in each pack's build.gradle.
 tasks.configureEach { task ->
-    if (task.name ==~ /merge.*ReleaseAssets/) {
-        task.dependsOn encryptModels
+    if (task.name ==~ /merge.*ReleaseAssets/ || task.name ==~ /bundle.*Release.*/) {
+        task.dependsOn encryptScanPackModels
+        task.dependsOn encryptChatModel
+    }
+    // Hook copy task into debug builds so app assets are always fresh.
+    if (task.name ==~ /mergeDebugAssets/) {
+        task.dependsOn copyDebugScanModels
     }
 }
 
-// Strip plain (unencrypted) model files from release builds and gzip encrypted models
-android.applicationVariants.configureEach { variant ->
-    if (variant.buildType.name == "release") {
-        variant.mergeAssetsProvider.get().doLast {
-            def assetsDir = it.outputDir.get().asFile
-            ["models/detection/model.onnx",
-             "models/classification/model.tflite",
-             "models/classification/class_names.txt",
-             "models/classification/model_metadata.json",
-             "models/README.md"].each { path ->
-                def f = new File(assetsDir, path)
-                if (f.exists()) {
-                    f.delete()
-                    println "🔒 Removed from release: ${path}"
-                }
-            }
+// ── Debug helper ─────────────────────────────────────────────────────
+// Pushes the plain GGUF to the connected device filesDir so debug builds
+// can use the chat model without going through PAD.
+//
+// Usage:  ./gradlew pushChatModelForDebug
+//   (device must be connected via ADB)
+task pushChatModelForDebug {
+    group = 'ml'
+    description = 'Push plain GGUF chat model to connected Android device for debug testing'
 
-            // Gzip the encrypted model files for smaller AAB/APK
-            ["models/detection/model.onnx.enc",
-             "models/classification/model.tflite.enc"].each { path ->
-                def f = new File(assetsDir, path)
-                if (f.exists()) {
-                    def gzFile = new File(assetsDir, "${path}.gz")
-                    new java.util.zip.GZIPOutputStream(new FileOutputStream(gzFile)).withStream { gz ->
-                        f.withInputStream { input -> input.transferTo(gz) }
-                    }
-                    def origSize = f.length()
-                    f.delete()
-                    println "📦 Compressed: ${path} (${origSize} → ${gzFile.length()} bytes, ${Math.round((1 - gzFile.length() / (double)origSize) * 100)}% smaller)"
-                }
-            }
+    doLast {
+        // Also update pushChatModelForDebug source (same plain file)
+        def chatCandidates = [
+            file("../ml_chat_pack/models/acnoryx-chat.gguf"),
+            new File(System.getProperty("user.home"),
+                ".lmstudio/models/nhannt201/acnoryx/acnoryx-0.8b-q4_k_m.gguf"),
+        ]
+        def gguf = chatCandidates.find { it.exists() }
+
+        if (gguf == null) {
+            throw new IllegalStateException(
+                "acnoryx-chat.gguf not found. Checked:\n" +
+                chatCandidates.collect { "  ${it.absolutePath}" }.join("\n")
+            )
         }
+
+        // Push to app-external scoped storage — writable via adb without root/run-as.
+        // On first launch after push, prepareChatModel() copies to internal filesDir.
+        def devicePath = '/sdcard/Android/data/com.fivecanh.acnoryx/files/acnoryx-chat.gguf'
+        println "📦 Pushing ${gguf.absolutePath} (${Math.round(gguf.length() / 1_000_000)}MB)..."
+        // Ensure the target directory exists on device
+        project.exec { commandLine 'adb', 'shell', 'mkdir', '-p',
+            '/sdcard/Android/data/com.fivecanh.acnoryx/files' }
+        project.exec { commandLine 'adb', 'push', gguf.absolutePath, devicePath }
+        println "✓ Chat model pushed. Launch (or relaunch) the app — it will copy the model on startup."
     }
 }
 
@@ -264,6 +369,9 @@ dependencies {
     // Firebase Analytics
     implementation(platform("com.google.firebase:firebase-bom:34.10.0"))
     implementation("com.google.firebase:firebase-analytics")
+
+    // Play Asset Delivery
+    implementation("com.google.android.play:asset-delivery:2.2.2")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

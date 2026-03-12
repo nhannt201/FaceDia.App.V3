@@ -1,0 +1,11 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "ml_chat_pack"
+    dynamicDelivery {
+        deliveryType = "on-demand"
+    }
+}
+// Plain GGUF source lives in ml_chat_pack/models/ (not bundled).
+// The encrypted acnoryx-chat.gguf.enc is written to src/main/assets/chat/
+// by the encryptChatModel Gradle task.

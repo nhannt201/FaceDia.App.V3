@@ -13,7 +13,7 @@ const initialState: AppSettings = {
   disclaimerAccepted: false,
   themeMode: 'system',
   sensitivity: 0.05,
-  chatModel: 'qwen3_06b',
+  chatModel: 'acnoryx_08b',
   autoDownloadDone: false,
   aiEvalEnabled: true,
   responseQuality: 'balanced',

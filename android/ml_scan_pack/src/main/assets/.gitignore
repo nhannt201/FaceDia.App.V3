@@ -1,0 +1,4 @@
+# Large model files - not committed to git
+*.gguf
+*.onnx
+*.tflite
