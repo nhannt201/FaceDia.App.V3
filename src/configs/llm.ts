@@ -48,7 +48,7 @@ export interface QualityParams {
 }
 
 export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
-  fast:     { temperature: 0.5, top_p: 0.85, penalty_repeat: 1.15, min_p: 0.06 },
+  fast: { temperature: 0.5, top_p: 0.85, penalty_repeat: 1.15, min_p: 0.06 },
   balanced: { temperature: 0.7, top_p: 0.90, penalty_repeat: 1.12, min_p: 0.05 },
-  quality:  { temperature: 0.8, top_p: 0.95, penalty_repeat: 1.10, min_p: 0.03 },
+  quality: { temperature: 0.8, top_p: 0.95, penalty_repeat: 1.10, min_p: 0.03 },
 };

@@ -193,8 +193,8 @@ async function completeRaw(
   // Qwen3 0.8B can enter thinking loops and never emit <|im_end|>.
   // If a 25-char tail pattern repeats ≥ 4 times in the last 600 chars
   // we kill the completion immediately so the user sees a usable answer.
-  const LOOP_MIN_LEN    = 150;
-  const LOOP_WINDOW     = 25;
+  const LOOP_MIN_LEN = 150;
+  const LOOP_WINDOW = 25;
   const LOOP_MAX_REPEAT = 4;
   const LOOP_SEARCH_LEN = 600;
   let loopDetected = false;

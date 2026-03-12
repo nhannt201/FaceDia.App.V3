@@ -128,9 +128,8 @@ const HomeScreen = () => {
           )} ${item.topAcnePercent}%`,
       )
       .join('. ');
-    const input = `${recent.length} ${
-      language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'
-    }. ${summaryInput}.`;
+    const input = `${recent.length} ${language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'
+      }. ${summaryInput}.`;
 
     let cancelled = false;
     const gen = generateHistorySummary(input, language);

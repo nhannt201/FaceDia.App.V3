@@ -609,16 +609,16 @@ const ChatScreen: React.FC = () => {
                 style={
                   chipAnims[i]
                     ? {
-                        opacity: chipAnims[i],
-                        transform: [
-                          {
-                            translateY: chipAnims[i].interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [8, 0],
-                            }),
-                          },
-                        ],
-                      }
+                      opacity: chipAnims[i],
+                      transform: [
+                        {
+                          translateY: chipAnims[i].interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [8, 0],
+                          }),
+                        },
+                      ],
+                    }
                     : undefined
                 }>
                 <TouchableOpacity
