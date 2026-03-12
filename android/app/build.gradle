@@ -176,10 +176,10 @@ android {
 // Run manually: ./gradlew encryptScanPackModels encryptChatModel
 // Runs automatically before release AAB bundling.
 // ── Shared encryption helper ──────────────────────────────────────
-def encryptModelFile(File plainFile, File encFile) {
+def encryptModelFile(File plainFile, File encFile, String certHash) {
     def packageName = "com.fivecanh.acnoryx"
     def salt = "acnoryx_ml_2026_5canh_private"
-    def combined = "${modelCertHash}:${packageName}:${salt}"
+    def combined = "${certHash}:${packageName}:${salt}"
     def keyDigest = java.security.MessageDigest.getInstance("SHA-256")
     def key = keyDigest.digest(combined.getBytes("UTF-8"))
 
@@ -209,8 +209,8 @@ task encryptScanPackModels {
 
         // Source: ml_scan_pack/models/ (plain files, not bundled in pack)
         // Output: ml_scan_pack/src/main/assets/ (.enc files, bundled in pack)
-        def srcDir    = file("../../ml_scan_pack/models")
-        def assetsDir = file("../../ml_scan_pack/src/main/assets")
+        def srcDir    = file("../ml_scan_pack/models")
+        def assetsDir = file("../ml_scan_pack/src/main/assets")
 
         ["detection/model.onnx", "classification/model.tflite"].each { modelPath ->
             def plainFile = new File(srcDir, modelPath)
@@ -222,7 +222,7 @@ task encryptScanPackModels {
             }
 
             encFile.parentFile.mkdirs()
-            encryptModelFile(plainFile, encFile)
+            encryptModelFile(plainFile, encFile, modelCertHash)
         }
     }
 }
@@ -239,8 +239,8 @@ task encryptChatModel {
 
         // Source: ml_chat_pack/models/acnoryx-chat.gguf (plain, not bundled)
         // Output: ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc (bundled in pack)
-        def plainFile = file("../../ml_chat_pack/models/acnoryx-chat.gguf")
-        def encFile   = file("../../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc")
+        def plainFile = file("../ml_chat_pack/models/acnoryx-chat.gguf")
+        def encFile   = file("../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc")
 
         if (!plainFile.exists()) {
             println "⏭ Skipping chat model: acnoryx-chat.gguf not found in ml_chat_pack/models"
