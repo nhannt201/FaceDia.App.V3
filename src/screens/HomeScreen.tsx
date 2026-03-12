@@ -95,11 +95,13 @@ const HomeScreen = () => {
     if (!isModelLoaded) return;
     let cancelled = false;
     const gen = generateHomeSubtitle(language);
-    gen.promise.then(s => {
-      if (!cancelled && s.length > 0) {
-        setAiSubtitle(s);
-      }
-    });
+    gen.promise
+      .then(s => {
+        if (!cancelled && s.length > 0) {
+          setAiSubtitle(s);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
       gen.cancel();
@@ -133,11 +135,13 @@ const HomeScreen = () => {
 
     let cancelled = false;
     const gen = generateHistorySummary(input, language);
-    gen.promise.then(s => {
-      if (!cancelled && s.length > 0) {
-        setHistorySummary(s);
-      }
-    });
+    gen.promise
+      .then(s => {
+        if (!cancelled && s.length > 0) {
+          setHistorySummary(s);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
       gen.cancel();

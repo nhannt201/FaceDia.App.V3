@@ -139,11 +139,13 @@ const ChatScreen: React.FC = () => {
     if (!isModelLoaded) return;
     let cancelled = false;
     const gen = generateDynamicQuestions(language);
-    gen.promise.then(qs => {
-      if (!cancelled && qs.length > 0) {
-        setDynamicQuestions(qs);
-      }
-    });
+    gen.promise
+      .then(qs => {
+        if (!cancelled && qs.length > 0) {
+          setDynamicQuestions(qs);
+        }
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
       gen.cancel();
