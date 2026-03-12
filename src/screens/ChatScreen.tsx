@@ -145,7 +145,7 @@ const ChatScreen: React.FC = () => {
           setDynamicQuestions(qs);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
       gen.cancel();

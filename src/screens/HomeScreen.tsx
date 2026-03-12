@@ -101,7 +101,7 @@ const HomeScreen = () => {
           setAiSubtitle(s);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
       gen.cancel();
@@ -141,7 +141,7 @@ const HomeScreen = () => {
           setHistorySummary(s);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
       gen.cancel();
