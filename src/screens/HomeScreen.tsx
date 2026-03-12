@@ -43,8 +43,11 @@ import { initModels } from '@/services/mlService';
 import {
   isModelAvailable as checkModelAvailable,
   initChat,
+  generateHomeSubtitle,
+  generateHistorySummary,
 } from '@/services/chatService';
 import { ScanHistoryItem } from '@/types';
+import { useTypewriter } from '@/utils/useTypewriter';
 
 const getTimeGreeting = (t: any): string => {
   const hour = new Date().getHours();
@@ -71,12 +74,76 @@ const HomeScreen = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const history = useSelector((state: RootState) => state.scan.history);
+  const language = useSelector((state: RootState) => state.settings.language);
+  const isModelLoaded = useSelector((s: RootState) => s.chat.isModelLoaded);
   const [refreshing, setRefreshing] = useState(false);
+  const [aiSubtitle, setAiSubtitle] = useState('');
+  const [historySummary, setHistorySummary] = useState('');
   const lottieRef = useRef<LottieView>(null);
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const greeting = useMemo(() => getTimeGreeting(t), [t]);
-  const subtitle = useMemo(() => getRandomSubtitle(t), [t]);
+
+  // Typewriter / stream reveal for AI-generated text
+  const displayedAiSubtitle = useTypewriter(aiSubtitle, 20);
+  const displayedHistorySummary = useTypewriter(historySummary, 15);
+
+  const subtitle = displayedAiSubtitle || getRandomSubtitle(t);
+
+  // Generate AI subtitle when model is loaded
+  useEffect(() => {
+    if (!isModelLoaded) return;
+    let cancelled = false;
+    const gen = generateHomeSubtitle(language);
+    gen.promise.then(s => {
+      if (!cancelled && s.length > 0) {
+        setAiSubtitle(s);
+      }
+    });
+    return () => {
+      cancelled = true;
+      gen.cancel();
+    };
+  }, [isModelLoaded, language]);
+
+  // Generate history summary when model is loaded and history exists
+  useEffect(() => {
+    if (!isModelLoaded || history.length === 0) {
+      setHistorySummary('');
+      return;
+    }
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const recent = history.filter(
+      (item: ScanHistoryItem) => item.timestamp >= thirtyDaysAgo,
+    );
+    if (recent.length === 0) {
+      setHistorySummary('');
+      return;
+    }
+    const summaryInput = recent
+      .map(
+        (item: ScanHistoryItem, i: number) =>
+          `${language === 'vi' ? 'Lần' : 'Scan'} ${i + 1}: ${t(
+            `acneTypes.${item.topAcneType}`,
+          )} ${item.topAcnePercent}%`,
+      )
+      .join('. ');
+    const input = `${recent.length} ${
+      language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'
+    }. ${summaryInput}.`;
+
+    let cancelled = false;
+    const gen = generateHistorySummary(input, language);
+    gen.promise.then(s => {
+      if (!cancelled && s.length > 0) {
+        setHistorySummary(s);
+      }
+    });
+    return () => {
+      cancelled = true;
+      gen.cancel();
+    };
+  }, [isModelLoaded, history, language, t]);
 
   const loadHistory = useCallback(async () => {
     const items = await scanStorage.getHistory();
@@ -234,6 +301,24 @@ const HomeScreen = () => {
           <DisclaimerBanner />
         </View>
 
+        {/* AI History Summary */}
+        {historySummary.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>
+              {t('home.historySummaryTitle')}
+            </Text>
+            <View
+              style={[
+                styles.summaryCard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}>
+              <Text style={[styles.summaryText, { color: colors.textPrimary }]}>
+                {displayedHistorySummary}
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* History */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('home.historyTitle')}</Text>
@@ -335,6 +420,15 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.subtitle,
       color: colors.textPrimary,
       marginBottom: Spacing.md,
+    },
+    summaryCard: {
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      padding: Spacing.md,
+    },
+    summaryText: {
+      ...Typography.body,
+      lineHeight: 22,
     },
   });
 

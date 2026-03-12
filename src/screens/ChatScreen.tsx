@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -34,10 +34,12 @@ import {
   getAcneInfo,
   sendMessage,
   generateSuggestions,
+  generateDynamicQuestions,
   stopGeneration,
   llmQueue,
 } from '@/services/chatService';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
+import { useTypewriter } from '@/utils/useTypewriter';
 
 // Animated typing dots shown while bot generates a response
 const TypingDots: React.FC<{ color: string }> = ({ color }) => {
@@ -124,11 +126,73 @@ const ChatScreen: React.FC = () => {
   const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
   const [inputText, setInputText] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const flatListRef = useRef<FlatList>(null);
 
-  const quickSuggestions: string[] = t('chat.quickSuggestions', {
-    returnObjects: true,
-  }) as any;
+  const fallbackQuestions = useMemo<string[]>(
+    () => t('chat.quickSuggestions', { returnObjects: true }) as any,
+    [t],
+  );
+
+  // Generate dynamic questions when model is ready
+  useEffect(() => {
+    if (!isModelLoaded) return;
+    let cancelled = false;
+    const gen = generateDynamicQuestions(language);
+    gen.promise.then(qs => {
+      if (!cancelled && qs.length > 0) {
+        setDynamicQuestions(qs);
+      }
+    });
+    return () => {
+      cancelled = true;
+      gen.cancel();
+    };
+  }, [isModelLoaded, language]);
+
+  const quickSuggestions = useMemo(
+    () => (dynamicQuestions.length > 0 ? dynamicQuestions : fallbackQuestions),
+    [dynamicQuestions, fallbackQuestions],
+  );
+
+  // ── Welcome-screen typewriter effect ─────────────────────────────────
+  // Only runs when empty state is visible (messages.length === 0)
+  const inEmptyState = messages.length === 0;
+  const welcomeTitleStr = inEmptyState ? t('chat.welcomeTitle') : '';
+  const welcomeSubtitleStr = inEmptyState ? t('chat.welcomeSubtitle') : '';
+  const titleTypeDuration = welcomeTitleStr.length * 25 + 200;
+  const typedWelcomeTitle = useTypewriter(welcomeTitleStr, 25, 200);
+  const typedWelcomeSubtitle = useTypewriter(
+    welcomeSubtitleStr,
+    18,
+    inEmptyState ? titleTypeDuration + 120 : 0,
+  );
+
+  // ── Chip stagger fade-in (only for AI-generated dynamic questions) ────
+  const [chipAnims, setChipAnims] = useState<Animated.Value[]>([]);
+  useEffect(() => {
+    if (dynamicQuestions.length === 0) {
+      // Fallback questions: show instantly, no anim
+      setChipAnims([]);
+      return;
+    }
+    const newAnims = quickSuggestions.map(() => new Animated.Value(0));
+    setChipAnims(newAnims);
+    const timer = setTimeout(() => {
+      Animated.stagger(
+        80,
+        newAnims.map(v =>
+          Animated.timing(v, {
+            toValue: 1,
+            duration: 300,
+            useNativeDriver: true,
+          }),
+        ),
+      ).start();
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [quickSuggestions, dynamicQuestions.length]);
+  // ─────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     setKeepScreenOn(true);
@@ -533,36 +597,53 @@ const ChatScreen: React.FC = () => {
             style={styles.emptyLogo}
           />
           <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-            {t('chat.welcomeTitle')}
+            {typedWelcomeTitle || ' '}
           </Text>
           <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-            {t('chat.welcomeSubtitle')}
+            {typedWelcomeSubtitle || ' '}
           </Text>
           <View style={styles.quickSuggestions}>
             {quickSuggestions.map((q, i) => (
-              <TouchableOpacity
+              <Animated.View
                 key={i}
-                style={[
-                  styles.quickChip,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-                onPress={() => handleSend(q)}
-                disabled={!isModelLoaded || isGenerating}>
-                <Text
+                style={
+                  chipAnims[i]
+                    ? {
+                        opacity: chipAnims[i],
+                        transform: [
+                          {
+                            translateY: chipAnims[i].interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [8, 0],
+                            }),
+                          },
+                        ],
+                      }
+                    : undefined
+                }>
+                <TouchableOpacity
                   style={[
-                    styles.quickChipText,
+                    styles.quickChip,
                     {
-                      color: isModelLoaded
-                        ? colors.textPrimary
-                        : colors.textHint,
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
                     },
-                  ]}>
-                  {q}
-                </Text>
-              </TouchableOpacity>
+                  ]}
+                  onPress={() => handleSend(q)}
+                  disabled={!isModelLoaded || isGenerating}>
+                  <Text
+                    style={[
+                      styles.quickChipText,
+                      {
+                        color: isModelLoaded
+                          ? colors.textPrimary
+                          : colors.textHint,
+                      },
+                    ]}>
+                    {q}
+                  </Text>
+                </TouchableOpacity>
+              </Animated.View>
             ))}
           </View>
         </View>
@@ -801,8 +882,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   emptyLogo: {
-    width: 100,
-    height: 100,
+    width: 140,
+    height: 140,
     marginBottom: Spacing.md,
   },
   emptyTitle: {

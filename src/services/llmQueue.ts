@@ -6,6 +6,17 @@
  * the provided cancel callback (e.g. stopCompletion).
  */
 
+/**
+ * DOMException is not available in Hermes (React Native JS engine).
+ * Use this drop-in that matches the AbortError interface callers expect.
+ */
+class AbortError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AbortError';
+  }
+}
+
 export interface LlmJob<T = string> {
   id: string;
   execute: (signal: AbortSignal) => Promise<T>;
@@ -66,7 +77,7 @@ class LlmQueue {
     const idx = this.queue.findIndex(j => j.id === id);
     if (idx !== -1) {
       const job = this.queue.splice(idx, 1)[0];
-      job.reject(new DOMException('Job cancelled', 'AbortError'));
+      job.reject(new AbortError('Job cancelled'));
       this.notify();
     }
   }
@@ -79,7 +90,7 @@ class LlmQueue {
     }
     // Reject all pending
     for (const job of this.queue) {
-      job.reject(new DOMException('Queue cleared', 'AbortError'));
+      job.reject(new AbortError('Queue cleared'));
     }
     this.queue = [];
     this.notify();
@@ -126,7 +137,7 @@ class LlmQueue {
       if (!job.abortController.signal.aborted) {
         job.resolve(result);
       } else {
-        job.reject(new DOMException('Job cancelled', 'AbortError'));
+        job.reject(new AbortError('Job cancelled'));
       }
     } catch (err) {
       job.reject(err);

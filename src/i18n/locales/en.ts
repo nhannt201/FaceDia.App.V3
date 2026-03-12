@@ -33,6 +33,7 @@ export default {
     subtitle4: 'AI skin analysis, private by design.',
     scanButton: 'Start Scan',
     historyTitle: 'Scan History',
+    historySummaryTitle: 'Skin Trend Summary',
     noHistory: 'No scans yet. Tap "Start Scan" to begin.',
     scanClean: 'Clear skin — no acne detected',
     deleteConfirm: 'Are you sure you want to delete this scan?',

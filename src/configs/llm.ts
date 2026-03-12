@@ -34,10 +34,21 @@ export const CHAT_BATCH_SIZES: Record<ChatRuntimeProfile, number> = {
 export interface QualityParams {
   temperature: number;
   top_p: number;
+  /**
+   * Repetition penalty (llama.cpp: penalty_repeat).
+   * Qwen3 0.8B is particularly prone to generation loops — values 1.10–1.15
+   * significantly reduce repetition without harming quality.
+   */
+  penalty_repeat: number;
+  /**
+   * Min-p sampler: cuts tokens whose probability < min_p × p(top token).
+   * Helps Qwen3 small models stay on-topic and stop reliably.
+   */
+  min_p: number;
 }
 
 export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
-  fast: { temperature: 0.5, top_p: 0.85 },
-  balanced: { temperature: 0.7, top_p: 0.9 },
-  quality: { temperature: 0.8, top_p: 0.95 },
+  fast:     { temperature: 0.5, top_p: 0.85, penalty_repeat: 1.15, min_p: 0.06 },
+  balanced: { temperature: 0.7, top_p: 0.90, penalty_repeat: 1.12, min_p: 0.05 },
+  quality:  { temperature: 0.8, top_p: 0.95, penalty_repeat: 1.10, min_p: 0.03 },
 };

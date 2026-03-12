@@ -123,3 +123,69 @@ export function buildZoneEvalMessage(
   }
   return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}.`;
 }
+
+// ── Home subtitle prompt ──────────────────────────────────────────────
+
+export function buildHomeSubtitlePrompt(language: string = 'en'): {
+  systemPrompt: string;
+  userContent: string;
+} {
+  if (language === 'vi') {
+    return {
+      systemPrompt:
+        'Bạn là Acnoryx AI, trợ lý da liễu. Sinh câu ngắn gọn về chăm sóc da.',
+      userContent:
+        'Viết 1 câu ngắn gọn về chăm sóc da hoặc mụn, dùng làm subtitle trang chủ. Chỉ viết 1 câu, không đánh số, không emoji.',
+    };
+  }
+  return {
+    systemPrompt:
+      'You are Acnoryx AI, skincare assistant. Generate a short skincare tip.',
+    userContent:
+      'Write 1 short sentence about skincare or acne care for a home screen subtitle. Just 1 sentence, no numbering, no emoji.',
+  };
+}
+
+// ── Dynamic questions prompt ──────────────────────────────────────────
+
+export function buildDynamicQuestionsPrompt(language: string = 'en'): {
+  systemPrompt: string;
+  userContent: string;
+} {
+  if (language === 'vi') {
+    return {
+      systemPrompt:
+        'Bạn là trợ lý chăm sóc da. Tạo câu hỏi ngắn gọn cho người dùng.',
+      userContent:
+        'Viết đúng 4 câu hỏi ngắn về mụn và chăm sóc da mà người dùng có thể hỏi. Mỗi câu một dòng, không đánh số, không gạch đầu dòng. Câu hỏi phải đa dạng và thực tế.',
+    };
+  }
+  return {
+    systemPrompt:
+      'You are a skincare assistant. Generate short questions for users.',
+    userContent:
+      'Write exactly 4 short questions about acne and skincare that a user might ask. One per line, no numbering, no bullet points. Questions should be diverse and practical.',
+  };
+}
+
+// ── History summary prompt ────────────────────────────────────────────
+
+export function buildHistorySummaryPrompt(
+  historySummary: string,
+  language: string = 'en',
+): {
+  systemPrompt: string;
+  userContent: string;
+} {
+  const sys = getSystemPrompt(language);
+  if (language === 'vi') {
+    return {
+      systemPrompt: sys,
+      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Tóm tắt xu hướng da ngắn gọn trong 2-3 câu.`,
+    };
+  }
+  return {
+    systemPrompt: sys,
+    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences.`,
+  };
+}

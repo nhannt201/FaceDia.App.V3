@@ -33,6 +33,7 @@ export default {
     subtitle4: 'Phân tích da bằng AI, riêng tư và an toàn.',
     scanButton: 'Quét ngay',
     historyTitle: 'Lịch sử quét',
+    historySummaryTitle: 'Tóm tắt xu hướng da',
     noHistory: 'Chưa có lần quét nào. Nhấn "Quét ngay" để bắt đầu nhé!',
     scanClean: 'Da sạch — không phát hiện mụn',
     deleteConfirm: 'Bạn có chắc chắn muốn xóa lần quét này không?',

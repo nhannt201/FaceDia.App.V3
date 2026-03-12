@@ -19,6 +19,9 @@ import {
   buildPrompt,
   buildAcneInfoMessage,
   buildSuggestionsPrompt,
+  buildHomeSubtitlePrompt,
+  buildDynamicQuestionsPrompt,
+  buildHistorySummaryPrompt,
   type ChatHistoryMessage,
 } from '@/configs/prompts';
 import { getModelPath } from '@/services/modelManager';
@@ -186,11 +189,21 @@ async function completeRaw(
 
   const nPredict = options?.maxTokens ?? (MODEL_CONFIG.nCtx <= 1024 ? 400 : 768);
 
+  // ── In-stream loop / repetition detection ─────────────────────────
+  // Qwen3 0.8B can enter thinking loops and never emit <|im_end|>.
+  // If a 25-char tail pattern repeats ≥ 4 times in the last 600 chars
+  // we kill the completion immediately so the user sees a usable answer.
+  const LOOP_MIN_LEN    = 150;
+  const LOOP_WINDOW     = 25;
+  const LOOP_MAX_REPEAT = 4;
+  const LOOP_SEARCH_LEN = 600;
+  let loopDetected = false;
+
   // Stream filter: strip thinking tags
   let inThinkingBlock = false;
   let accumulated = '';
   const filteredOnToken = (token: string) => {
-    if (signal?.aborted) return;
+    if (signal?.aborted || loopDetected) return;
     if (token.includes('<think>')) {
       inThinkingBlock = true;
       return;
@@ -202,6 +215,20 @@ async function completeRaw(
     if (!inThinkingBlock) {
       accumulated += token;
       onToken?.(cleanResponse(accumulated));
+
+      // Loop detection — only check once we have enough text
+      if (!loopDetected && accumulated.length > LOOP_MIN_LEN) {
+        const tail = accumulated.slice(-LOOP_SEARCH_LEN);
+        const window = tail.slice(-LOOP_WINDOW).trim();
+        if (window.length >= Math.floor(LOOP_WINDOW * 0.6)) {
+          const escaped = window.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const matches = tail.match(new RegExp(escaped, 'g'));
+          if (matches && matches.length >= LOOP_MAX_REPEAT) {
+            loopDetected = true;
+            context?.stopCompletion();
+          }
+        }
+      }
     }
   };
 
@@ -211,6 +238,8 @@ async function completeRaw(
       n_predict: nPredict,
       temperature: qp.temperature,
       top_p: qp.top_p,
+      penalty_repeat: qp.penalty_repeat,
+      min_p: qp.min_p,
       stop,
     },
     (data: { token: string }) => {
@@ -221,13 +250,15 @@ async function completeRaw(
   const text = cleanResponse(result.text);
 
   // Retry once for empty responses (no language/relevance checks)
-  if (text.length < 10 && !signal?.aborted) {
+  if (text.length < 10 && !signal?.aborted && !loopDetected) {
     const retryResult = await context.completion(
       {
         prompt,
         n_predict: nPredict,
         temperature: qp.temperature + 0.1,
         top_p: qp.top_p,
+        penalty_repeat: qp.penalty_repeat,
+        min_p: qp.min_p,
         stop,
       },
       (data: { token: string }) => {
@@ -310,6 +341,105 @@ export function generateSuggestions(
       return lines.slice(0, 3);
     } catch {
       return [];
+    }
+  });
+}
+
+/**
+ * Generate a short home screen subtitle via LLM (queued, fast).
+ */
+export function generateHomeSubtitle(
+  language: string = 'en',
+): { promise: Promise<string>; cancel: () => void } {
+  const jobId = `subtitle_${Date.now()}`;
+  return llmQueue.enqueue<string>(jobId, async signal => {
+    if (!context || signal.aborted) return '';
+
+    const { systemPrompt, userContent } = buildHomeSubtitlePrompt(language);
+    const { prompt, stop } = buildPrompt(systemPrompt, [
+      { role: 'user', content: userContent },
+    ]);
+
+    try {
+      const result = await context.completion({
+        prompt,
+        n_predict: 60,
+        temperature: 0.9,
+        top_p: 0.9,
+        stop,
+      });
+      return cleanResponse(result.text.trim()).split('\n')[0].trim();
+    } catch {
+      return '';
+    }
+  });
+}
+
+/**
+ * Generate dynamic chat questions via LLM (queued, fast).
+ */
+export function generateDynamicQuestions(
+  language: string = 'en',
+): { promise: Promise<string[]>; cancel: () => void } {
+  const jobId = `questions_${Date.now()}`;
+  return llmQueue.enqueue<string[]>(jobId, async signal => {
+    if (!context || signal.aborted) return [];
+
+    const { systemPrompt, userContent } = buildDynamicQuestionsPrompt(language);
+    const { prompt, stop } = buildPrompt(systemPrompt, [
+      { role: 'user', content: userContent },
+    ]);
+
+    try {
+      const result = await context.completion({
+        prompt,
+        n_predict: 120,
+        temperature: 0.9,
+        top_p: 0.9,
+        stop,
+      });
+      const text = cleanResponse(result.text.trim());
+      const lines = text
+        .split('\n')
+        .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
+        .filter((l: string) => l.length > 5 && l.length < 100);
+      return lines.slice(0, 4);
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * Generate a scan history summary via LLM (queued).
+ */
+export function generateHistorySummary(
+  historySummary: string,
+  language: string = 'en',
+): { promise: Promise<string>; cancel: () => void } {
+  const jobId = `history_${Date.now()}`;
+  return llmQueue.enqueue<string>(jobId, async signal => {
+    if (!context || signal.aborted) return '';
+
+    const { systemPrompt, userContent } = buildHistorySummaryPrompt(
+      historySummary,
+      language,
+    );
+    const { prompt, stop } = buildPrompt(systemPrompt, [
+      { role: 'user', content: userContent },
+    ]);
+
+    try {
+      const result = await context.completion({
+        prompt,
+        n_predict: 200,
+        temperature: 0.7,
+        top_p: 0.9,
+        stop,
+      });
+      return cleanResponse(result.text.trim());
+    } catch {
+      return '';
     }
   });
 }

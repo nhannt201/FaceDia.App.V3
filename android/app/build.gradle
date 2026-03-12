@@ -349,9 +349,11 @@ task pushChatModelForDebug {
         def devicePath = '/sdcard/Android/data/com.fivecanh.acnoryx/files/acnoryx-chat.gguf'
         println "📦 Pushing ${gguf.absolutePath} (${Math.round(gguf.length() / 1_000_000)}MB)..."
         // Ensure the target directory exists on device
-        project.exec { commandLine 'adb', 'shell', 'mkdir', '-p',
+        // project.exec() removed in Gradle 9 — use ExecOperations service instead
+        def execOps = project.services.get(org.gradle.process.ExecOperations)
+        execOps.exec { commandLine 'adb', 'shell', 'mkdir', '-p',
             '/sdcard/Android/data/com.fivecanh.acnoryx/files' }
-        project.exec { commandLine 'adb', 'push', gguf.absolutePath, devicePath }
+        execOps.exec { commandLine 'adb', 'push', gguf.absolutePath, devicePath }
         println "✓ Chat model pushed. Launch (or relaunch) the app — it will copy the model on startup."
     }
 }
