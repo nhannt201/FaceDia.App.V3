@@ -54,18 +54,34 @@ export function buildPrompt(
 
 // ── Acne info prompt ──────────────────────────────────────────────────
 
-export function buildAcneInfoMessage(acneTypes: string[]): string {
+export function buildAcneInfoMessage(
+  acneTypes: string[],
+  language: string = 'en',
+): string {
   const typesStr = acneTypes.join(', ');
+  if (language === 'vi') {
+    return `Tôi được chẩn đoán có: ${typesStr}. Với mỗi loại, hãy giải thích đó là gì, nguyên nhân và cách điều trị.`;
+  }
   return `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.`;
 }
 
 // ── Suggestions prompt ────────────────────────────────────────────────
 
-export function buildSuggestionsPrompt(lastReply: string): {
+export function buildSuggestionsPrompt(
+  lastReply: string,
+  language: string = 'en',
+): {
   systemPrompt: string;
   userContent: string;
 } {
   const excerpt = lastReply.slice(0, 400).replace(/\n+/g, ' ').trim();
+  if (language === 'vi') {
+    return {
+      systemPrompt:
+        'Bạn là trợ lý chăm sóc da. Tạo các câu hỏi tiếp theo ngắn gọn dựa trên cuộc trò chuyện.',
+      userContent: `Dựa trên cuộc trò chuyện về chăm sóc da này: "${excerpt}"\n\nViết đúng 3 câu hỏi ngắn mà người dùng có thể hỏi tiếp theo. Mỗi câu một dòng, không đánh số, không dấu gạch đầu dòng.`,
+    };
+  }
   return {
     systemPrompt:
       'You are a skincare assistant. Generate concise follow-up questions based on the conversation.',

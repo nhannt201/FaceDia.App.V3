@@ -327,7 +327,7 @@ const ResultScreen = () => {
         },
       );
       await promise
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => {
           if (!evalAbortRef.current) setAiEvalLoading(false);
         });
@@ -367,8 +367,8 @@ const ResultScreen = () => {
       types.length <= 1
         ? types[0]
         : types.slice(0, -1).join(', ') +
-          t('result.and') +
-          types[types.length - 1];
+        t('result.and') +
+        types[types.length - 1];
     return `${t('result.possibleYouHave')}${joined}.`;
   }, [hasAcne, result, t]);
 

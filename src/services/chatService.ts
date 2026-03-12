@@ -267,7 +267,7 @@ export function getAcneInfo(
   onToken?: (token: string) => void,
   options?: SendMessageOptions,
 ): { promise: Promise<string>; cancel: () => void } {
-  const userContent = buildAcneInfoMessage(acneTypes);
+  const userContent = buildAcneInfoMessage(acneTypes, language);
   return sendMessage(
     [{ role: 'user', content: userContent }],
     language,
@@ -281,13 +281,13 @@ export function getAcneInfo(
  */
 export function generateSuggestions(
   lastReply: string,
-  _language?: string,
+  language: string = 'en',
 ): { promise: Promise<string[]>; cancel: () => void } {
   const jobId = `suggestions_${Date.now()}`;
   return llmQueue.enqueue<string[]>(jobId, async signal => {
     if (!context || signal.aborted) return [];
 
-    const { systemPrompt, userContent } = buildSuggestionsPrompt(lastReply);
+    const { systemPrompt, userContent } = buildSuggestionsPrompt(lastReply, language);
     const { prompt, stop } = buildPrompt(systemPrompt, [
       { role: 'user', content: userContent },
     ]);
