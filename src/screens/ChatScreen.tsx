@@ -574,7 +574,7 @@ const ChatScreen: React.FC = () => {
           ) : null}
           {item.content ? (
             isUser ? (
-              <Text style={[styles.messageText, styles.userMessageText, { color: textColor }]}> 
+              <Text style={[styles.messageText, styles.userMessageText, { color: textColor }]}>
                 {item.content}
               </Text>
             ) : (

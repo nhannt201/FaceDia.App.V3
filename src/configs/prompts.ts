@@ -196,11 +196,11 @@ export function buildHistorySummaryPrompt(
   if (language === 'vi') {
     return {
       systemPrompt: sys,
-      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Tóm tắt xu hướng da ngắn gọn trong 2-3 câu.`,
+      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Tóm tắt xu hướng da ngắn gọn trong 2-3 câu, ưu tiên các kết quả mới nhất ở đầu danh sách và xem chúng là tín hiệu quan trọng hơn các kết quả cũ.`,
     };
   }
   return {
     systemPrompt: sys,
-    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences.`,
+    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences, prioritizing the newest entries at the top of the list as stronger signals than older results.`,
   };
 }

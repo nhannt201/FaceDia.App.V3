@@ -674,7 +674,7 @@ export function generateHistorySummary(
               min_p: QUALITY_PARAMS[quality].min_p,
             },
             options?.maxTokens ??
-              (quality === 'quality' ? 420 : quality === 'balanced' ? 300 : 220),
+            (quality === 'quality' ? 420 : quality === 'balanced' ? 300 : 220),
             undefined,
             options?.onThinking,
             signal,

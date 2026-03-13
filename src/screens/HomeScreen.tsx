@@ -21,7 +21,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
-import i18n from '@/i18n';
 import { useDispatch, useSelector } from 'react-redux';
 import { Lock, ShieldCheck, ClipboardList } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
@@ -33,17 +32,10 @@ import { DisclaimerBanner, ScanHistoryList, AppButton } from '@/components';
 import {
   RootState,
   AppDispatch,
-  loadPersistedSettings,
-  store,
 } from '@/store/store';
 import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
-import { setLanguage } from '@/store/slices/settingsSlice';
-import { setModelAvailable, setModelLoaded } from '@/store/slices/chatSlice';
-import { scanStorage, settingsStorage } from '@/services/storage';
-import { initModels } from '@/services/mlService';
+import { scanStorage } from '@/services/storage';
 import {
-  isModelAvailable as checkModelAvailable,
-  initChat,
   generateHomeSubtitle,
   generateHistorySummary,
 } from '@/services/chatService';
@@ -78,9 +70,9 @@ const buildHistorySummarySource = (
   t: any,
 ) => {
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-  const recent = history.filter(
-    (item: ScanHistoryItem) => item.timestamp >= thirtyDaysAgo,
-  );
+  const recent = history
+    .filter((item: ScanHistoryItem) => item.timestamp >= thirtyDaysAgo)
+    .sort((a, b) => b.timestamp - a.timestamp);
 
   if (recent.length === 0) {
     return { recent, input: '', signature: 'empty' };
@@ -89,7 +81,7 @@ const buildHistorySummarySource = (
   const summaryInput = recent
     .map(
       (item: ScanHistoryItem, i: number) =>
-        `${language === 'vi' ? 'Lần' : 'Scan'} ${i + 1}: ${t(
+        `${language === 'vi' ? 'Lần mới hơn' : 'Newest scan'} ${i + 1}: ${t(
           `acneTypes.${item.topAcneType}`,
         )} ${item.topAcnePercent}%`,
     )
@@ -97,9 +89,10 @@ const buildHistorySummarySource = (
 
   return {
     recent,
-    input: `${recent.length} ${
-      language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'
-    }. ${summaryInput}.`,
+    input: `${recent.length} ${language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'}. ${language === 'vi'
+        ? 'Các mục được liệt kê từ mới nhất đến cũ nhất, hãy ưu tiên diễn giải các mục ở đầu danh sách.'
+        : 'Entries are ordered from newest to oldest, so prioritize the first items most strongly.'
+      } ${summaryInput}.`,
     signature: JSON.stringify(
       recent.map(item => [
         item.id,
@@ -168,7 +161,7 @@ const HomeScreen = () => {
         }
       }
     };
-    run().catch(() => {});
+    run().catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -215,7 +208,7 @@ const HomeScreen = () => {
         setHistorySummaryLoading(false);
       }
     };
-    run().catch(() => {});
+    run().catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -242,44 +235,6 @@ const HomeScreen = () => {
       setFocusRefreshKey(key => key + 1);
     }, [loadHistory]),
   );
-
-  useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
-
-  // Initialize persisted settings and ML models
-  useEffect(() => {
-    const init = async () => {
-      // Restore persisted settings first
-      await loadPersistedSettings();
-      const storeLang = (store.getState() as RootState).settings.language;
-      const i18nLang = i18n.language === 'vi' ? 'vi' : 'en';
-      if (storeLang !== i18nLang) {
-        // If user explicitly chose a language (persisted), apply it to i18n.
-        // Otherwise sync store to match system-detected language.
-        const persisted = await settingsStorage.load();
-        if (persisted?.language) {
-          i18n.changeLanguage(storeLang);
-        } else {
-          dispatch(setLanguage(i18nLang as 'en' | 'vi'));
-        }
-      }
-
-      await initModels();
-
-      // Check if currently selected chat model is available
-      // (Download is handled centrally by App.tsx auto-download)
-      const model = (store.getState() as RootState).settings.chatModel;
-      const available = await checkModelAvailable(model);
-      dispatch(setModelAvailable(available));
-      if (available) {
-        const loaded = await initChat(model);
-        dispatch(setModelLoaded(loaded));
-      }
-    };
-    init();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

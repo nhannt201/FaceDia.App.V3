@@ -10,14 +10,19 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import LottieView from 'lottie-react-native';
 import { RefreshCw } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius } from '@/theme/spacing';
 import { ScreenName } from '@/navigation/ScreenName';
-import { RootState, AppDispatch } from '@/store/store';
+import {
+    RootState,
+    AppDispatch,
+    loadPersistedSettings,
+    store,
+} from '@/store/store';
 import {
     setModelAvailable,
     setModelLoaded,
@@ -44,8 +49,6 @@ const LoadingScreen: React.FC = () => {
     const { t } = useTranslation();
     const dispatch = useDispatch<AppDispatch>();
     const colors = useThemeColors();
-    const chatModel = useSelector((s: RootState) => s.settings.chatModel);
-    const autoDownloadDone = useSelector((s: RootState) => s.settings.autoDownloadDone);
 
     const [statusText, setStatusText] = useState('');
     const [hasError, setHasError] = useState(false);
@@ -53,6 +56,10 @@ const LoadingScreen: React.FC = () => {
     const [displayProgress, setDisplayProgress] = useState(0);
     const attemptRef = useRef(0);
     const downloadProgressRef = useRef(0);
+    const hasStartedRef = useRef(false);
+    const activeRunRef = useRef(0);
+    const navigationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const hasNavigatedRef = useRef(false);
 
     const animateProgress = useCallback(
         (to: number, duration = 400) => {
@@ -82,16 +89,36 @@ const LoadingScreen: React.FC = () => {
         }
     }, [dispatch]);
 
+    const navigateToMain = useCallback(() => {
+        navigation.reset({
+            index: 0,
+            routes: [{ name: ScreenName.MAIN_TAB }],
+        });
+    }, [navigation]);
+
     const loadAllModels = useCallback(async () => {
+        const runId = activeRunRef.current + 1;
+        activeRunRef.current = runId;
         setHasError(false);
         attemptRef.current += 1;
         downloadProgressRef.current = 0;
         progressAnim.setValue(0);
         setDisplayProgress(0);
+        hasNavigatedRef.current = false;
+
+        if (navigationTimeoutRef.current) {
+            clearTimeout(navigationTimeoutRef.current);
+            navigationTimeoutRef.current = null;
+        }
 
         let scanModelsOk = false;
 
         try {
+            await loadPersistedSettings();
+            const state = store.getState() as RootState;
+            const chatModel = state.settings.chatModel;
+            const autoDownloadDone = state.settings.autoDownloadDone;
+
             // ── Step 1: Check model status ──
             setStatusText(t('loading.checkingModels'));
             animateProgress(0.05);
@@ -146,17 +173,17 @@ const LoadingScreen: React.FC = () => {
                         );
                         const rawCombinedProgress = allHaveTotals
                             ? packsToDownload.reduce(
-                                  (sum, pack) => sum + packProgress[pack].bytesDownloaded,
-                                  0,
-                              ) /
-                              packsToDownload.reduce(
-                                  (sum, pack) => sum + packProgress[pack].totalBytes,
-                                  0,
-                              )
+                                (sum, pack) => sum + packProgress[pack].bytesDownloaded,
+                                0,
+                            ) /
+                            packsToDownload.reduce(
+                                (sum, pack) => sum + packProgress[pack].totalBytes,
+                                0,
+                            )
                             : packsToDownload.reduce(
-                                  (sum, pack) => sum + packProgress[pack].progress,
-                                  0,
-                              ) / packsToDownload.length;
+                                (sum, pack) => sum + packProgress[pack].progress,
+                                0,
+                            ) / packsToDownload.length;
 
                         const combinedProgress = Math.max(
                             downloadProgressRef.current,
@@ -171,7 +198,7 @@ const LoadingScreen: React.FC = () => {
                         );
                         animateProgress(
                             DOWNLOAD_PROGRESS_START +
-                                combinedProgress * DOWNLOAD_PROGRESS_SPAN,
+                            combinedProgress * DOWNLOAD_PROGRESS_SPAN,
                             200,
                         );
                     };
@@ -183,8 +210,8 @@ const LoadingScreen: React.FC = () => {
                         const packKey: PackKey | null = packName.includes('scan')
                             ? 'scan'
                             : packName.includes('chat')
-                              ? 'chat'
-                              : null;
+                                ? 'chat'
+                                : null;
                         if (!packKey || !packsToDownload.includes(packKey)) {
                             return;
                         }
@@ -314,7 +341,13 @@ const LoadingScreen: React.FC = () => {
             setStatusText(t('loading.ready'));
 
             // Brief pause to show 100% then navigate
-            setTimeout(() => navigateToMain(), 300);
+            navigationTimeoutRef.current = setTimeout(() => {
+                if (activeRunRef.current !== runId || hasNavigatedRef.current) {
+                    return;
+                }
+                hasNavigatedRef.current = true;
+                navigateToMain();
+            }, 300);
         } catch (err) {
             // Critical failure — stay on loading screen, show retry
             const msg = err instanceof Error ? err.message : String(err);
@@ -324,17 +357,22 @@ const LoadingScreen: React.FC = () => {
             // Do NOT navigate — wait for user to retry
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [chatModel, autoDownloadDone]);
-
-    const navigateToMain = useCallback(() => {
-        navigation.reset({
-            index: 0,
-            routes: [{ name: ScreenName.MAIN_TAB }],
-        });
-    }, [navigation]);
+    }, [animateProgress, autoSelectQuality, dispatch, navigateToMain, progressAnim, t]);
 
     useEffect(() => {
+        if (hasStartedRef.current) {
+            return;
+        }
+        hasStartedRef.current = true;
         loadAllModels();
+
+        return () => {
+            activeRunRef.current += 1;
+            if (navigationTimeoutRef.current) {
+                clearTimeout(navigationTimeoutRef.current);
+                navigationTimeoutRef.current = null;
+            }
+        };
     }, [loadAllModels]);
 
     const progressWidth = progressAnim.interpolate({
