@@ -27,7 +27,12 @@ import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing } from '@/theme/spacing';
-import { SettingsRow, Card, SettingsAISection } from '@/components';
+import {
+  SettingsRow,
+  Card,
+  SettingsAISection,
+  DisclaimerBanner,
+} from '@/components';
 import { AppDispatch, RootState } from '@/store/store';
 import {
   setLanguage,
@@ -39,6 +44,8 @@ import { scanStorage } from '@/services/storage';
 
 import { ThemeMode } from '@/types';
 const appVersion: string = require('../../package.json').version;
+const PRIVACY_POLICY_URL = 'https://5canh.com/privacy_policy.html';
+const TERMS_OF_SERVICE_URL = 'https://5canh.com/terms_of_service.html';
 
 type PermStatus = 'granted' | 'denied' | 'not_asked';
 
@@ -112,6 +119,17 @@ const SettingsScreen = () => {
   const handleOpenSettings = () => {
     Linking.openSettings();
   };
+
+  const handleOpenExternalUrl = useCallback(
+    async (url: string) => {
+      try {
+        await Linking.openURL(url);
+      } catch {
+        Alert.alert(t('common.error'), t('settings.linkOpenFailed'));
+      }
+    },
+    [t],
+  );
 
   const handleRequestCamera = async () => {
     if (Platform.OS !== 'android') return;
@@ -398,6 +416,23 @@ const SettingsScreen = () => {
           </View>
         </Card>
 
+        <Card style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{t('settings.legal')}</Text>
+          </View>
+          <SettingsRow
+            label={t('settings.privacy')}
+            value={t('settings.opensInBrowser')}
+            onPress={() => handleOpenExternalUrl(PRIVACY_POLICY_URL)}
+          />
+          <SettingsRow
+            label={t('settings.terms')}
+            value={t('settings.opensInBrowser')}
+            onPress={() => handleOpenExternalUrl(TERMS_OF_SERVICE_URL)}
+            noBorder
+          />
+        </Card>
+
         {/* About Section */}
         <Card style={styles.card}>
           <SettingsRow
@@ -440,6 +475,13 @@ const SettingsScreen = () => {
                 <Text style={styles.aboutText}>
                   {t('settings.privacyText')}
                 </Text>
+              </View>
+
+              <View style={styles.aboutSection}>
+                <Text style={styles.aboutSectionTitle}>
+                  {t('settings.medicalDisclaimer')}
+                </Text>
+                <DisclaimerBanner />
               </View>
 
               {/* Footer */}

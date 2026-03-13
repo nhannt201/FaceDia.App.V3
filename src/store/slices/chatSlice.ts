@@ -10,6 +10,7 @@ export interface ChatMessage {
 
 interface ChatState {
   messages: ChatMessage[];
+  suggestions: string[];
   isGenerating: boolean;
   isModelLoaded: boolean;
   isModelAvailable: boolean;
@@ -20,6 +21,7 @@ interface ChatState {
 
 const initialState: ChatState = {
   messages: [],
+  suggestions: [],
   isGenerating: false,
   isModelLoaded: false,
   isModelAvailable: false,
@@ -40,6 +42,9 @@ const chatSlice = createSlice({
     },
     addMessage(state, action: PayloadAction<ChatMessage>) {
       state.messages.push(action.payload);
+    },
+    setSuggestions(state, action: PayloadAction<string[]>) {
+      state.suggestions = action.payload;
     },
     updateLastMessage(state, action: PayloadAction<string>) {
       if (state.messages.length > 0) {
@@ -68,6 +73,7 @@ const chatSlice = createSlice({
     },
     clearChat(state) {
       state.messages = [];
+      state.suggestions = [];
       state.error = null;
     },
   },
@@ -77,6 +83,7 @@ export const {
   setModelAvailable,
   setModelLoaded,
   addMessage,
+  setSuggestions,
   updateLastMessage,
   updateLastMessageThinking,
   setGenerating,

@@ -28,7 +28,7 @@ import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius } from '@/theme/spacing';
 import { ScreenName } from '@/navigation/ScreenName';
-import { DisclaimerBanner, ScanHistoryList, AppButton } from '@/components';
+import { ScanHistoryList, AppButton } from '@/components';
 import {
   RootState,
   AppDispatch,
@@ -90,8 +90,8 @@ const buildHistorySummarySource = (
   return {
     recent,
     input: `${recent.length} ${language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'}. ${language === 'vi'
-        ? 'Các mục được liệt kê từ mới nhất đến cũ nhất, hãy ưu tiên diễn giải các mục ở đầu danh sách.'
-        : 'Entries are ordered from newest to oldest, so prioritize the first items most strongly.'
+      ? 'Các mục được liệt kê từ mới nhất đến cũ nhất, hãy ưu tiên diễn giải các mục ở đầu danh sách.'
+      : 'Entries are ordered from newest to oldest, so prioritize the first items most strongly.'
       } ${summaryInput}.`,
     signature: JSON.stringify(
       recent.map(item => [
@@ -102,6 +102,46 @@ const buildHistorySummarySource = (
       ]),
     ),
   };
+};
+
+const buildFallbackHistorySummary = (
+  recent: ScanHistoryItem[],
+  language: string,
+  t: any,
+): string => {
+  if (recent.length === 0) {
+    return '';
+  }
+
+  const latest = recent[0];
+  const isClean = latest.totalDetections === 0;
+  const latestLabel = isClean
+    ? t('result.noAcne')
+    : t(`acneTypes.${latest.topAcneType}`, {
+      defaultValue: latest.topAcneType,
+    });
+
+  if (language === 'vi') {
+    if (recent.length === 1) {
+      return isClean
+        ? 'Lần quét gần nhất chưa ghi nhận mụn rõ ràng. Hãy theo dõi thêm các lần quét sau để bắt đầu thấy xu hướng da.'
+        : `Lần quét gần nhất nổi bật với ${latestLabel.toLowerCase()} khoảng ${latest.topAcnePercent.toFixed(1)}%. Hãy theo dõi thêm các lần quét sau để bắt đầu thấy xu hướng da rõ hơn.`;
+    }
+
+    return isClean
+      ? `Lần quét mới nhất chưa ghi nhận mụn rõ ràng. Hiện đã có ${recent.length} lần quét gần đây để bạn tiếp tục theo dõi xu hướng da.`
+      : `Lần quét mới nhất nổi bật với ${latestLabel.toLowerCase()} khoảng ${latest.topAcnePercent.toFixed(1)}%. Hiện đã có ${recent.length} lần quét gần đây để theo dõi xu hướng da.`;
+  }
+
+  if (recent.length === 1) {
+    return isClean
+      ? 'Your latest scan did not show a clear acne pattern. Keep tracking the next scans to start seeing a skin trend.'
+      : `Your latest scan is led by ${latestLabel.toLowerCase()} at about ${latest.topAcnePercent.toFixed(1)}%. Keep tracking the next scans to start seeing a clearer skin trend.`;
+  }
+
+  return isClean
+    ? `The newest scan does not show a clear acne pattern. You now have ${recent.length} recent scans to keep tracking your skin trend.`
+    : `The newest scan is led by ${latestLabel.toLowerCase()} at about ${latest.topAcnePercent.toFixed(1)}%. You now have ${recent.length} recent scans to track your skin trend.`;
 };
 
 const HomeScreen = () => {
@@ -132,13 +172,19 @@ const HomeScreen = () => {
   // Typewriter / stream reveal for AI-generated text
   const displayedAiSubtitle = useTypewriter(aiSubtitle, 20);
   const displayedHistorySummary = useTypewriter(historySummary, 15);
-  const summaryInlineText = historySummaryThinking || displayedHistorySummary;
-  const hasSummaryBody = Boolean(historySummaryThinking || historySummary);
-  const isCompactHistorySummaryCard = historySummaryLoading && !hasSummaryBody;
   const historySummarySource = buildHistorySummarySource(history, language, t);
   const recentHistory = historySummarySource.recent;
   const historySummaryInput = historySummarySource.input;
   const historySummarySignature = historySummarySource.signature;
+  const fallbackHistorySummary = useMemo(
+    () => buildFallbackHistorySummary(recentHistory, language, t),
+    [recentHistory, language, t],
+  );
+  const summaryInlineText =
+    historySummaryThinking || displayedHistorySummary || fallbackHistorySummary;
+  const hasSummaryBody = Boolean(summaryInlineText);
+  const isCompactHistorySummaryCard =
+    historySummaryLoading && !Boolean(historySummaryThinking || historySummary);
 
   const subtitle = displayedAiSubtitle || getRandomSubtitle(t, focusRefreshKey);
 
@@ -344,13 +390,8 @@ const HomeScreen = () => {
           </View>
         </View>
 
-        {/* Disclaimer */}
-        <View style={styles.section}>
-          <DisclaimerBanner />
-        </View>
-
         {/* AI History Summary */}
-        {(historySummary.length > 0 || historySummaryLoading) && (
+        {(recentHistory.length > 0 || historySummaryLoading) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
               {t('home.historySummaryTitle')}

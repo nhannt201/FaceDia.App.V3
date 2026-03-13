@@ -6,57 +6,60 @@ APP NAME (max 30 chars):
 Acnoryx - Private Acne Scan
 
 SHORT DESCRIPTION (80 char max):
-Personal acne scanner. On-device AI — your photos never leave your phone.
+Spot acne fast, keep photos private, and chat with AI offline after setup.
 
 FULL DESCRIPTION:
-Acnoryx is a privacy-first acne detection app powered by on-device AI. Scan your skin using your camera or photo library, and get instant analysis of acne patterns — all processed directly on your phone.
+Acnoryx helps you check acne-prone skin in a faster, more private way. Snap a photo or choose one from your gallery, and the app highlights acne spots, summarizes the scan, and helps you understand what showed up without sending your images away.
+
+Everything is built around on-device AI and privacy-first skincare support. Your photos and scan results stay on your phone. Once AI assets are installed, the main scan flow and AI assistant can keep working offline, so you can check your skin anytime.
 
 KEY FEATURES:
-• On-Device AI — All processing happens directly on your phone. Your data never leaves your device.
-• Privacy-First — No images, scan results, or personal data are ever sent to any server.
-• Smart Detection — Advanced on-device AI detects and classifies 9 types of acne: blackheads, whiteheads, papules, pustules, nodules, cysts, dark spots, milia, and acne scars.
-• AI Skincare Chat — Ask the built-in AI assistant about your acne types, causes, and skincare tips.
-• Scan History — View past scan results, track your skin health progress over time.
-• Multi-Language — Available in English and Vietnamese.
-• Dark Mode — Full dark theme support for comfortable use in any lighting.
+• Find Acne Spots Fast — The scan points out where acne-related areas appear on the face image.
+• Understand the Result Better — View a clean acne-type breakdown across 9 supported categories.
+• Get a Useful AI Summary — Read an on-device AI summary that turns raw scan output into something easier to follow.
+• Ask the Built-In AI Assistant — Continue with offline skincare Q&A about acne types, causes, routines, and care tips.
+• Keep Your Skin History — Compare newer and older scans to spot changes over time.
+• Stay Private by Default — Photos and scan results stay on your phone instead of being uploaded for analysis.
+• Use It Offline — After the required AI data is installed, core AI features are designed to work offline.
+• English and Vietnamese Support — Made for both language audiences.
 
 HOW IT WORKS:
-1. Open the app and tap "Start Scan"
-2. Take a photo or choose one from your gallery
-3. The AI analyzes your skin in seconds
-4. View detailed results with acne type breakdown
-5. Chat with the AI assistant for personalized advice
+1. Open the app and start a scan.
+2. Take a photo or choose one from your gallery.
+3. On-device AI detects acne spots and analyzes the scan.
+4. Review detected positions, acne-type breakdowns, and the AI summary.
+5. Continue with the offline AI assistant for follow-up skincare guidance.
 
 SUPPORTED ACNE TYPES:
 • Blackhead • Whitehead • Papule • Pustule
 • Nodule • Cystic Acne • Dark Spot • Milia • Acne Scar
 
 MINIMUM REQUIREMENTS:
-• Android 8.0 (API 26) or higher
+• Android 12 (API 31) or higher
 • ARM64 or ARMv7 processor
-• At least 2 GB RAM recommended
-• ~100 MB free storage for the app
-• ~400 MB additional storage for the AI chat model (optional)
+• 2 GB RAM minimum, more recommended for smoother AI chat
+• Around 150 MB additional storage for scan AI assets
+• Around 505 MB additional storage for the optional AI chat model
 
 ============================================================
 IMPORTANT MEDICAL DISCLAIMER
 ============================================================
-This application is for REFERENCE PURPOSES ONLY and does NOT replace professional medical advice, diagnosis, or treatment. The AI analysis results should not be used as the sole basis for medical decisions.
+This app is for REFERENCE PURPOSES ONLY and does NOT replace professional medical advice, diagnosis, or treatment. AI-generated scan results and AI chat responses must not be used as the sole basis for medical decisions.
 
-Always consult a qualified dermatologist or healthcare professional for accurate diagnosis and treatment of skin conditions. Visit your nearest dermatology clinic for a proper examination.
+Always consult a qualified dermatologist or healthcare professional for accurate diagnosis and treatment of skin conditions.
 
-The AI can make mistakes. Please verify important information with a medical professional.
+AI can make mistakes. Please verify important health information with a medical professional.
 
 ============================================================
 GOOGLE PLAY POLICY COMPLIANCE NOTES
 ============================================================
-• This app is classified as a HEALTH & FITNESS reference tool, not a medical device.
-• The app does NOT provide medical diagnoses — it provides reference-only analysis.
-• Medical disclaimer is prominently displayed on the home screen, results screen, and chat screen.
-• No user health data is collected, transmitted, or stored on external servers.
-• All data processing is performed entirely on-device.
-• The app does not claim to cure, treat, or prevent any medical condition.
-• AI disclaimer ("AI can make mistakes") is displayed in the chat interface.
+• This app is positioned as a Health & Fitness reference tool, not a medical device.
+• The app does NOT provide a medical diagnosis. It provides reference-only acne analysis and educational AI assistance.
+• A medical disclaimer is shown in the scan result flow and in the app's About/Settings area.
+• AI caution messaging is shown in the chat interface.
+• User images and scan results are not processed on an external analysis server.
+• Core AI inference is performed on-device.
+• The app does not claim to cure, treat, or prevent any disease.
 
 ============================================================
 CATEGORY: Health & Fitness

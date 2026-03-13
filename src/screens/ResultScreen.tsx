@@ -404,19 +404,7 @@ const ResultScreen = () => {
     });
   }, [aiEvalText]);
 
-  const conclusionText = useMemo(() => {
-    if (!hasAcne) return t('result.noAcne');
-    const types = result.average
-      .slice(0, 3)
-      .map(a => t(`acneTypes.${a.type}`, { defaultValue: a.label }));
-    const joined =
-      types.length <= 1
-        ? types[0]
-        : types.slice(0, -1).join(', ') +
-        t('result.and') +
-        types[types.length - 1];
-    return `${t('result.possibleYouHave')}${joined}.`;
-  }, [hasAcne, result, t]);
+  const noAcneSummaryText = useMemo(() => t('result.noAcne'), [t]);
 
   const handleGoBack = () => {
     navigation.goBack();
@@ -795,32 +783,50 @@ const ResultScreen = () => {
         </Modal>
 
         {/* Conclusion Card */}
-        <Card style={styles.conclusionCard}>
-          <View style={styles.conclusionHeader}>
-            {hasAcne ? (
-              <AlertTriangle
-                size={20}
-                color={colors.warning}
-                strokeWidth={2}
-                style={{ marginRight: Spacing.sm }}
-              />
-            ) : (
+        {!hasAcne && (
+          <Card style={styles.conclusionCard}>
+            <View style={styles.conclusionHeader}>
               <CheckCircle
                 size={20}
                 color={colors.primary}
                 strokeWidth={2}
                 style={{ marginRight: Spacing.sm }}
               />
-            )}
-            <Text style={styles.conclusionTitle}>{t('result.conclusion')}</Text>
-          </View>
-          <Text style={styles.conclusionText}>{conclusionText}</Text>
-        </Card>
+              <Text style={styles.conclusionTitle}>{t('result.conclusion')}</Text>
+            </View>
+            <Text style={styles.conclusionText}>{noAcneSummaryText}</Text>
+          </Card>
+        )}
+
+        {aiEvalEnabled && isModelLoaded && hasAcne && (
+          <Card style={styles.aiOverviewCard}>
+            <Text style={styles.aiOverviewTitle}>
+              {t('result.aiOverviewTitle')}
+            </Text>
+            {aiOverviewLoading && !aiOverviewText ? (
+              <View style={styles.aiOverviewLoadingRow}>
+                <ActivityIndicator size="small" color={colors.primary} />
+                <Text
+                  style={[
+                    styles.aiOverviewLoadingText,
+                    { color: colors.textHint },
+                  ]}>
+                  {t('result.aiOverviewLoading')}
+                </Text>
+              </View>
+            ) : null}
+            {aiOverviewText ? (
+              <View style={styles.aiContentWrap}>
+                {renderAiEvalMarkdown(aiOverviewText, colors.textSecondary)}
+              </View>
+            ) : null}
+          </Card>
+        )}
 
         {/* Acne Type Breakdown */}
         {hasAcne && (
           <Card style={styles.breakdownCard}>
-            <Text style={styles.breakdownTitle}>{t('result.details')}</Text>
+            <Text style={styles.breakdownTitle}>{t('result.acneTypeBreakdown')}</Text>
             {result.average.map((item: ClassificationResult) => (
               <View key={item.type} style={styles.breakdownRow}>
                 <View style={styles.breakdownLeft}>
@@ -856,31 +862,6 @@ const ResultScreen = () => {
                 </View>
               </View>
             ))}
-          </Card>
-        )}
-
-        {aiEvalEnabled && isModelLoaded && hasAcne && (
-          <Card style={styles.aiOverviewCard}>
-            <Text style={styles.aiOverviewTitle}>
-              {t('result.aiOverviewTitle')}
-            </Text>
-            {aiOverviewLoading && !aiOverviewText ? (
-              <View style={styles.aiOverviewLoadingRow}>
-                <ActivityIndicator size="small" color={colors.primary} />
-                <Text
-                  style={[
-                    styles.aiOverviewLoadingText,
-                    { color: colors.textHint },
-                  ]}>
-                  {t('result.aiOverviewLoading')}
-                </Text>
-              </View>
-            ) : null}
-            {aiOverviewText ? (
-              <View style={styles.aiContentWrap}>
-                {renderAiEvalMarkdown(aiOverviewText, colors.textSecondary)}
-              </View>
-            ) : null}
           </Card>
         )}
 

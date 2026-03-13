@@ -24,6 +24,7 @@ import { ThinkingPanel } from '@/components';
 import { RootState, AppDispatch } from '@/store/store';
 import {
   addMessage,
+  setSuggestions,
   updateLastMessage,
   updateLastMessageThinking,
   setGenerating,
@@ -113,6 +114,7 @@ const ChatScreen: React.FC = () => {
 
   const {
     messages,
+    suggestions,
     isGenerating,
     isModelLoaded,
   } = useSelector((s: RootState) => s.chat);
@@ -127,7 +129,6 @@ const ChatScreen: React.FC = () => {
 
   const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
   const [inputText, setInputText] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [suggestionsRefreshKey, setSuggestionsRefreshKey] = useState(0);
   const flatListRef = useRef<FlatList>(null);
@@ -304,7 +305,7 @@ const ChatScreen: React.FC = () => {
           targetLanguage,
         );
         const chips = await sugPromise;
-        setSuggestions(chips.filter(s => !s.includes('##')));
+        dispatch(setSuggestions(chips.filter(s => !s.includes('##'))));
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         dispatch(updateLastMessage(t('chat.generationFailed')));
@@ -321,7 +322,7 @@ const ChatScreen: React.FC = () => {
       if (!text || isGenerating) return;
       const targetLanguage = language;
       setInputText('');
-      setSuggestions([]);
+      dispatch(setSuggestions([]));
 
       // Treat any user message as a request about acne types from the input
       const userMsg: ChatMessage = {
@@ -389,7 +390,7 @@ const ChatScreen: React.FC = () => {
           targetLanguage,
         );
         const chips = await sugPromise;
-        setSuggestions(chips.filter(s => !s.includes('##')));
+        dispatch(setSuggestions(chips.filter(s => !s.includes('##'))));
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
         dispatch(updateLastMessage(t('chat.generationFailed')));
@@ -415,7 +416,6 @@ const ChatScreen: React.FC = () => {
 
   const handleNewChat = useCallback(() => {
     dispatch(clearChat());
-    setSuggestions([]);
   }, [dispatch]);
 
   const handleStopGeneration = useCallback(() => {
@@ -692,7 +692,6 @@ const ChatScreen: React.FC = () => {
           renderItem={renderMessage}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.messageList}
-          onContentSizeChange={() => scrollToBottom(false)}
           ListFooterComponent={
             suggestions.length > 0 && !isGenerating ? (
               <View style={styles.suggestionsWrap}>

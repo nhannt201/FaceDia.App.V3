@@ -3,60 +3,63 @@ THÔNG TIN GOOGLE PLAY STORE — TIẾNG VIỆT
 ============================================================
 
 TÊN ỨNG DỤNG (tối đa 30 ký tự):
-Acnoryx - Quét Mụn Riêng Tư
+Acnoryx - Soi Mụn Riêng Tư
 
 MÔ TẢ NGẮN (80 ký tự):
-Quét mụn cá nhân. AI trên thiết bị — ảnh không bao giờ rời điện thoại.
+Quét mụn nhanh, giữ ảnh riêng tư và chat với AI offline sau khi cài AI.
 
 MÔ TẢ ĐẦY ĐỦ:
-Acnoryx là ứng dụng phát hiện mụn thông minh, sử dụng AI trực tiếp trên thiết bị. Quét da bằng camera hoặc thư viện ảnh, nhận phân tích tức thì về các loại mụn — mọi thứ được xử lý ngay trên điện thoại của bạn.
+Acnoryx giúp bạn kiểm tra làn da dễ hơn, nhanh hơn và riêng tư hơn. Chỉ cần chụp ảnh hoặc chọn ảnh có sẵn, ứng dụng sẽ đánh dấu vị trí mụn, tổng hợp kết quả quét và hỗ trợ bạn hiểu rõ hơn những gì vừa được phát hiện ngay trên điện thoại.
+
+Ứng dụng được xây dựng theo hướng ưu tiên quyền riêng tư và AI trên thiết bị. Ảnh và kết quả quét được giữ trên máy. Sau khi dữ liệu AI cần thiết được cài xong, tính năng quét mụn và trợ lý AI có thể tiếp tục hoạt động ngoại tuyến để bạn dùng thuận tiện hơn mỗi ngày.
 
 TÍNH NĂNG CHÍNH:
-• AI Trên Thiết Bị — Toàn bộ xử lý diễn ra ngay trên điện thoại. Dữ liệu của bạn không bao giờ rời khỏi thiết bị.
-• Ưu Tiên Quyền Riêng Tư — Không ảnh, kết quả quét hay dữ liệu cá nhân nào được gửi đến máy chủ.
-• Phát Hiện Thông Minh — AI tiên tiến chạy trực tiếp trên thiết bị phát hiện và phân loại 9 loại mụn: mụn đầu đen, mụn đầu trắng, mụn sẩn, mụn mủ, mụn nốt, mụn nang, thâm mụn, mụn thịt và sẹo mụn.
-• Chat AI Chăm Sóc Da — Hỏi trợ lý AI tích hợp về loại mụn, nguyên nhân và mẹo chăm sóc da.
-• Lịch Sử Quét — Xem lại kết quả quét, theo dõi tiến trình sức khỏe làn da.
-• Đa Ngôn Ngữ — Hỗ trợ Tiếng Anh và Tiếng Việt.
-• Chế Độ Tối — Hỗ trợ giao diện tối để sử dụng thoải mái trong mọi điều kiện ánh sáng.
+• Tìm Vị Trí Mụn Nhanh Hơn — Ứng dụng chỉ ra các vùng mụn trên ảnh để bạn dễ quan sát hơn.
+• Hiểu Kết Quả Dễ Hơn — Xem phân bố loại mụn theo tỷ lệ trong một bố cục rõ ràng.
+• Tóm Tắt AI Hữu Ích — AI trên máy chuyển kết quả quét thành phần giải thích ngắn gọn, dễ nắm bắt.
+• Trợ Lý AI Chăm Sóc Da — Chat tiếp về loại mụn, nguyên nhân, routine và mẹo chăm da hằng ngày.
+• Theo Dõi Lịch Sử Quét — So sánh các lần quét cũ và mới để nhìn ra thay đổi theo thời gian.
+• Giữ Quyền Riêng Tư Tốt Hơn — Ảnh và kết quả quét được giữ trên điện thoại, không tải ảnh da lên máy chủ để phân tích.
+• Dùng Ngoại Tuyến Sau Khi Cài AI — Các tính năng AI chính được thiết kế để hoạt động offline sau khi tải dữ liệu cần thiết.
+• Hỗ Trợ Tiếng Anh và Tiếng Việt — Phù hợp cho nhiều nhóm người dùng hơn.
 
 CÁCH HOẠT ĐỘNG:
-1. Mở ứng dụng và nhấn "Bắt đầu quét"
-2. Chụp ảnh hoặc chọn từ thư viện
-3. AI phân tích da trong vài giây
-4. Xem kết quả chi tiết với phân loại từng loại mụn
-5. Chat với trợ lý AI để nhận tư vấn cá nhân
+1. Mở ứng dụng và bắt đầu quét.
+2. Chụp ảnh hoặc chọn ảnh từ thư viện.
+3. AI trên thiết bị phát hiện vùng mụn và phân tích kết quả.
+4. Xem vị trí phát hiện, phân bố loại mụn và phần tóm tắt AI.
+5. Tiếp tục chat với trợ lý AI da liễu để tham khảo thêm.
 
 CÁC LOẠI MỤN ĐƯỢC HỖ TRỢ:
 • Mụn đầu đen • Mụn đầu trắng • Mụn sẩn • Mụn mủ
 • Mụn nốt • Mụn nang • Thâm mụn • Mụn thịt • Sẹo mụn
 
 YÊU CẦU TỐI THIỂU:
-• Android 8.0 (API 26) trở lên
+• Android 12 (API 31) trở lên
 • Bộ xử lý ARM64 hoặc ARMv7
-• Ít nhất 2 GB RAM khuyến nghị
-• ~100 MB dung lượng trống cho ứng dụng
-• ~400 MB dung lượng bổ sung cho mô hình chat AI (tùy chọn)
+• Tối thiểu 2 GB RAM, nên có nhiều hơn để chat AI mượt hơn
+• Khoảng 150 MB dung lượng bổ sung cho AI quét mụn
+• Khoảng 505 MB dung lượng bổ sung cho mô hình chat AI (tùy chọn)
 
 ============================================================
 TUYÊN BỐ Y TẾ QUAN TRỌNG
 ============================================================
-Ứng dụng này CHỈ MANG TÍNH CHẤT THAM KHẢO và KHÔNG thay thế cho tư vấn, chẩn đoán hoặc điều trị y tế chuyên nghiệp. Kết quả phân tích AI không nên được sử dụng làm cơ sở duy nhất cho các quyết định y tế.
+Ứng dụng này CHỈ MANG TÍNH CHẤT THAM KHẢO và KHÔNG thay thế cho tư vấn, chẩn đoán hoặc điều trị y tế chuyên nghiệp. Kết quả quét do AI tạo ra và nội dung chat AI không nên được sử dụng làm cơ sở duy nhất cho các quyết định y tế.
 
-Luôn tham khảo ý kiến bác sĩ da liễu hoặc chuyên gia y tế có chuyên môn để được chẩn đoán và điều trị chính xác. Hãy đến phòng khám da liễu gần nhất để được khám đúng cách.
+Luôn tham khảo ý kiến bác sĩ da liễu hoặc chuyên gia y tế có chuyên môn để được chẩn đoán và điều trị chính xác.
 
 AI có thể mắc sai lầm. Vui lòng xác minh thông tin quan trọng với chuyên gia y tế.
 
 ============================================================
 GHI CHÚ TUÂN THỦ CHÍNH SÁCH GOOGLE PLAY
 ============================================================
-• Ứng dụng được phân loại là công cụ tham khảo SỨC KHỎE & THỂ DỤC, không phải thiết bị y tế.
-• Ứng dụng KHÔNG cung cấp chẩn đoán y tế — chỉ cung cấp phân tích mang tính tham khảo.
-• Tuyên bố y tế được hiển thị nổi bật ở trang chủ, trang kết quả và trang chat.
-• Không thu thập, truyền tải hoặc lưu trữ dữ liệu sức khỏe người dùng trên máy chủ bên ngoài.
-• Toàn bộ xử lý dữ liệu được thực hiện trên thiết bị.
-• Ứng dụng không tuyên bố chữa trị, điều trị hoặc phòng ngừa bất kỳ bệnh lý nào.
-• Thông báo AI ("AI có thể mắc sai lầm") được hiển thị trong giao diện chat.
+• Ứng dụng được định vị là công cụ tham khảo thuộc danh mục Sức khỏe & Thể dục, không phải thiết bị y tế.
+• Ứng dụng KHÔNG cung cấp chẩn đoán y tế. Ứng dụng chỉ cung cấp phân tích mụn và hỗ trợ AI mang tính tham khảo.
+• Tuyên bố y tế được hiển thị trong luồng kết quả quét và trong phần Giới thiệu/Cài đặt của ứng dụng.
+• Cảnh báo về AI được hiển thị trong giao diện chat.
+• Ảnh người dùng và kết quả quét không được xử lý trên máy chủ phân tích bên ngoài.
+• Suy luận AI cốt lõi được thực hiện trên thiết bị.
+• Ứng dụng không tuyên bố chữa trị, điều trị hoặc phòng ngừa bệnh lý.
 
 ============================================================
 DANH MỤC: Sức khỏe & Thể dục

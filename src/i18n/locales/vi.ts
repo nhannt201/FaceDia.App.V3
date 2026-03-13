@@ -92,6 +92,7 @@ export default {
     showDiagnosisArea: 'Hiển thị vùng phát hiện',
     acneAreas: 'Vùng mụn',
     details: 'Chi tiết',
+    acneTypeBreakdown: 'Phân bố loại mụn',
     confidence: 'Độ tin cậy: {{value}}%',
     causes: 'Nguyên nhân',
     solutions: 'Cách khắc phục',
@@ -150,13 +151,18 @@ export default {
     modelVersionsDesc:
       'Các mô hình này thực hiện quét mụn. Cài đặt độ nhạy ở trên điều chỉnh ngưỡng phát hiện.',
     about: 'Về ứng dụng',
+    legal: 'Pháp lý',
     version: 'Phiên bản',
     privacy: 'Chính sách bảo mật',
     privacyText:
-      'Mọi dữ liệu được xử lý trên thiết bị của bạn. Không có ảnh hay dữ liệu cá nhân nào được gửi đến máy chủ. Quyền riêng tư của bạn được bảo vệ.',
+      'Ảnh da, kết quả quét và nội dung chat AI được xử lý trên thiết bị. Ứng dụng không tải các nội dung này lên máy chủ của chúng tôi để phân tích.',
+    terms: 'Điều khoản dịch vụ',
+    opensInBrowser: 'Mở trên web',
+    linkOpenFailed: 'Không mở được liên kết. Vui lòng thử lại sau.',
+    medicalDisclaimer: 'Tuyên bố y tế',
     introduction: 'Giới thiệu',
     introText:
-      'Acnoryx là ứng dụng quét mụn thông minh dùng AI ngay trên điện thoại. Phân tích ảnh da nhanh chóng, không cần mạng.',
+      'Acnoryx là ứng dụng quét mụn dùng AI trên thiết bị. Sau khi cài xong dữ liệu AI cần thiết, các tính năng chính có thể tiếp tục hoạt động ngoại tuyến trên thiết bị phù hợp.',
     clearData: 'Xóa toàn bộ dữ liệu',
     clearDataConfirm:
       'Thao tác này sẽ xóa toàn bộ lịch sử quét và ảnh đã lưu. Không thể hoàn tác.',
@@ -172,13 +178,13 @@ export default {
     openSettings: 'Mở cài đặt',
     dataPrivacy: 'Quyền riêng tư dữ liệu',
     dataPrivacyInfo:
-      'Hình ảnh và kết quả quét được lưu trên thiết bị của bạn. Không dữ liệu nào được gửi đi. AI chạy hoàn toàn trên máy.',
+      'Hình ảnh, kết quả quét và chat AI được giữ trên thiết bị của bạn. Ứng dụng có thể dùng Google Play để tải dữ liệu AI và có thống kê ẩn danh giới hạn để cải thiện sản phẩm.',
     storedData: 'Dữ liệu lưu trữ',
     storedDataDesc:
       'Lịch sử quét và kết quả (lưu trong bộ nhớ riêng ứng dụng).',
-    noServerComm: 'Không gửi dữ liệu ra ngoài',
+    noServerComm: 'Không tải nội dung da lên máy chủ',
     noServerCommDesc:
-      'Ứng dụng không kết nối internet. Mọi xử lý đều diễn ra trên thiết bị của bạn.',
+      'Ảnh da, kết quả quét và nội dung chat AI không được tải lên máy chủ của chúng tôi để phân tích.',
     theme: 'Giao diện',
     themeLight: 'Sáng',
     themeDark: 'Tối',

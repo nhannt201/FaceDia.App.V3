@@ -92,6 +92,7 @@ export default {
     showDiagnosisArea: 'Show detection areas',
     acneAreas: 'Acne areas',
     details: 'Details',
+    acneTypeBreakdown: 'Acne Type Breakdown',
     confidence: 'Detection confidence: {{value}}%',
     causes: 'Causes',
     solutions: 'Solutions',
@@ -150,13 +151,18 @@ export default {
     modelVersionsDesc:
       'These models run the acne scan. Sensitivity setting above controls their detection threshold.',
     about: 'About',
+    legal: 'Legal',
     version: 'Version',
     privacy: 'Privacy Policy',
     privacyText:
-      'All data is processed locally on your device. No images or personal data are sent to any server. Your privacy is protected.',
+      'Skin photos, scan results, and AI chat content are processed on your device. The app does not upload that content to our servers for analysis.',
+    terms: 'Terms of Service',
+    opensInBrowser: 'Opens on web',
+    linkOpenFailed: 'Could not open the link. Please try again later.',
+    medicalDisclaimer: 'Medical Disclaimer',
     introduction: 'Introduction',
     introText:
-      'Acnoryx is an offline acne scanner powered by on-device AI. It analyzes your skin photos locally to detect acne patterns without requiring an internet connection.',
+      'Acnoryx is an acne scanner powered by on-device AI. After the required AI assets are installed, the main features can continue working offline on supported devices.',
     clearData: 'Clear All Data',
     clearDataConfirm:
       'This will delete all scan history and saved images. This action cannot be undone.',
@@ -172,12 +178,12 @@ export default {
     openSettings: 'Open Settings',
     dataPrivacy: 'Data Privacy',
     dataPrivacyInfo:
-      'All images and scan results are stored locally on your device. No data is ever sent to any server. AI inference runs entirely offline.',
+      'Skin photos, scan results, and AI chat content stay on your device. The app may still use Google Play for AI asset delivery and limited anonymous analytics to improve the product.',
     storedData: 'Stored Data',
     storedDataDesc: 'Scan history and results (stored in app-private storage).',
-    noServerComm: 'No Network Communication',
+    noServerComm: 'No Skin Content Uploads',
     noServerCommDesc:
-      'This app never connects to the internet. All processing is 100% on-device.',
+      'Skin photos, scan results, and AI chat content are not uploaded to our servers for analysis.',
     theme: 'Theme',
     themeLight: 'Light',
     themeDark: 'Dark',
