@@ -176,30 +176,68 @@ android {
 // Run manually: ./gradlew encryptScanPackModels encryptChatModel
 // Runs automatically before release AAB bundling.
 // ── Shared encryption helper ──────────────────────────────────────
-def encryptModelFile(File plainFile, File encFile, String certHash) {
+def encryptModelFileChunkedParts(
+    File plainFile,
+    File outputDir,
+    String baseName,
+    String certHash,
+    int filePartSize = 50 * 1024 * 1024,
+    int chunkSize = 4 * 1024 * 1024
+) {
     def packageName = "com.fivecanh.acnoryx"
     def salt = "acnoryx_ml_2026_5canh_private"
     def combined = "${certHash}:${packageName}:${salt}"
     def keyDigest = java.security.MessageDigest.getInstance("SHA-256")
     def key = keyDigest.digest(combined.getBytes("UTF-8"))
-
-    def plainBytes = plainFile.bytes
     def keySpec = new javax.crypto.spec.SecretKeySpec(key, "AES")
-    def cipher  = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
-    cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keySpec)
-    def iv = cipher.getIV()
-    def encrypted = cipher.doFinal(plainBytes)
+    def magic = "ACNCHNK1".getBytes("UTF-8")
 
-    def output = new ByteArrayOutputStream()
-    output.write(iv)
-    output.write(encrypted)
-    encFile.bytes = output.toByteArray()
-    println "✓ Encrypted: ${plainFile.name} → ${encFile.name} (${encFile.length()} bytes)"
+    outputDir.mkdirs()
+    outputDir.listFiles()?.findAll { file ->
+        file.isFile() && file.name.startsWith("${baseName}.part-") && file.name.endsWith(".enc")
+    }?.each { stalePart ->
+        stalePart.delete()
+    }
+    def legacySingleFile = new File(outputDir, "${baseName}.enc")
+    if (legacySingleFile.exists()) {
+        legacySingleFile.delete()
+    }
+
+    plainFile.withInputStream { inp ->
+        byte[] filePartBuffer = new byte[filePartSize]
+        int filePartIndex = 0
+        int filePartBytesRead
+        while ((filePartBytesRead = inp.read(filePartBuffer)) != -1) {
+            def partFile = new File(outputDir, String.format(java.util.Locale.US, "%s.part-%03d.enc", baseName, filePartIndex))
+            partFile.withOutputStream { rawOut ->
+                def out = new java.io.DataOutputStream(new java.io.BufferedOutputStream(rawOut))
+                out.write(magic)
+                out.writeByte(1)
+                out.writeInt(chunkSize)
+                out.writeLong(filePartBytesRead)
+
+                int offset = 0
+                while (offset < filePartBytesRead) {
+                    int len = Math.min(chunkSize, filePartBytesRead - offset)
+                    def cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+                    cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keySpec)
+                    def encryptedChunk = cipher.doFinal(filePartBuffer, offset, len)
+                    out.writeInt(encryptedChunk.length)
+                    out.write(cipher.getIV())
+                    out.write(encryptedChunk)
+                    offset += len
+                }
+                out.flush()
+            }
+            println "✓ Encrypted part: ${partFile.name} (${partFile.length()} bytes)"
+            filePartIndex += 1
+        }
+    }
 }
 
 // ── Encrypt scan models for PAD scan pack ────────────────────────
 task encryptScanPackModels {
-    description = 'Encrypt scan model files into ml_scan_pack assets (PAD)'
+    description = 'Encrypt scan model files into ml_scan_pack assets using chunked PAD encryption'
     group = 'ml'
 
     doLast {
@@ -214,22 +252,22 @@ task encryptScanPackModels {
 
         ["detection/model.onnx", "classification/model.tflite"].each { modelPath ->
             def plainFile = new File(srcDir, modelPath)
-            def encFile   = new File(assetsDir, "${modelPath}.enc")
+            def outputDir = new File(assetsDir, new File(modelPath).parent ?: ".")
+            def baseName  = new File(modelPath).name
 
             if (!plainFile.exists()) {
                 println "⏭ Skipping ${modelPath}: plain file not found in ml_scan_pack/models"
                 return
             }
 
-            encFile.parentFile.mkdirs()
-            encryptModelFile(plainFile, encFile, modelCertHash)
+            encryptModelFileChunkedParts(plainFile, outputDir, baseName, modelCertHash)
         }
     }
 }
 
 // ── Encrypt GGUF chat model for PAD chat pack ────────────────────
 task encryptChatModel {
-    description = 'Encrypt GGUF chat model into ml_chat_pack assets (PAD). Streaming-safe.'
+    description = 'Encrypt GGUF chat model into chunked PAD asset format.'
     group = 'ml'
 
     doLast {
@@ -238,43 +276,24 @@ task encryptChatModel {
         }
 
         // Source: ml_chat_pack/models/acnoryx-chat.gguf (plain, not bundled)
-        // Output: ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc (bundled in pack)
+        // Output: ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.part-000.enc ...
         def plainFile = file("../ml_chat_pack/models/acnoryx-chat.gguf")
-        def encFile   = file("../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc")
-
+        def outputDir = file("../ml_chat_pack/src/main/assets/chat")
+        def legacyPlainFile = file("../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf")
+        def legacySingleEncFile = file("../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc")
         if (!plainFile.exists()) {
             println "⏭ Skipping chat model: acnoryx-chat.gguf not found in ml_chat_pack/models"
             return
         }
 
-        encFile.parentFile.mkdirs()
+        encryptModelFileChunkedParts(plainFile, outputDir, "acnoryx-chat.gguf", modelCertHash)
 
-        // For large files, use streaming encryption to avoid heap pressure
-        def packageName = "com.fivecanh.acnoryx"
-        def salt = "acnoryx_ml_2026_5canh_private"
-        def combined = "${modelCertHash}:${packageName}:${salt}"
-        def keyDigest = java.security.MessageDigest.getInstance("SHA-256")
-        def key = keyDigest.digest(combined.getBytes("UTF-8"))
-        def keySpec = new javax.crypto.spec.SecretKeySpec(key, "AES")
-        def cipher  = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keySpec)
-        def iv = cipher.getIV()
-
-        encFile.withOutputStream { out ->
-            out.write(iv)                // 12-byte IV header
-            def buf = new byte[65536]   // 64 KB chunks
-            plainFile.withInputStream { inp ->
-                int n
-                while ((n = inp.read(buf)) != -1) {
-                    def chunk = cipher.update(buf, 0, n)
-                    if (chunk) out.write(chunk)
-                }
-            }
-            def finalBytes = cipher.doFinal()  // GCM tag appended
-            if (finalBytes) out.write(finalBytes)
+        if (legacyPlainFile.exists()) {
+            legacyPlainFile.delete()
         }
-
-        println "✓ Encrypted chat model: acnoryx-chat.gguf → acnoryx-chat.gguf.enc (${encFile.length()} bytes)"
+        if (legacySingleEncFile.exists()) {
+            legacySingleEncFile.delete()
+        }
     }
 }
 

@@ -34,6 +34,7 @@ import {
     isModelAvailable as checkModelFile,
 } from '@/services/chatService';
 import { getDevicePerf } from '@/utils/devicePerf';
+import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import type { ResponseQuality } from '@/types';
 
 const { AssetPackModule } = NativeModules;
@@ -364,9 +365,11 @@ const LoadingScreen: React.FC = () => {
             return;
         }
         hasStartedRef.current = true;
+        setKeepScreenOn(true);
         loadAllModels();
 
         return () => {
+            setKeepScreenOn(false);
             activeRunRef.current += 1;
             if (navigationTimeoutRef.current) {
                 clearTimeout(navigationTimeoutRef.current);

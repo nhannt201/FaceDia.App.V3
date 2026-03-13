@@ -2,8 +2,13 @@ package com.fivecanh.acnoryx.ml
 
 import android.content.Context
 import com.fivecanh.acnoryx.BuildConfig
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.OutputStream
 import java.io.File
+import java.io.EOFException
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -28,9 +33,20 @@ import javax.crypto.spec.SecretKeySpec
  */
 object ModelSecurity {
 
-    private const val AES_KEY_SIZE = 256
+    const val CHUNK_SIZE_BYTES = 4 * 1024 * 1024
     private const val GCM_IV_LENGTH = 12
     private const val GCM_TAG_LENGTH = 128
+    private val CHUNKED_MAGIC = byteArrayOf(
+        'A'.code.toByte(),
+        'C'.code.toByte(),
+        'N'.code.toByte(),
+        'C'.code.toByte(),
+        'H'.code.toByte(),
+        'N'.code.toByte(),
+        'K'.code.toByte(),
+        '1'.code.toByte(),
+    )
+    private const val CHUNKED_VERSION = 1
 
     // Compile-time salt — change this to a unique value per release
     private const val KEY_SALT = "acnoryx_ml_2026_5canh_private"
@@ -165,9 +181,244 @@ object ModelSecurity {
                 tempFile.copyTo(destFile, overwrite = true)
                 tempFile.delete()
             }
-        } catch (e: Exception) {
+        } catch (t: Throwable) {
             tempFile.delete()
-            throw e
+            throw t
+        }
+    }
+
+    /**
+     * Decrypt a chunk-encrypted model file where each chunk is independently
+     * AES-GCM encrypted. This keeps peak memory bounded to roughly one chunk.
+     *
+     * File format:
+     * [8-byte magic][1-byte version][4-byte chunkSize][8-byte plainSize]
+     * repeated N times: [4-byte encryptedLen][12-byte iv][encryptedBytes]
+     */
+    fun decryptChunkedToFile(
+        context: Context,
+        encFilePath: String,
+        destFile: File,
+        progressCallback: ((Float) -> Unit)? = null,
+    ) {
+        val key = deriveKey(context)
+        val encFile = File(encFilePath)
+        val totalBytes = encFile.length().coerceAtLeast(1L)
+        val tempFile = File(destFile.parent, "${destFile.name}.tmp")
+        tempFile.parentFile?.mkdirs()
+
+        try {
+            DataInputStream(BufferedInputStream(FileInputStream(encFile))).use { input ->
+                val magic = ByteArray(CHUNKED_MAGIC.size)
+                input.readFully(magic)
+                if (!magic.contentEquals(CHUNKED_MAGIC)) {
+                    throw SecurityException("Unsupported chunked model header")
+                }
+
+                val version = input.readUnsignedByte()
+                if (version != CHUNKED_VERSION) {
+                    throw SecurityException("Unsupported chunked model version: $version")
+                }
+
+                val chunkSize = input.readInt()
+                val plainSize = input.readLong()
+                if (chunkSize <= 0 || plainSize < 0) {
+                    throw SecurityException("Invalid chunked model metadata")
+                }
+
+                var encryptedBytesRead = (CHUNKED_MAGIC.size + 1 + 4 + 8).toLong()
+                var plainBytesWritten = 0L
+
+                BufferedOutputStream(FileOutputStream(tempFile)).use { output ->
+                    while (true) {
+                        val encryptedLen = try {
+                            input.readInt()
+                        } catch (_: EOFException) {
+                            break
+                        }
+                        if (encryptedLen <= 0) {
+                            throw SecurityException("Invalid encrypted chunk length: $encryptedLen")
+                        }
+
+                        val iv = ByteArray(GCM_IV_LENGTH)
+                        input.readFully(iv)
+
+                        val encryptedChunk = ByteArray(encryptedLen)
+                        input.readFully(encryptedChunk)
+
+                        val keySpec = SecretKeySpec(key, "AES")
+                        val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
+                        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                        cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec)
+                        val plainChunk = cipher.doFinal(encryptedChunk)
+                        output.write(plainChunk)
+
+                        encryptedBytesRead += 4 + GCM_IV_LENGTH + encryptedLen
+                        plainBytesWritten += plainChunk.size.toLong()
+                        progressCallback?.invoke(
+                            (encryptedBytesRead.coerceAtMost(totalBytes)).toFloat() / totalBytes,
+                        )
+                    }
+                    output.flush()
+                }
+
+                if (plainBytesWritten != plainSize) {
+                    throw SecurityException(
+                        "Chunked model size mismatch: expected $plainSize, got $plainBytesWritten",
+                    )
+                }
+            }
+
+            destFile.delete()
+            if (!tempFile.renameTo(destFile)) {
+                tempFile.copyTo(destFile, overwrite = true)
+                tempFile.delete()
+            }
+        } catch (t: Throwable) {
+            tempFile.delete()
+            throw t
+        }
+    }
+
+    fun decryptEncryptedFileToFile(
+        context: Context,
+        encFilePath: String,
+        destFile: File,
+        progressCallback: ((Float) -> Unit)? = null,
+    ) {
+        if (isChunkedEncryptedFile(encFilePath)) {
+            decryptChunkedToFile(context, encFilePath, destFile, progressCallback)
+        } else {
+            decryptToFile(context, encFilePath, destFile, progressCallback)
+        }
+    }
+
+    fun decryptEncryptedFilesToFile(
+        context: Context,
+        encFiles: List<File>,
+        destFile: File,
+        progressCallback: ((Float) -> Unit)? = null,
+    ) {
+        require(encFiles.isNotEmpty()) { "encFiles must not be empty" }
+
+        val tempFile = File(destFile.parent, "${destFile.name}.tmp")
+        tempFile.parentFile?.mkdirs()
+        val key = deriveKey(context)
+        val totalBytes = encFiles.sumOf { it.length() }.coerceAtLeast(1L)
+        var processedBytes = 0L
+
+        try {
+            BufferedOutputStream(FileOutputStream(tempFile)).use { output ->
+                encFiles.forEach { encFile ->
+                    if (!isChunkedEncryptedFile(encFile.absolutePath)) {
+                        throw SecurityException(
+                            "Multipart decrypt only supports chunked encrypted parts: ${encFile.name}",
+                        )
+                    }
+
+                    decryptChunkedFileToOutput(
+                        encFile = encFile,
+                        output = output,
+                        key = key,
+                    ) { partProgress ->
+                        val current = processedBytes + (encFile.length() * partProgress).toLong()
+                        progressCallback?.invoke(current.toFloat() / totalBytes)
+                    }
+
+                    processedBytes += encFile.length()
+                    progressCallback?.invoke(processedBytes.toFloat() / totalBytes)
+                }
+                output.flush()
+            }
+
+            destFile.delete()
+            if (!tempFile.renameTo(destFile)) {
+                tempFile.copyTo(destFile, overwrite = true)
+                tempFile.delete()
+            }
+        } catch (t: Throwable) {
+            tempFile.delete()
+            throw t
+        }
+    }
+
+    private fun isChunkedEncryptedFile(encFilePath: String): Boolean {
+        val encFile = File(encFilePath)
+        if (!encFile.exists() || encFile.length() < CHUNKED_MAGIC.size.toLong()) {
+            return false
+        }
+
+        FileInputStream(encFile).use { input ->
+            val header = ByteArray(CHUNKED_MAGIC.size)
+            val read = input.read(header)
+            return read == CHUNKED_MAGIC.size && header.contentEquals(CHUNKED_MAGIC)
+        }
+    }
+
+    private fun decryptChunkedFileToOutput(
+        encFile: File,
+        output: OutputStream,
+        key: ByteArray,
+        progressCallback: ((Float) -> Unit)? = null,
+    ) {
+        val totalBytes = encFile.length().coerceAtLeast(1L)
+
+        DataInputStream(BufferedInputStream(FileInputStream(encFile))).use { input ->
+            val magic = ByteArray(CHUNKED_MAGIC.size)
+            input.readFully(magic)
+            if (!magic.contentEquals(CHUNKED_MAGIC)) {
+                throw SecurityException("Unsupported chunked model header")
+            }
+
+            val version = input.readUnsignedByte()
+            if (version != CHUNKED_VERSION) {
+                throw SecurityException("Unsupported chunked model version: $version")
+            }
+
+            val chunkSize = input.readInt()
+            val plainSize = input.readLong()
+            if (chunkSize <= 0 || plainSize < 0) {
+                throw SecurityException("Invalid chunked model metadata")
+            }
+
+            var encryptedBytesRead = (CHUNKED_MAGIC.size + 1 + 4 + 8).toLong()
+            var plainBytesWritten = 0L
+
+            while (true) {
+                val encryptedLen = try {
+                    input.readInt()
+                } catch (_: EOFException) {
+                    break
+                }
+                if (encryptedLen <= 0) {
+                    throw SecurityException("Invalid encrypted chunk length: $encryptedLen")
+                }
+
+                val iv = ByteArray(GCM_IV_LENGTH)
+                input.readFully(iv)
+
+                val encryptedChunk = ByteArray(encryptedLen)
+                input.readFully(encryptedChunk)
+
+                val keySpec = SecretKeySpec(key, "AES")
+                val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH, iv)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec)
+                val plainChunk = cipher.doFinal(encryptedChunk)
+                output.write(plainChunk)
+
+                encryptedBytesRead += 4 + GCM_IV_LENGTH + encryptedLen
+                plainBytesWritten += plainChunk.size.toLong()
+                progressCallback?.invoke(
+                    (encryptedBytesRead.coerceAtMost(totalBytes)).toFloat() / totalBytes,
+                )
+            }
+
+            if (plainBytesWritten != plainSize) {
+                throw SecurityException(
+                    "Chunked model size mismatch: expected $plainSize, got $plainBytesWritten",
+                )
+            }
         }
     }
 

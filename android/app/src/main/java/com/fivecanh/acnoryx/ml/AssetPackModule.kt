@@ -7,6 +7,7 @@ import com.fivecanh.acnoryx.BuildConfig
 import com.google.android.play.core.assetpacks.*
 import com.google.android.play.core.assetpacks.model.AssetPackStatus
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -23,6 +24,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         const val SCAN_PACK = "ml_scan_pack"
         const val CHAT_PACK = "ml_chat_pack"
         const val CHAT_MODEL_FILENAME = "acnoryx-chat.gguf"
+        private const val CHAT_MODEL_ENC_FILENAME = "acnoryx-chat.gguf.enc"
         private const val DET_FILENAME = "model.onnx"
         private const val CLS_FILENAME = "model.tflite"
     }
@@ -44,6 +46,29 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         reactApplicationContext
             .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
             .emit(eventName, params)
+    }
+
+    private fun getPadChatEncryptedFile(): File? {
+        if (BuildConfig.DEBUG) return null
+        val basePath = getManager().getPackLocation(CHAT_PACK)?.assetsPath() ?: return null
+        val encFile = File("$basePath/chat/$CHAT_MODEL_ENC_FILENAME")
+        return if (encFile.exists()) encFile else null
+    }
+
+    private fun getPadEncryptedPartFiles(baseDir: File, baseFilename: String): List<File> {
+        val partPrefix = "$baseFilename.part-"
+        val parts = baseDir.listFiles()?.filter { file ->
+            file.isFile &&
+                file.name.startsWith(partPrefix) &&
+                file.name.endsWith(".enc")
+        }?.sortedBy { it.name.lowercase(Locale.US) } ?: emptyList()
+
+        if (parts.isNotEmpty()) {
+            return parts
+        }
+
+        val singleFile = File(baseDir, "$baseFilename.enc")
+        return if (singleFile.exists()) listOf(singleFile) else emptyList()
     }
 
     @ReactMethod
@@ -91,7 +116,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
                 // chatPackReady = PAD pack downloaded
                 result.putBoolean("chatPackReady", chatLoc != null)
-                // chatReady only when the decrypted file exists in filesDir
+                // chatReady only when the decrypted file exists in filesDir.
                 val decryptedChat = File(reactApplicationContext.filesDir, CHAT_MODEL_FILENAME)
                 result.putBoolean("chatReady", decryptedChat.exists())
 
@@ -305,30 +330,33 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
             return
         }
 
-        // Release: stream-decrypt from PAD pack
+        // Release: decrypt the chunk-encrypted model from PAD pack into filesDir.
         ioExecutor.execute {
             try {
-                val loc = getManager().getPackLocation(CHAT_PACK)
-                val encPath = "${loc?.assetsPath()}/chat/$CHAT_MODEL_FILENAME.enc"
-                val encFile = if (loc?.assetsPath() != null) File(encPath) else null
+                val basePath = getManager().getPackLocation(CHAT_PACK)?.assetsPath()
+                val chatDir = if (basePath != null) File("$basePath/chat") else null
+                val encFiles = if (chatDir != null) {
+                    getPadEncryptedPartFiles(chatDir, CHAT_MODEL_FILENAME)
+                } else {
+                    emptyList()
+                }
 
-                if (encFile == null || !encFile.exists()) {
+                if (encFiles.isEmpty()) {
                     promise.reject("NOT_READY", "PAD chat pack not available or .enc file missing")
                     return@execute
                 }
 
-                // Already decrypted and up-to-date (enc file not newer than decrypted file)?
-                if (chatFile.exists() && chatFile.lastModified() >= encFile.lastModified()) {
+                val newestEncTimestamp = encFiles.maxOf { it.lastModified() }
+                if (chatFile.exists() && chatFile.lastModified() >= newestEncTimestamp) {
                     Log.d(TAG, "Chat model up-to-date: ${chatFile.absolutePath}")
                     promise.resolve(chatFile.absolutePath)
                     return@execute
                 }
 
-                // New install or pack was updated — (re-)decrypt
-                Log.i(TAG, "Decrypting chat model: $encPath → ${chatFile.absolutePath}")
-                ModelSecurity.decryptToFile(
+                Log.i(TAG, "Decrypting chat model from ${encFiles.size} part(s) → ${chatFile.absolutePath}")
+                ModelSecurity.decryptEncryptedFilesToFile(
                     context = reactApplicationContext,
-                    encFilePath = encPath,
+                    encFiles = encFiles,
                     destFile = chatFile,
                 ) { progress ->
                     val params = Arguments.createMap()
@@ -338,9 +366,9 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
                 Log.i(TAG, "Chat model ready: ${chatFile.absolutePath}")
                 promise.resolve(chatFile.absolutePath)
-            } catch (e: Exception) {
-                Log.e(TAG, "prepareChatModel failed", e)
-                promise.reject("DECRYPT_ERROR", e.message, e)
+            } catch (t: Throwable) {
+                Log.e(TAG, "prepareChatModel failed", t)
+                promise.reject("DECRYPT_ERROR", t.message, t)
             }
         }
     }
@@ -390,23 +418,27 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
                 val filesDir = reactApplicationContext.filesDir
                 val models = listOf(
-                    "detection/$DET_FILENAME.enc" to DET_FILENAME,
-                    "classification/$CLS_FILENAME.enc" to CLS_FILENAME,
+                    "detection" to DET_FILENAME,
+                    "classification" to CLS_FILENAME,
                 )
 
                 for ((idx, pair) in models.withIndex()) {
-                    val (encRelPath, destName) = pair
-                    val encFile = File("$base/$encRelPath")
+                    val (assetSubdir, destName) = pair
+                    val encFiles = getPadEncryptedPartFiles(File("$base/$assetSubdir"), destName)
                     val destFile = File(filesDir, destName)
+                    if (encFiles.isEmpty()) {
+                        throw IllegalStateException("Encrypted scan model part(s) missing for $destName")
+                    }
+                    val newestEncTimestamp = encFiles.maxOf { it.lastModified() }
 
                     // Skip if already decrypted and up-to-date
-                    if (destFile.exists() && destFile.lastModified() >= encFile.lastModified()) {
+                    if (destFile.exists() && destFile.lastModified() >= newestEncTimestamp) {
                         Log.d(TAG, "Scan model up-to-date: $destName")
                     } else {
-                        Log.i(TAG, "Decrypting scan model: $encRelPath → $destName")
-                        ModelSecurity.decryptToFile(
+                        Log.i(TAG, "Decrypting scan model from ${encFiles.size} part(s): $destName")
+                        ModelSecurity.decryptEncryptedFilesToFile(
                             context = reactApplicationContext,
-                            encFilePath = encFile.absolutePath,
+                            encFiles = encFiles,
                             destFile = destFile,
                         ) { progress ->
                             val params = Arguments.createMap()
