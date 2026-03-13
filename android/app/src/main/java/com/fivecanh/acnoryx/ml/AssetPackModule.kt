@@ -5,6 +5,7 @@ import com.facebook.react.bridge.*
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.fivecanh.acnoryx.BuildConfig
 import com.google.android.play.core.assetpacks.*
+import com.google.android.play.core.assetpacks.model.AssetPackErrorCode
 import com.google.android.play.core.assetpacks.model.AssetPackStatus
 import java.io.File
 import java.util.Locale
@@ -46,6 +47,42 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         reactApplicationContext
             .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
             .emit(eventName, params)
+    }
+
+    private fun unregisterActiveListener(manager: AssetPackManager) {
+        activeListener?.let { manager.unregisterListener(it) }
+        activeListener = null
+    }
+
+    private fun buildAssetPackErrorMessage(errorCode: Int): String {
+        return when (errorCode) {
+            AssetPackErrorCode.PACK_UNAVAILABLE ->
+                "Google Play Asset Delivery pack is unavailable for this build. Update or reinstall the Play Store version that includes AI data packs."
+            AssetPackErrorCode.NETWORK_ERROR ->
+                "Google Play could not download AI data because of a network error. Check the connection and retry."
+            AssetPackErrorCode.INSUFFICIENT_STORAGE ->
+                "Not enough storage to download AI data packs. Free up space and retry."
+            AssetPackErrorCode.ACCESS_DENIED ->
+                "Google Play denied access to AI data packs for this account or install source."
+            AssetPackErrorCode.APP_NOT_OWNED ->
+                "This Google account does not own the app build required to download AI data packs."
+            AssetPackErrorCode.API_NOT_AVAILABLE ->
+                "Google Play Store is unavailable, so AI data packs cannot be downloaded on this device."
+            else -> "Google Play Asset Delivery failed with error code $errorCode."
+        }
+    }
+
+    private fun emitAssetPackProgress(state: AssetPackState) {
+        val params = Arguments.createMap()
+        params.putString("packName", state.name())
+        params.putInt("status", state.status())
+        params.putDouble("bytesDownloaded", state.bytesDownloaded().toDouble())
+        params.putDouble("totalBytes", state.totalBytesToDownload().toDouble())
+        val progress = if (state.totalBytesToDownload() > 0) {
+            state.bytesDownloaded().toDouble() / state.totalBytesToDownload()
+        } else 0.0
+        params.putDouble("progress", progress)
+        sendEvent("AssetPackProgress", params)
     }
 
     private fun getPadChatEncryptedFile(): File? {
@@ -153,88 +190,155 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
             }
 
             val manager = getManager()
-            val packsToFetch = mutableListOf<String>()
+            val pendingPacks = linkedSetOf<String>()
+            if (manager.getPackLocation(SCAN_PACK) == null) pendingPacks.add(SCAN_PACK)
+            if (manager.getPackLocation(CHAT_PACK) == null) pendingPacks.add(CHAT_PACK)
 
-            if (manager.getPackLocation(SCAN_PACK) == null) packsToFetch.add(SCAN_PACK)
-            if (manager.getPackLocation(CHAT_PACK) == null) packsToFetch.add(CHAT_PACK)
-
-            if (packsToFetch.isEmpty()) {
+            if (pendingPacks.isEmpty()) {
                 promise.resolve(true)
                 return
             }
 
-            val pendingPacks = packsToFetch.toMutableSet()
+            val packsToFetch = pendingPacks.filter { it == CHAT_PACK }
             var resolved = false
 
-            val listener = AssetPackStateUpdateListener { state ->
-                if (resolved) return@AssetPackStateUpdateListener
-                if (state.name() !in packsToFetch) return@AssetPackStateUpdateListener
+            fun rejectOnce(code: String, message: String, throwable: Throwable? = null) {
+                if (resolved) return
+                resolved = true
+                unregisterActiveListener(manager)
+                if (throwable != null) {
+                    promise.reject(code, message, throwable)
+                } else {
+                    promise.reject(code, message)
+                }
+            }
 
-                // Emit progress event
-                val params = Arguments.createMap()
-                params.putString("packName", state.name())
-                params.putInt("status", state.status())
-                params.putDouble("bytesDownloaded", state.bytesDownloaded().toDouble())
-                params.putDouble("totalBytes", state.totalBytesToDownload().toDouble())
-                val progress = if (state.totalBytesToDownload() > 0) {
-                    state.bytesDownloaded().toDouble() / state.totalBytesToDownload()
-                } else 0.0
-                params.putDouble("progress", progress)
-                sendEvent("AssetPackProgress", params)
+            fun resolveOnce() {
+                if (resolved) return
+                resolved = true
+                unregisterActiveListener(manager)
+                promise.resolve(true)
+            }
+
+            fun handleState(state: AssetPackState, initialQuery: Boolean = false) {
+                if (resolved) return
+                if (state.name() !in pendingPacks) return
+
+                emitAssetPackProgress(state)
 
                 when (state.status()) {
                     AssetPackStatus.COMPLETED -> {
                         pendingPacks.remove(state.name())
-                        if (pendingPacks.isEmpty() && !resolved) {
-                            resolved = true
-                            manager.unregisterListener(activeListener!!)
-                            activeListener = null
-                            promise.resolve(true)
+                        if (pendingPacks.isEmpty()) {
+                            resolveOnce()
                         }
                     }
                     AssetPackStatus.FAILED -> {
-                        if (!resolved) {
-                            resolved = true
-                            manager.unregisterListener(activeListener!!)
-                            activeListener = null
-                            promise.reject(
-                                "FETCH_FAILED",
-                                "Asset pack ${state.name()} failed to download"
+                        rejectOnce(
+                            "FETCH_FAILED",
+                            "Asset pack ${state.name()} failed to download from Google Play."
+                        )
+                    }
+                    AssetPackStatus.CANCELED -> {
+                        rejectOnce(
+                            "FETCH_CANCELED",
+                            "Google Play canceled downloading AI data pack ${state.name()}."
+                        )
+                    }
+                    AssetPackStatus.WAITING_FOR_WIFI -> {
+                        rejectOnce(
+                            "WAITING_FOR_WIFI",
+                            "Google Play is waiting for Wi-Fi before downloading AI data. Connect to Wi-Fi or allow cellular download in Play Store and retry."
+                        )
+                    }
+                    AssetPackStatus.REQUIRES_USER_CONFIRMATION -> {
+                        rejectOnce(
+                            "REQUIRES_USER_CONFIRMATION",
+                            "Google Play requires user confirmation before downloading AI data. Open this app from Play Store and approve the download, then retry."
+                        )
+                    }
+                    AssetPackStatus.NOT_INSTALLED -> {
+                        if (initialQuery && state.name() == SCAN_PACK) {
+                            rejectOnce(
+                                "FAST_FOLLOW_PENDING",
+                                "Google Play is still preparing the scan AI pack after install. Wait a moment, keep the Play-installed app open, then retry."
                             )
                         }
+                    }
+                    AssetPackStatus.PENDING,
+                    AssetPackStatus.DOWNLOADING,
+                    AssetPackStatus.TRANSFERRING -> {
+                        Log.d(TAG, "Waiting for asset pack ${state.name()} status=${state.status()}")
+                    }
+                    else -> {
+                        Log.d(TAG, "Observed asset pack ${state.name()} status=${state.status()}")
                     }
                 }
             }
 
+            val listener = AssetPackStateUpdateListener { state ->
+                handleState(state)
+            }
+
             // Clean up previous listener if any
-            activeListener?.let { manager.unregisterListener(it) }
+            unregisterActiveListener(manager)
             activeListener = listener
             manager.registerListener(listener)
 
-            // Start fetch
-            manager.fetch(packsToFetch)
+            manager.getPackStates(pendingPacks.toList())
                 .addOnSuccessListener { assetPackStates ->
-                    // Check if any packs are already completed after fetch
-                    for (packName in packsToFetch) {
-                        val packState = assetPackStates.packStates()[packName]
-                        if (packState?.status() == AssetPackStatus.COMPLETED) {
-                            pendingPacks.remove(packName)
+                    for (packName in pendingPacks.toList()) {
+                        assetPackStates.packStates()[packName]?.let { state ->
+                            handleState(state, initialQuery = true)
                         }
                     }
-                    if (pendingPacks.isEmpty() && !resolved) {
-                        resolved = true
-                        manager.unregisterListener(listener)
-                        activeListener = null
-                        promise.resolve(true)
+
+                    if (resolved || pendingPacks.isEmpty()) {
+                        resolveOnce()
+                        return@addOnSuccessListener
                     }
+
+                    if (packsToFetch.isEmpty()) {
+                        Log.i(TAG, "Waiting for Play to finish fast-follow packs: $pendingPacks")
+                        return@addOnSuccessListener
+                    }
+
+                    manager.fetch(packsToFetch)
+                        .addOnSuccessListener { fetchedStates ->
+                            for (packName in packsToFetch) {
+                                fetchedStates.packStates()[packName]?.let { state ->
+                                    handleState(state)
+                                }
+                            }
+                        }
+                        .addOnFailureListener { e ->
+                            val errorCode = (e as? AssetPackException)?.errorCode
+                            val code = when (errorCode) {
+                                AssetPackErrorCode.PACK_UNAVAILABLE -> "PACK_UNAVAILABLE"
+                                AssetPackErrorCode.NETWORK_ERROR -> "NETWORK_ERROR"
+                                AssetPackErrorCode.INSUFFICIENT_STORAGE -> "INSUFFICIENT_STORAGE"
+                                AssetPackErrorCode.ACCESS_DENIED -> "ACCESS_DENIED"
+                                AssetPackErrorCode.APP_NOT_OWNED -> "APP_NOT_OWNED"
+                                AssetPackErrorCode.API_NOT_AVAILABLE -> "PLAY_STORE_UNAVAILABLE"
+                                else -> "FETCH_ERROR"
+                            }
+                            val message = if (errorCode != null) {
+                                buildAssetPackErrorMessage(errorCode)
+                            } else {
+                                e.message ?: "Google Play Asset Delivery request failed."
+                            }
+                            rejectOnce(code, message, e)
+                        }
                 }
                 .addOnFailureListener { e ->
-                    if (!resolved) {
-                        resolved = true
-                        manager.unregisterListener(listener)
-                        activeListener = null
-                        promise.reject("FETCH_ERROR", e.message, e)
+                    val errorCode = (e as? AssetPackException)?.errorCode
+                    val code = if (errorCode != null) "FETCH_STATE_ERROR" else "FETCH_ERROR"
+                    val message = if (errorCode != null) {
+                        buildAssetPackErrorMessage(errorCode)
+                    } else {
+                        e.message ?: "Could not query Google Play Asset Delivery state."
                     }
+                    rejectOnce(code, message, e)
                 }
         } catch (e: Exception) {
             Log.e(TAG, "fetchModels failed", e)

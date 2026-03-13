@@ -45,6 +45,35 @@ const ASSET_PACK_STATUS_COMPLETED = 4;
 
 type PackKey = 'scan' | 'chat';
 
+const getLoadingErrorMessage = (
+    error: unknown,
+    t: (key: string) => string,
+): string => {
+    const code =
+        typeof error === 'object' && error && 'code' in error
+            ? String((error as { code?: unknown }).code ?? '')
+            : '';
+
+    switch (code) {
+        case 'PACK_UNAVAILABLE':
+            return t('loading.packUnavailable');
+        case 'FAST_FOLLOW_PENDING':
+            return t('loading.fastFollowPending');
+        case 'WAITING_FOR_WIFI':
+            return t('loading.waitingForWifi');
+        case 'REQUIRES_USER_CONFIRMATION':
+            return t('loading.requiresUserConfirmation');
+        case 'INSUFFICIENT_STORAGE':
+            return t('loading.insufficientStorage');
+        case 'ACCESS_DENIED':
+        case 'APP_NOT_OWNED':
+        case 'PLAY_STORE_UNAVAILABLE':
+            return t('loading.playStoreUnavailable');
+        default:
+            return t('loading.error');
+    }
+};
+
 const LoadingScreen: React.FC = () => {
     const navigation = useNavigation<any>();
     const { t } = useTranslation();
@@ -353,7 +382,7 @@ const LoadingScreen: React.FC = () => {
             // Critical failure — stay on loading screen, show retry
             const msg = err instanceof Error ? err.message : String(err);
             console.error('[LoadingScreen] loadAllModels failed:', msg);
-            setStatusText(t('loading.error'));
+            setStatusText(getLoadingErrorMessage(err, t));
             setHasError(true);
             // Do NOT navigate — wait for user to retry
         }
@@ -408,7 +437,7 @@ const LoadingScreen: React.FC = () => {
                                 styles.progressFill,
                                 {
                                     width: progressWidth,
-                                    backgroundColor: hasError ? colors.danger : colors.primary,
+                                    backgroundColor: hasError ? colors.error : colors.primary,
                                 },
                             ]}
                         />
@@ -416,7 +445,7 @@ const LoadingScreen: React.FC = () => {
 
                     <Text style={[
                         styles.statusText,
-                        { color: hasError ? colors.danger : colors.textSecondary },
+                        { color: hasError ? colors.error : colors.textSecondary },
                     ]}>
                         {statusText}
                     </Text>
@@ -426,8 +455,10 @@ const LoadingScreen: React.FC = () => {
                             style={[styles.retryButton, { backgroundColor: colors.primary }]}
                             onPress={loadAllModels}
                             activeOpacity={0.7}>
-                            <RefreshCw size={16} color="#fff" strokeWidth={2.5} />
-                            <Text style={styles.retryText}>{t('loading.retry')}</Text>
+                            <RefreshCw size={16} color={colors.textInverse} strokeWidth={2.5} />
+                            <Text style={[styles.retryText, { color: colors.textInverse }]}>
+                                {t('loading.retry')}
+                            </Text>
                         </TouchableOpacity>
                     ) : (
                         <Text style={[styles.percentText, { color: colors.textHint }]}>
@@ -493,7 +524,6 @@ const styles = StyleSheet.create({
     },
     retryText: {
         ...Typography.captionMedium,
-        color: '#fff',
         fontWeight: '600',
     },
 });

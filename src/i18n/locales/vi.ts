@@ -22,6 +22,12 @@ export default {
     ready: 'Sẵn sàng!',
     error: 'Có lỗi xảy ra. Nhấn thử lại để tiếp tục.',
     retry: 'Thử lại',
+    packUnavailable: 'Bản cài từ Play hiện chưa có gói dữ liệu AI. Hãy cập nhật hoặc cài lại từ Google Play rồi thử lại.',
+    fastFollowPending: 'Google Play vẫn đang chuẩn bị gói AI quét da. Chờ thêm một chút rồi thử lại.',
+    waitingForWifi: 'Google Play đang chờ Wi-Fi để tải dữ liệu AI. Kết nối Wi-Fi hoặc cho phép dùng dữ liệu di động trong Play Store.',
+    requiresUserConfirmation: 'Google Play cần bạn xác nhận trước khi tải dữ liệu AI. Hãy mở ứng dụng từ Play Store và chấp thuận tải xuống.',
+    insufficientStorage: 'Thiết bị không còn đủ dung lượng để tải dữ liệu AI. Hãy giải phóng bộ nhớ rồi thử lại.',
+    playStoreUnavailable: 'Google Play không cung cấp được gói dữ liệu AI cho bản cài này. Hãy mở lại từ Google Play rồi thử lại.',
   },
   home: {
     title: 'Trang chủ',
