@@ -9,7 +9,6 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.fivecanh.acnoryx.BuildConfig
-import com.google.android.play.core.assetpacks.AssetPackManagerFactory
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -23,6 +22,12 @@ class AcneModelModule(reactContext: ReactApplicationContext) :
     private var classifier: AcneClassifier? = null
     private var isLoaded = false
 
+    companion object {
+        private const val TAG = "AcneModelModule"
+        private const val DET_FILENAME = "model.onnx"
+        private const val CLS_FILENAME = "model.tflite"
+    }
+
     override fun getName(): String = "AcneModelModule"
 
     @ReactMethod
@@ -30,29 +35,34 @@ class AcneModelModule(reactContext: ReactApplicationContext) :
         executor.execute {
             try {
                 val context = reactApplicationContext
-                val detectionBytes: ByteArray
-                val classificationBytes: ByteArray
 
                 if (!BuildConfig.DEBUG) {
-                    // Release: load from PAD pack (encrypted .enc files)
-                    val manager = AssetPackManagerFactory.getInstance(context)
-                    val scanLoc = manager.getPackLocation(AssetPackModule.SCAN_PACK)
-                        ?: throw IllegalStateException("ml_scan_pack PAD pack not available")
-                    val base = scanLoc.assetsPath()
-                    detectionBytes = ModelSecurity.loadFromFilePath(context, "$base/detection/model.onnx.enc")
-                    classificationBytes = ModelSecurity.loadFromFilePath(context, "$base/classification/model.tflite.enc")
+                    // Release: load from decrypted files in filesDir
+                    // (prepareScanModels must be called first from JS side)
+                    val detFile = File(context.filesDir, DET_FILENAME)
+                    val clsFile = File(context.filesDir, CLS_FILENAME)
+
+                    if (!detFile.exists() || !clsFile.exists()) {
+                        throw IllegalStateException(
+                            "Scan models not found in filesDir. " +
+                            "Call AssetPackModule.prepareScanModels() first."
+                        )
+                    }
+
+                    detector = AcneDetector(detFile)
+                    classifier = AcneClassifier(clsFile)
                 } else {
                     // Debug: load from app assets (plain files copied by copyDebugScanModels Gradle task)
-                    detectionBytes = ModelSecurity.loadModelSafe(context, "models/detection/model.onnx")
-                    classificationBytes = ModelSecurity.loadModelSafe(context, "models/classification/model.tflite")
+                    val detectionBytes = ModelSecurity.loadModelSafe(context, "models/detection/model.onnx")
+                    val classificationBytes = ModelSecurity.loadModelSafe(context, "models/classification/model.tflite")
+                    detector = AcneDetector(detectionBytes)
+                    classifier = AcneClassifier(classificationBytes)
                 }
 
-                detector = AcneDetector(detectionBytes)
-                classifier = AcneClassifier(classificationBytes)
                 isLoaded = true
                 promise.resolve(true)
-            } catch (e: Exception) {
-                Log.e("AcneModelModule", "loadModels failed", e)
+            } catch (e: Throwable) {
+                Log.e(TAG, "loadModels failed", e)
                 isLoaded = false
                 promise.reject("MODEL_LOAD_ERROR", e.message, e)
             }

@@ -17,7 +17,7 @@ data class Detection(
     val confidence: Float,
 )
 
-class AcneDetector(modelBytes: ByteArray) {
+class AcneDetector {
 
     private val ortEnv: OrtEnvironment = OrtEnvironment.getEnvironment()
     private val session: OrtSession
@@ -31,8 +31,15 @@ class AcneDetector(modelBytes: ByteArray) {
         private const val LETTERBOX_FILL = 114
     }
 
-    init {
+    /** Load from raw bytes (debug / legacy). */
+    constructor(modelBytes: ByteArray) {
         session = ortEnv.createSession(modelBytes)
+        inputName = session.inputNames.first()
+    }
+
+    /** Load from file path (release — avoids holding full model in Java heap). */
+    constructor(modelFile: java.io.File) {
+        session = ortEnv.createSession(modelFile.absolutePath)
         inputName = session.inputNames.first()
     }
 

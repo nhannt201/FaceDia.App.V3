@@ -68,6 +68,11 @@ export async function loadPersistedSettings(): Promise<void> {
         type: 'settings/setReasoningEnabled',
         payload: saved.reasoningEnabled,
       });
+    if (saved.responseQuality)
+      store.dispatch({
+        type: 'settings/setResponseQuality',
+        payload: saved.responseQuality,
+      });
   }
 }
 

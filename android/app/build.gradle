@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
+        versionCode 10
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -280,8 +280,8 @@ task encryptChatModel {
 
 // ── Debug: copy plain scan models from ml_scan_pack/models/ into app assets ─
 // app/src/main/assets/models/ is gitignored and populated here at build time.
-// Release builds never run this task, so models/ is absent from the released APK
-// (all models come from PAD packs in release).
+// Release builds never run this task; a clean task removes any stale debug
+// copies so models are absent from the released APK (all models come from PAD).
 task copyDebugScanModels(type: Copy) {
     description = 'Copy plain scan models from ml_scan_pack/models/ into app assets for debug builds'
     group = 'ml'
@@ -304,13 +304,22 @@ task copyDebugScanModels(type: Copy) {
     }
 }
 
+// Remove stale debug scan model copies so they are never included in release APK/AAB
+task cleanDebugScanModels(type: Delete) {
+    description = 'Remove debug scan model copies from app assets before release builds'
+    group = 'ml'
+    delete 'src/main/assets/models'
+}
+
 // Auto-encrypt PAD pack models before release bundle/install.
 // Plain files in PAD source directories are the encryption *inputs* and are
 // excluded from the published pack via aaptOptions in each pack's build.gradle.
+// Also clean debug model copies from app assets so they are not in the release APK.
 tasks.configureEach { task ->
     if (task.name ==~ /merge.*ReleaseAssets/ || task.name ==~ /bundle.*Release.*/) {
         task.dependsOn encryptScanPackModels
         task.dependsOn encryptChatModel
+        task.dependsOn cleanDebugScanModels
     }
     // Hook copy task into debug builds so app assets are always fresh.
     if (task.name ==~ /mergeDebugAssets/) {

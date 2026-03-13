@@ -6,11 +6,13 @@ import {
     NativeModules,
     NativeEventEmitter,
     Animated,
+    TouchableOpacity,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import LottieView from 'lottie-react-native';
+import { RefreshCw } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius } from '@/theme/spacing';
@@ -20,13 +22,22 @@ import {
     setModelAvailable,
     setModelLoaded,
 } from '@/store/slices/chatSlice';
+import { setResponseQuality, setAutoDownloadDone } from '@/store/slices/settingsSlice';
 import { initModels } from '@/services/mlService';
 import {
     initChat,
     isModelAvailable as checkModelFile,
 } from '@/services/chatService';
+import { getDevicePerf } from '@/utils/devicePerf';
+import type { ResponseQuality } from '@/types';
 
 const { AssetPackModule } = NativeModules;
+
+const DOWNLOAD_PROGRESS_START = 0.05;
+const DOWNLOAD_PROGRESS_SPAN = 0.4;
+const ASSET_PACK_STATUS_COMPLETED = 4;
+
+type PackKey = 'scan' | 'chat';
 
 const LoadingScreen: React.FC = () => {
     const navigation = useNavigation<any>();
@@ -34,10 +45,14 @@ const LoadingScreen: React.FC = () => {
     const dispatch = useDispatch<AppDispatch>();
     const colors = useThemeColors();
     const chatModel = useSelector((s: RootState) => s.settings.chatModel);
+    const autoDownloadDone = useSelector((s: RootState) => s.settings.autoDownloadDone);
 
     const [statusText, setStatusText] = useState('');
+    const [hasError, setHasError] = useState(false);
     const progressAnim = useRef(new Animated.Value(0)).current;
     const [displayProgress, setDisplayProgress] = useState(0);
+    const attemptRef = useRef(0);
+    const downloadProgressRef = useRef(0);
 
     const animateProgress = useCallback(
         (to: number, duration = 400) => {
@@ -51,22 +66,54 @@ const LoadingScreen: React.FC = () => {
         [progressAnim],
     );
 
-    const loadAllModels = useCallback(async () => {
+    // Auto-select response quality based on device tier on first launch
+    const autoSelectQuality = useCallback(async () => {
         try {
-            // Step 1: Check model status
+            const perf = await getDevicePerf();
+            const qualityMap: Record<string, ResponseQuality> = {
+                low: 'fast',
+                mid: 'balanced',
+                high: 'quality',
+            };
+            const recommended = qualityMap[perf.tier] ?? 'balanced';
+            dispatch(setResponseQuality(recommended));
+        } catch {
+            // Keep current value
+        }
+    }, [dispatch]);
+
+    const loadAllModels = useCallback(async () => {
+        setHasError(false);
+        attemptRef.current += 1;
+        downloadProgressRef.current = 0;
+        progressAnim.setValue(0);
+        setDisplayProgress(0);
+
+        let scanModelsOk = false;
+
+        try {
+            // ── Step 1: Check model status ──
             setStatusText(t('loading.checkingModels'));
             animateProgress(0.05);
 
-            const status = await AssetPackModule.getModelsStatus();
+            let status: any;
+            try {
+                status = await AssetPackModule.getModelsStatus();
+            } catch {
+                // If native module fails, assume nothing is ready
+                status = {
+                    scanReady: false,
+                    chatReady: false,
+                    scanPackReady: false,
+                    chatPackReady: false,
+                };
+            }
 
-            // Step 2: Fetch/decrypt PAD packs as needed
             const emitter = new NativeEventEmitter(AssetPackModule);
 
             if (__DEV__) {
                 // Debug: scan models are in app assets — always ready.
-                // Chat model: check if already in filesDir (pushed via adb or Gradle task).
-                //   ./gradlew pushChatModelForDebug
-                // prepareChatModel() resolves null (non-fatal) if not found.
+                // Chat model: check filesDir
                 if (!status.chatReady) {
                     setStatusText(t('loading.checkingModels'));
                     try {
@@ -76,80 +123,208 @@ const LoadingScreen: React.FC = () => {
                     }
                 }
             } else {
-                // Release: fetch PAD packs then decrypt chat model
-                if (!status.scanReady || !status.chatReady) {
-                    setStatusText(t('loading.downloadingModels'));
-                    const dlSub = emitter.addListener('AssetPackProgress', event => {
-                        const p = event.progress ?? 0;
-                        animateProgress(0.05 + p * 0.45, 200);
-                        setStatusText(
-                            t('loading.downloadingModels') +
-                            ' ' +
-                            Math.round(p * 100) +
-                            '%',
+                // ── Step 2: Download PAD packs if needed ──
+                const needScanPack = !status.scanPackReady;
+                const needChatPack = !status.chatPackReady;
+
+                if (needScanPack || needChatPack) {
+                    const packsToDownload: PackKey[] = [
+                        ...(needScanPack ? ['scan' as const] : []),
+                        ...(needChatPack ? ['chat' as const] : []),
+                    ];
+                    const packProgress: Record<PackKey, {
+                        progress: number;
+                        bytesDownloaded: number;
+                        totalBytes: number;
+                    }> = {
+                        scan: { progress: 0, bytesDownloaded: 0, totalBytes: 0 },
+                        chat: { progress: 0, bytesDownloaded: 0, totalBytes: 0 },
+                    };
+                    const updateCombinedDownloadProgress = () => {
+                        const allHaveTotals = packsToDownload.every(
+                            pack => packProgress[pack].totalBytes > 0,
                         );
+                        const rawCombinedProgress = allHaveTotals
+                            ? packsToDownload.reduce(
+                                  (sum, pack) => sum + packProgress[pack].bytesDownloaded,
+                                  0,
+                              ) /
+                              packsToDownload.reduce(
+                                  (sum, pack) => sum + packProgress[pack].totalBytes,
+                                  0,
+                              )
+                            : packsToDownload.reduce(
+                                  (sum, pack) => sum + packProgress[pack].progress,
+                                  0,
+                              ) / packsToDownload.length;
+
+                        const combinedProgress = Math.max(
+                            downloadProgressRef.current,
+                            rawCombinedProgress,
+                        );
+                        downloadProgressRef.current = combinedProgress;
+
+                        setStatusText(
+                            `${t('loading.downloadingPacks')} ${Math.round(
+                                combinedProgress * 100,
+                            )}%`,
+                        );
+                        animateProgress(
+                            DOWNLOAD_PROGRESS_START +
+                                combinedProgress * DOWNLOAD_PROGRESS_SPAN,
+                            200,
+                        );
+                    };
+
+                    setStatusText(t('loading.downloadingPacks'));
+                    animateProgress(DOWNLOAD_PROGRESS_START);
+                    const dlSub = emitter.addListener('AssetPackProgress', event => {
+                        const packName: string = event.packName ?? '';
+                        const packKey: PackKey | null = packName.includes('scan')
+                            ? 'scan'
+                            : packName.includes('chat')
+                              ? 'chat'
+                              : null;
+                        if (!packKey || !packsToDownload.includes(packKey)) {
+                            return;
+                        }
+
+                        const previousPack = packProgress[packKey];
+                        const eventTotalBytes = Math.max(event.totalBytes ?? 0, 0);
+                        const knownTotalBytes = Math.max(
+                            previousPack.totalBytes,
+                            eventTotalBytes,
+                        );
+                        const eventBytesDownloaded = Math.max(
+                            event.bytesDownloaded ?? 0,
+                            previousPack.bytesDownloaded,
+                        );
+                        const eventProgress = Math.max(event.progress ?? 0, previousPack.progress);
+                        const isCompleted =
+                            event.status === ASSET_PACK_STATUS_COMPLETED ||
+                            eventProgress >= 1 ||
+                            (knownTotalBytes > 0 && eventBytesDownloaded >= knownTotalBytes);
+
+                        packProgress[packKey] = {
+                            progress: isCompleted ? 1 : eventProgress,
+                            bytesDownloaded: isCompleted
+                                ? Math.max(knownTotalBytes, eventBytesDownloaded)
+                                : eventBytesDownloaded,
+                            totalBytes: knownTotalBytes,
+                        };
+
+                        updateCombinedDownloadProgress();
                     });
                     try {
                         await AssetPackModule.fetchModels();
-                    } finally {
+                        packsToDownload.forEach(pack => {
+                            packProgress[pack] = {
+                                ...packProgress[pack],
+                                progress: 1,
+                                bytesDownloaded:
+                                    packProgress[pack].totalBytes > 0
+                                        ? packProgress[pack].totalBytes
+                                        : packProgress[pack].bytesDownloaded,
+                            };
+                        });
+                        updateCombinedDownloadProgress();
+                    } catch (fetchErr) {
                         dlSub.remove();
+                        // If download fails, this is fatal — can't proceed without models
+                        throw fetchErr;
                     }
+                    dlSub.remove();
                 }
 
-                // Decrypt/verify chat model (skipped if already up-to-date)
-                setStatusText(t('loading.decryptingChat'));
-                animateProgress(0.5);
-                const decryptSub = emitter.addListener(
-                    'ChatModelDecryptProgress',
-                    event => {
-                        const p = event.progress ?? 0;
-                        animateProgress(0.5 + p * 0.1, 100);
-                    },
-                );
-                try {
-                    await AssetPackModule.prepareChatModel();
-                } catch {
-                    // Non-fatal — scan still works without chat
-                } finally {
-                    decryptSub.remove();
+                // ── Step 3: Decrypt scan models ──
+                if (!status.scanReady) {
+                    setStatusText(t('loading.decryptingScan'));
+                    animateProgress(0.45);
+                    const scanSub = emitter.addListener(
+                        'ScanModelDecryptProgress',
+                        event => {
+                            const p: number = event.progress ?? 0;
+                            animateProgress(0.45 + p * 0.1, 100);
+                        },
+                    );
+                    try {
+                        await AssetPackModule.prepareScanModels();
+                    } catch (scanErr) {
+                        scanSub.remove();
+                        // Scan model prep failed — fatal
+                        throw scanErr;
+                    }
+                    scanSub.remove();
+                }
+
+                // ── Step 4: Decrypt chat model ──
+                if (!status.chatReady) {
+                    setStatusText(t('loading.decryptingChat'));
+                    animateProgress(0.55);
+                    const chatSub = emitter.addListener(
+                        'ChatModelDecryptProgress',
+                        event => {
+                            const p: number = event.progress ?? 0;
+                            animateProgress(0.55 + p * 0.1, 100);
+                        },
+                    );
+                    try {
+                        await AssetPackModule.prepareChatModel();
+                    } catch {
+                        // Non-fatal — scan still works without chat
+                    }
+                    chatSub.remove();
                 }
             }
 
-            animateProgress(0.6);
-            await loadScanAndNavigate();
-        } catch {
+            // ── Step 5: Load scan models ──
+            setStatusText(t('loading.loadingScanModels'));
+            animateProgress(0.65);
+            scanModelsOk = await initModels();
+
+            if (!scanModelsOk) {
+                throw new Error('Scan models failed to load');
+            }
+
+            // ── Step 6: Load chat model (optional) ──
+            setStatusText(t('loading.loadingChatModel'));
+            animateProgress(0.85);
+
+            try {
+                const chatAvailable = await checkModelFile(chatModel);
+                dispatch(setModelAvailable(chatAvailable));
+
+                if (chatAvailable) {
+                    const loaded = await initChat(chatModel);
+                    dispatch(setModelLoaded(loaded));
+                }
+            } catch {
+                // Chat model failure is non-fatal
+                dispatch(setModelAvailable(false));
+                dispatch(setModelLoaded(false));
+            }
+
+            // ── Step 7: Auto-select quality on first launch ──
+            if (!autoDownloadDone) {
+                await autoSelectQuality();
+                dispatch(setAutoDownloadDone(true));
+            }
+
+            animateProgress(1.0);
+            setStatusText(t('loading.ready'));
+
+            // Brief pause to show 100% then navigate
+            setTimeout(() => navigateToMain(), 300);
+        } catch (err) {
+            // Critical failure — stay on loading screen, show retry
+            const msg = err instanceof Error ? err.message : String(err);
+            console.error('[LoadingScreen] loadAllModels failed:', msg);
             setStatusText(t('loading.error'));
-            // Navigate anyway after a delay so the app isn't stuck
-            setTimeout(() => navigateToMain(), 2000);
+            setHasError(true);
+            // Do NOT navigate — wait for user to retry
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [chatModel]);
-
-    const loadScanAndNavigate = useCallback(async () => {
-        // Step 3: Load scan models
-        setStatusText(t('loading.loadingScanModels'));
-        animateProgress(0.65);
-        await initModels();
-
-        // Step 4: Load chat model
-        setStatusText(t('loading.loadingChatModel'));
-        animateProgress(0.8);
-
-        const chatAvailable = await checkModelFile(chatModel);
-        dispatch(setModelAvailable(chatAvailable));
-
-        if (chatAvailable) {
-            const loaded = await initChat(chatModel);
-            dispatch(setModelLoaded(loaded));
-        }
-
-        animateProgress(1.0);
-        setStatusText(t('loading.ready'));
-
-        // Brief pause to show 100% then navigate
-        setTimeout(() => navigateToMain(), 300);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [chatModel, dispatch]);
+    }, [chatModel, autoDownloadDone]);
 
     const navigateToMain = useCallback(() => {
         navigation.reset({
@@ -192,19 +367,32 @@ const LoadingScreen: React.FC = () => {
                                 styles.progressFill,
                                 {
                                     width: progressWidth,
-                                    backgroundColor: colors.primary,
+                                    backgroundColor: hasError ? colors.danger : colors.primary,
                                 },
                             ]}
                         />
                     </View>
 
-                    <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+                    <Text style={[
+                        styles.statusText,
+                        { color: hasError ? colors.danger : colors.textSecondary },
+                    ]}>
                         {statusText}
                     </Text>
 
-                    <Text style={[styles.percentText, { color: colors.textHint }]}>
-                        {displayProgress}%
-                    </Text>
+                    {hasError ? (
+                        <TouchableOpacity
+                            style={[styles.retryButton, { backgroundColor: colors.primary }]}
+                            onPress={loadAllModels}
+                            activeOpacity={0.7}>
+                            <RefreshCw size={16} color="#fff" strokeWidth={2.5} />
+                            <Text style={styles.retryText}>{t('loading.retry')}</Text>
+                        </TouchableOpacity>
+                    ) : (
+                        <Text style={[styles.percentText, { color: colors.textHint }]}>
+                            {displayProgress}%
+                        </Text>
+                    )}
                 </View>
             </View>
         </View>
@@ -252,6 +440,20 @@ const styles = StyleSheet.create({
     percentText: {
         ...Typography.caption,
         marginTop: Spacing.xs,
+    },
+    retryButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: Spacing.lg,
+        paddingHorizontal: Spacing.xl,
+        paddingVertical: Spacing.md,
+        borderRadius: BorderRadius.full,
+        gap: Spacing.sm,
+    },
+    retryText: {
+        ...Typography.captionMedium,
+        color: '#fff',
+        fontWeight: '600',
     },
 });
 

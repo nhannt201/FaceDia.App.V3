@@ -31,7 +31,11 @@ export function getSystemPrompt(
 
   const qualityNote = QUALITY_INSTRUCTIONS[quality];
 
-  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor. Be concise, friendly, helpful. Use markdown: ## headings, - bullets, **bold** for key terms.${langNote}${qualityNote}`;
+  const reasoningNote = reasoning
+    ? ' Reason carefully before answering. Put your reasoning inside <think>...</think>, then provide the final user-facing answer after the closing tag.'
+    : ' Do not output <think> tags or hidden reasoning. Only provide the final user-facing answer.';
+
+  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor. Be concise, friendly, helpful. Use markdown: ## headings, - bullets, **bold** for key terms.${langNote}${qualityNote}${reasoningNote}`;
 }
 
 // ── Prompt building (ChatML) ──────────────────────────────────────────
@@ -126,21 +130,30 @@ export function buildZoneEvalMessage(
 
 // ── Home subtitle prompt ──────────────────────────────────────────────
 
-export function buildHomeSubtitlePrompt(language: string = 'en'): {
+export function buildHomeSubtitlePrompt(
+  language: string = 'en',
+  reasoning: boolean = false,
+): {
   systemPrompt: string;
   userContent: string;
 } {
+  const reasoningNote = reasoning
+    ? language === 'vi'
+      ? ' Nếu cần suy nghĩ, hãy đặt phần suy nghĩ trong <think>...</think> rồi mới trả ra câu cuối cùng.'
+      : ' If you need reasoning, put it inside <think>...</think> and then return the final sentence after it.'
+    : '';
+
   if (language === 'vi') {
     return {
       systemPrompt:
-        'Bạn là Acnoryx AI, trợ lý da liễu. Sinh câu ngắn gọn về chăm sóc da.',
+        `Bạn là Acnoryx AI, trợ lý da liễu. Sinh câu ngắn gọn về chăm sóc da.${reasoningNote}`,
       userContent:
         'Viết 1 câu ngắn gọn về chăm sóc da hoặc mụn, dùng làm subtitle trang chủ. Chỉ viết 1 câu, không đánh số, không emoji.',
     };
   }
   return {
     systemPrompt:
-      'You are Acnoryx AI, skincare assistant. Generate a short skincare tip.',
+      `You are Acnoryx AI, skincare assistant. Generate a short skincare tip.${reasoningNote}`,
     userContent:
       'Write 1 short sentence about skincare or acne care for a home screen subtitle. Just 1 sentence, no numbering, no emoji.',
   };
@@ -173,11 +186,13 @@ export function buildDynamicQuestionsPrompt(language: string = 'en'): {
 export function buildHistorySummaryPrompt(
   historySummary: string,
   language: string = 'en',
+  quality: ResponseQuality = 'balanced',
+  reasoning: boolean = false,
 ): {
   systemPrompt: string;
   userContent: string;
 } {
-  const sys = getSystemPrompt(language);
+  const sys = getSystemPrompt(language, quality, reasoning);
   if (language === 'vi') {
     return {
       systemPrompt: sys,

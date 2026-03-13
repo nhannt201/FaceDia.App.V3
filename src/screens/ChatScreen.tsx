@@ -11,7 +11,7 @@ import {
   Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
@@ -20,10 +20,12 @@ import LottieView from 'lottie-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { ThinkingPanel } from '@/components';
 import { RootState, AppDispatch } from '@/store/store';
 import {
   addMessage,
   updateLastMessage,
+  updateLastMessageThinking,
   setGenerating,
   setError,
   clearChat,
@@ -127,17 +129,24 @@ const ChatScreen: React.FC = () => {
   const [inputText, setInputText] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
+  const [suggestionsRefreshKey, setSuggestionsRefreshKey] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+  const scrollToBottom = useCallback((animated = false) => {
+    requestAnimationFrame(() => {
+      flatListRef.current?.scrollToEnd({ animated });
+    });
+  }, []);
 
   const fallbackQuestions = useMemo<string[]>(
     () => t('chat.quickSuggestions', { returnObjects: true }) as any,
     [t],
   );
 
-  // Generate dynamic questions when model is ready
+  // Generate dynamic questions when model is ready and the screen becomes active.
   useEffect(() => {
-    if (!isModelLoaded) return;
+    if (!isModelLoaded || messages.length > 0) return;
     let cancelled = false;
+    setDynamicQuestions([]);
     const gen = generateDynamicQuestions(language);
     gen.promise
       .then(qs => {
@@ -150,7 +159,15 @@ const ChatScreen: React.FC = () => {
       cancelled = true;
       gen.cancel();
     };
-  }, [isModelLoaded, language]);
+  }, [isModelLoaded, language, messages.length, suggestionsRefreshKey]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (messages.length === 0) {
+        setSuggestionsRefreshKey(key => key + 1);
+      }
+    }, [messages.length]),
+  );
 
   const quickSuggestions = useMemo(
     () => (dynamicQuestions.length > 0 ? dynamicQuestions : fallbackQuestions),
@@ -206,13 +223,20 @@ const ChatScreen: React.FC = () => {
   // Auto-scroll on every message update (including streaming tokens)
   useEffect(() => {
     if (messages.length > 0) {
-      // Small delay to let FlatList finish layout before scrolling
       const timer = setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: false });
+        scrollToBottom(false);
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [messages]);
+  }, [messages, scrollToBottom]);
+
+  useEffect(() => {
+    if (!isGenerating && suggestions.length === 0) return;
+    const timer = setTimeout(() => {
+      scrollToBottom(!isGenerating);
+    }, isGenerating ? 30 : 120);
+    return () => clearTimeout(timer);
+  }, [isGenerating, suggestions.length, scrollToBottom]);
 
   // Auto-generate acne info on first load if acneTypes provided
   useEffect(() => {
@@ -268,6 +292,9 @@ const ChatScreen: React.FC = () => {
             responseQuality,
             targetLanguage,
             reasoning: reasoningEnabled,
+            onThinking: (thinking: string) => {
+              dispatch(updateLastMessageThinking(thinking));
+            },
           },
         );
         const responseText = await promise;
@@ -351,6 +378,9 @@ const ChatScreen: React.FC = () => {
             responseQuality,
             targetLanguage,
             reasoning: reasoningEnabled,
+            onThinking: (thinking: string) => {
+              dispatch(updateLastMessageThinking(thinking));
+            },
           },
         ).promise;
         dispatch(setGenerating(false));
@@ -528,28 +558,34 @@ const ChatScreen: React.FC = () => {
     const textColor = isUser ? colors.white : colors.textPrimary;
     const isStreaming = isGenerating && !isUser && index === messages.length - 1;
     return (
-      <View
-        style={[
-          styles.messageBubble,
-          isUser
-            ? [styles.messageBubbleUser, { backgroundColor: colors.primary }]
-            : [
-              styles.messageBubbleAssistant,
-              { backgroundColor: colors.surface },
-              isStreaming && { width: '80%' },
-            ],
-        ]}>
-        {item.content ? (
-          isUser ? (
-            <Text style={[styles.messageText, { color: textColor }]}>
-              {item.content}
-            </Text>
+      <View style={[styles.messageRow, isUser ? styles.messageRowUser : styles.messageRowAssistant]}>
+        <View
+          style={[
+            styles.messageBubble,
+            isUser
+              ? { backgroundColor: colors.primary }
+              : { backgroundColor: colors.surface },
+          ]}>
+          {reasoningEnabled && item.thinking ? (
+            <ThinkingPanel
+              thinking={item.thinking}
+              isStreaming={isStreaming}
+            />
+          ) : null}
+          {item.content ? (
+            isUser ? (
+              <Text style={[styles.messageText, styles.userMessageText, { color: textColor }]}> 
+                {item.content}
+              </Text>
+            ) : (
+              <View style={styles.assistantContent}>
+                {renderFormattedText(item.content, textColor, colors.primary)}
+              </View>
+            )
           ) : (
-            <View>{renderFormattedText(item.content, textColor, colors.primary)}</View>
-          )
-        ) : (
-          <TypingDots color={colors.textHint} />
-        )}
+            <TypingDots color={colors.textHint} />
+          )}
+        </View>
       </View>
     );
   };
@@ -656,9 +692,7 @@ const ChatScreen: React.FC = () => {
           renderItem={renderMessage}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.messageList}
-          onContentSizeChange={() =>
-            flatListRef.current?.scrollToEnd({ animated: false })
-          }
+          onContentSizeChange={() => scrollToBottom(false)}
           ListFooterComponent={
             suggestions.length > 0 && !isGenerating ? (
               <View style={styles.suggestionsWrap}>
@@ -784,20 +818,51 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
   },
+  // Each message is wrapped in a full-width row so maxWidth is resolved
+  // against the row width (not the bubble's own shrink-to-content size),
+  // ensuring text inside always wraps correctly.
+  messageRow: {
+    width: '100%',
+    marginBottom: Spacing.sm,
+    paddingHorizontal: 1,
+  },
+  messageRowUser: {
+    alignItems: 'flex-end',
+  },
+  messageRowAssistant: {
+    alignItems: 'flex-start',
+  },
   messageBubble: {
+    width: '100%',
     maxWidth: '80%',
+    minWidth: 56,
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
-    marginBottom: Spacing.sm,
+    overflow: 'hidden',
     ...Shadow.sm,
   },
+  // Inner container for assistant formatted content — must stretch to fill
+  // the bubble so Text nodes have a definite width to wrap against.
+  assistantContent: {
+    alignSelf: 'stretch',
+    width: '100%',
+    minWidth: 0,
+  },
   messageBubbleUser: {
-    alignSelf: 'flex-end',
+    // kept for any external references
   },
   messageBubbleAssistant: {
-    alignSelf: 'flex-start',
+    // kept for any external references
   },
-  messageText: { ...Typography.body, lineHeight: 22 },
+  messageText: {
+    ...Typography.body,
+    lineHeight: 22,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  userMessageText: {
+    width: '100%',
+  },
   // ── Markdown elements ─────────────────────────────────────────────
   mdHeadingRow: {
     marginTop: Spacing.sm,
@@ -807,6 +872,7 @@ const styles = StyleSheet.create({
     ...Typography.body,
     fontWeight: '700',
     lineHeight: 22,
+    flexShrink: 1,
   },
   mdBlockquote: {
     borderLeftWidth: 3,
@@ -819,12 +885,15 @@ const styles = StyleSheet.create({
     ...Typography.small,
     fontStyle: 'italic',
     lineHeight: 20,
+    flexShrink: 1,
   },
   mdBulletRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     marginVertical: 1,
     gap: 4,
+    width: '100%',
+    minWidth: 0,
   },
   mdBulletDot: {
     ...Typography.body,
@@ -837,6 +906,8 @@ const styles = StyleSheet.create({
     ...Typography.body,
     lineHeight: 22,
     flex: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   inputContainer: {
     flexDirection: 'row',

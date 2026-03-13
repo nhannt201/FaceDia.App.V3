@@ -50,6 +50,14 @@ export interface SendMessageOptions {
   responseQuality?: ResponseQuality;
   targetLanguage?: 'en' | 'vi';
   reasoning?: boolean;
+  onThinking?: (text: string) => void;
+}
+
+export interface AuxiliaryGenerationOptions {
+  maxTokens?: number;
+  responseQuality?: ResponseQuality;
+  reasoning?: boolean;
+  onThinking?: (text: string) => void;
 }
 
 // ── State ─────────────────────────────────────────────────────────────
@@ -187,7 +195,19 @@ async function completeRaw(
 
   const qp = QUALITY_PARAMS[quality];
 
-  const nPredict = options?.maxTokens ?? (MODEL_CONFIG.nCtx <= 1024 ? 400 : 768);
+  const nPredict = options?.maxTokens ?? (
+    MODEL_CONFIG.nCtx <= 1024
+      ? quality === 'quality'
+        ? 640
+        : quality === 'balanced'
+          ? 520
+          : 420
+      : quality === 'quality'
+        ? 1200
+        : quality === 'balanced'
+          ? 960
+          : 720
+  );
 
   // ── In-stream loop / repetition detection ─────────────────────────
   // Qwen3 0.8B can enter thinking loops and never emit <|im_end|>.
@@ -199,37 +219,87 @@ async function completeRaw(
   const LOOP_SEARCH_LEN = 600;
   let loopDetected = false;
 
-  // Stream filter: strip thinking tags
+  // Stream filter: strip thinking tags, collect thinking content separately.
+  // Tags can arrive split across chunks or mixed with regular text, so parse incrementally.
   let inThinkingBlock = false;
   let accumulated = '';
-  const filteredOnToken = (token: string) => {
-    if (signal?.aborted || loopDetected) return;
-    if (token.includes('<think>')) {
-      inThinkingBlock = true;
-      return;
-    }
-    if (token.includes('</think>')) {
-      inThinkingBlock = false;
-      return;
-    }
-    if (!inThinkingBlock) {
-      accumulated += token;
-      onToken?.(cleanResponse(accumulated));
+  let thinkingAccumulated = '';
+  let parseBuffer = '';
+  const onThinking = options?.onThinking;
 
-      // Loop detection — only check once we have enough text
-      if (!loopDetected && accumulated.length > LOOP_MIN_LEN) {
-        const tail = accumulated.slice(-LOOP_SEARCH_LEN);
-        const window = tail.slice(-LOOP_WINDOW).trim();
-        if (window.length >= Math.floor(LOOP_WINDOW * 0.6)) {
-          const escaped = window.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const matches = tail.match(new RegExp(escaped, 'g'));
-          if (matches && matches.length >= LOOP_MAX_REPEAT) {
-            loopDetected = true;
-            context?.stopCompletion();
-          }
+  const pushVisibleText = (text: string) => {
+    if (!text) return;
+    accumulated += text;
+    onToken?.(cleanResponse(accumulated));
+
+    if (!loopDetected && accumulated.length > LOOP_MIN_LEN) {
+      const tail = accumulated.slice(-LOOP_SEARCH_LEN);
+      const window = tail.slice(-LOOP_WINDOW).trim();
+      if (window.length >= Math.floor(LOOP_WINDOW * 0.6)) {
+        const escaped = window.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const matches = tail.match(new RegExp(escaped, 'g'));
+        if (matches && matches.length >= LOOP_MAX_REPEAT) {
+          loopDetected = true;
+          context?.stopCompletion();
         }
       }
     }
+  };
+
+  const pushThinkingText = (text: string) => {
+    if (!text) return;
+    thinkingAccumulated += text;
+    onThinking?.(cleanResponse(thinkingAccumulated));
+  };
+
+  const filteredOnToken = (token: string) => {
+    if (signal?.aborted || loopDetected) return;
+
+    parseBuffer += token;
+
+    while (parseBuffer.length > 0) {
+      const openIdx = parseBuffer.indexOf('<think>');
+      const closeIdx = parseBuffer.indexOf('</think>');
+
+      if (inThinkingBlock) {
+        if (closeIdx === -1) {
+          const safeLen = Math.max(0, parseBuffer.length - '</think>'.length);
+          if (safeLen === 0) break;
+          pushThinkingText(parseBuffer.slice(0, safeLen));
+          parseBuffer = parseBuffer.slice(safeLen);
+          break;
+        }
+
+        pushThinkingText(parseBuffer.slice(0, closeIdx));
+        parseBuffer = parseBuffer.slice(closeIdx + '</think>'.length);
+        inThinkingBlock = false;
+        continue;
+      }
+
+      if (openIdx === -1) {
+        const safeLen = Math.max(0, parseBuffer.length - '<think>'.length);
+        if (safeLen === 0) break;
+        pushVisibleText(parseBuffer.slice(0, safeLen));
+        parseBuffer = parseBuffer.slice(safeLen);
+        break;
+      }
+
+      pushVisibleText(parseBuffer.slice(0, openIdx));
+      parseBuffer = parseBuffer.slice(openIdx + '<think>'.length);
+      inThinkingBlock = true;
+    }
+  };
+
+  const flushRemainingBuffer = () => {
+    if (!parseBuffer) return;
+    if (inThinkingBlock) {
+      const trailing = parseBuffer.replace(/<\/?think>/g, '');
+      pushThinkingText(trailing);
+    } else {
+      const trailing = parseBuffer.replace(/<\/?think>/g, '');
+      pushVisibleText(trailing);
+    }
+    parseBuffer = '';
   };
 
   const result = await context.completion(
@@ -247,10 +317,16 @@ async function completeRaw(
     },
   );
 
+  flushRemainingBuffer();
+
   const text = cleanResponse(result.text);
 
   // Retry once for empty responses (no language/relevance checks)
   if (text.length < 10 && !signal?.aborted && !loopDetected) {
+    accumulated = '';
+    thinkingAccumulated = '';
+    parseBuffer = '';
+    inThinkingBlock = false;
     const retryResult = await context.completion(
       {
         prompt,
@@ -265,10 +341,145 @@ async function completeRaw(
         filteredOnToken(data.token);
       },
     );
+    flushRemainingBuffer();
     return cleanResponse(retryResult.text);
   }
 
-  return text;
+  return cleanResponse(accumulated || text);
+}
+
+async function completePromptRaw(
+  prompt: string,
+  stop: string[],
+  qp: {
+    temperature: number;
+    top_p: number;
+    penalty_repeat: number;
+    min_p: number;
+  },
+  nPredict: number,
+  onToken?: (token: string) => void,
+  onThinking?: (text: string) => void,
+  signal?: AbortSignal,
+): Promise<string> {
+  if (!context) return '';
+
+  const LOOP_MIN_LEN = 150;
+  const LOOP_WINDOW = 25;
+  const LOOP_MAX_REPEAT = 4;
+  const LOOP_SEARCH_LEN = 600;
+  let loopDetected = false;
+
+  let inThinkingBlock = false;
+  let accumulated = '';
+  let thinkingAccumulated = '';
+  let parseBuffer = '';
+
+  const pushVisibleText = (text: string) => {
+    if (!text) return;
+    accumulated += text;
+    onToken?.(cleanResponse(accumulated));
+
+    if (!loopDetected && accumulated.length > LOOP_MIN_LEN) {
+      const tail = accumulated.slice(-LOOP_SEARCH_LEN);
+      const window = tail.slice(-LOOP_WINDOW).trim();
+      if (window.length >= Math.floor(LOOP_WINDOW * 0.6)) {
+        const escaped = window.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const matches = tail.match(new RegExp(escaped, 'g'));
+        if (matches && matches.length >= LOOP_MAX_REPEAT) {
+          loopDetected = true;
+          context?.stopCompletion();
+        }
+      }
+    }
+  };
+
+  const pushThinkingText = (text: string) => {
+    if (!text) return;
+    thinkingAccumulated += text;
+    onThinking?.(cleanResponse(thinkingAccumulated));
+  };
+
+  const filteredOnToken = (token: string) => {
+    if (signal?.aborted || loopDetected) return;
+
+    parseBuffer += token;
+
+    while (parseBuffer.length > 0) {
+      const openIdx = parseBuffer.indexOf('<think>');
+      const closeIdx = parseBuffer.indexOf('</think>');
+
+      if (inThinkingBlock) {
+        if (closeIdx === -1) {
+          const safeLen = Math.max(0, parseBuffer.length - '</think>'.length);
+          if (safeLen === 0) break;
+          pushThinkingText(parseBuffer.slice(0, safeLen));
+          parseBuffer = parseBuffer.slice(safeLen);
+          break;
+        }
+
+        pushThinkingText(parseBuffer.slice(0, closeIdx));
+        parseBuffer = parseBuffer.slice(closeIdx + '</think>'.length);
+        inThinkingBlock = false;
+        continue;
+      }
+
+      if (openIdx === -1) {
+        const safeLen = Math.max(0, parseBuffer.length - '<think>'.length);
+        if (safeLen === 0) break;
+        pushVisibleText(parseBuffer.slice(0, safeLen));
+        parseBuffer = parseBuffer.slice(safeLen);
+        break;
+      }
+
+      pushVisibleText(parseBuffer.slice(0, openIdx));
+      parseBuffer = parseBuffer.slice(openIdx + '<think>'.length);
+      inThinkingBlock = true;
+    }
+  };
+
+  const flushRemainingBuffer = () => {
+    if (!parseBuffer) return;
+    if (inThinkingBlock) {
+      const trailing = parseBuffer.replace(/<\/?think>/g, '');
+      pushThinkingText(trailing);
+    } else {
+      const trailing = parseBuffer.replace(/<\/?think>/g, '');
+      pushVisibleText(trailing);
+    }
+    parseBuffer = '';
+  };
+
+  const runOnce = async (temperature: number) => {
+    const result = await context!.completion(
+      {
+        prompt,
+        n_predict: nPredict,
+        temperature,
+        top_p: qp.top_p,
+        penalty_repeat: qp.penalty_repeat,
+        min_p: qp.min_p,
+        stop,
+      },
+      (data: { token: string }) => {
+        filteredOnToken(data.token);
+      },
+    );
+    flushRemainingBuffer();
+    return cleanResponse(result.text);
+  };
+
+  const text = await runOnce(qp.temperature);
+
+  if (text.length < 10 && !signal?.aborted && !loopDetected) {
+    accumulated = '';
+    thinkingAccumulated = '';
+    parseBuffer = '';
+    inThinkingBlock = false;
+    return runOnce(qp.temperature + 0.1);
+  }
+
+  return cleanResponse(accumulated || text);
 }
 
 // ── Queued public API ─────────────────────────────────────────────────
@@ -350,25 +561,41 @@ export function generateSuggestions(
  */
 export function generateHomeSubtitle(
   language: string = 'en',
+  options?: AuxiliaryGenerationOptions,
 ): { promise: Promise<string>; cancel: () => void } {
   const jobId = `subtitle_${Date.now()}`;
   return llmQueue.enqueue<string>(jobId, async signal => {
     if (!context || signal.aborted) return '';
 
-    const { systemPrompt, userContent } = buildHomeSubtitlePrompt(language);
+    const { systemPrompt, userContent } = buildHomeSubtitlePrompt(
+      language,
+      options?.reasoning ?? false,
+    );
     const { prompt, stop } = buildPrompt(systemPrompt, [
       { role: 'user', content: userContent },
     ]);
 
+    const quality = options?.responseQuality ?? 'balanced';
+    const maxTokens =
+      options?.maxTokens ??
+      (quality === 'quality' ? 100 : quality === 'balanced' ? 80 : 60);
+
     try {
-      const result = await context.completion({
+      const text = await completePromptRaw(
         prompt,
-        n_predict: 60,
-        temperature: 0.9,
-        top_p: 0.9,
         stop,
-      });
-      return cleanResponse(result.text.trim()).split('\n')[0].trim();
+        {
+          temperature: 0.9,
+          top_p: 0.9,
+          penalty_repeat: QUALITY_PARAMS[quality].penalty_repeat,
+          min_p: QUALITY_PARAMS[quality].min_p,
+        },
+        maxTokens,
+        undefined,
+        options?.onThinking,
+        signal,
+      );
+      return cleanResponse(text.trim()).split('\n')[0].trim();
     } catch {
       return '';
     }
@@ -416,28 +643,44 @@ export function generateDynamicQuestions(
 export function generateHistorySummary(
   historySummary: string,
   language: string = 'en',
+  options?: AuxiliaryGenerationOptions,
 ): { promise: Promise<string>; cancel: () => void } {
   const jobId = `history_${Date.now()}`;
   return llmQueue.enqueue<string>(jobId, async signal => {
     if (!context || signal.aborted) return '';
 
+    const quality = options?.responseQuality ?? 'balanced';
+
     const { systemPrompt, userContent } = buildHistorySummaryPrompt(
       historySummary,
       language,
+      quality,
+      options?.reasoning ?? false,
     );
     const { prompt, stop } = buildPrompt(systemPrompt, [
       { role: 'user', content: userContent },
     ]);
 
     try {
-      const result = await context.completion({
-        prompt,
-        n_predict: 200,
-        temperature: 0.7,
-        top_p: 0.9,
-        stop,
-      });
-      return cleanResponse(result.text.trim());
+      return cleanResponse(
+        (
+          await completePromptRaw(
+            prompt,
+            stop,
+            {
+              temperature: 0.7,
+              top_p: 0.9,
+              penalty_repeat: QUALITY_PARAMS[quality].penalty_repeat,
+              min_p: QUALITY_PARAMS[quality].min_p,
+            },
+            options?.maxTokens ??
+              (quality === 'quality' ? 420 : quality === 'balanced' ? 300 : 220),
+            undefined,
+            options?.onThinking,
+            signal,
+          )
+        ).trim(),
+      );
     } catch {
       return '';
     }

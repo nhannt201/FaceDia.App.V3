@@ -11,7 +11,7 @@ data class ClassificationItem(
     val percent: Float,
 )
 
-class AcneClassifier(modelBytes: ByteArray) {
+class AcneClassifier {
 
     private val interpreter: Interpreter
 
@@ -39,12 +39,18 @@ class AcneClassifier(modelBytes: ByteArray) {
         )
     }
 
-    init {
+    /** Load from raw bytes (debug / legacy). */
+    constructor(modelBytes: ByteArray) {
         val byteBuffer = ByteBuffer.allocateDirect(modelBytes.size)
         byteBuffer.order(ByteOrder.nativeOrder())
         byteBuffer.put(modelBytes)
         byteBuffer.rewind()
         interpreter = Interpreter(byteBuffer)
+    }
+
+    /** Load from file path (release — memory-mapped, avoids large heap allocation). */
+    constructor(modelFile: java.io.File) {
+        interpreter = Interpreter(modelFile)
     }
 
     fun classify(bitmap: Bitmap): List<ClassificationItem> {

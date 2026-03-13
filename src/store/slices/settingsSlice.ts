@@ -17,7 +17,7 @@ const initialState: AppSettings = {
   autoDownloadDone: false,
   aiEvalEnabled: true,
   responseQuality: 'balanced',
-  reasoningEnabled: false,
+  reasoningEnabled: true,
 };
 
 const settingsSlice = createSlice({

@@ -60,6 +60,9 @@ const acneTypeColors: Record<string, string> = {
   scar: '#3B82F6',
 };
 
+const hasMeaningfulAiText = (text: string): boolean =>
+  text.replace(/\s+/g, ' ').trim().length >= 12;
+
 const ResultScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<any>>();
@@ -89,15 +92,26 @@ const ResultScreen = () => {
 
   // AI zone evaluation state
   const [aiEvalText, setAiEvalText] = useState('');
+  const [aiEvalThinking, setAiEvalThinking] = useState('');
   const [aiEvalLoading, setAiEvalLoading] = useState(false);
   const evalAbortRef = useRef(false);
   const aiEvalScrollRef = useRef<ScrollView>(null);
   const [aiOverviewText, setAiOverviewText] = useState('');
+  const [aiOverviewThinking, setAiOverviewThinking] = useState('');
   const [aiOverviewLoading, setAiOverviewLoading] = useState(false);
   const overviewAbortRef = useRef(false);
   const overviewCompleteRef = useRef(false);
 
   const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
+  const analysisMaxTokens = useMemo(
+    () =>
+      responseQuality === 'quality'
+        ? 960
+        : responseQuality === 'balanced'
+          ? 768
+          : 560,
+    [responseQuality],
+  );
 
   // Dynamic height based on actual image aspect ratio
   const imageDisplayHeight = useMemo(() => {
@@ -207,6 +221,7 @@ const ResultScreen = () => {
   useEffect(() => {
     if (!aiEvalEnabled || !isModelLoaded || !hasAcne) {
       setAiOverviewText('');
+      setAiOverviewThinking('');
       setAiOverviewLoading(false);
       return;
     }
@@ -218,6 +233,7 @@ const ResultScreen = () => {
 
     overviewAbortRef.current = false;
     setAiOverviewText('');
+    setAiOverviewThinking('');
     setAiOverviewLoading(true);
 
     const summaryTypes = result.average
@@ -241,26 +257,42 @@ const ResultScreen = () => {
         return;
       }
 
-      const { promise } = sendMessage(
-        [{ role: 'user', content: overviewPrompt }],
-        language,
-        (token: string) => {
-          if (!overviewAbortRef.current) setAiOverviewText(token);
-        },
-        {
-          maxTokens: 512,
-          responseQuality,
-          targetLanguage: language,
-          reasoning: reasoningEnabled,
-        },
-      );
-      await promise.catch(() => '');
+      let success = false;
+      for (let attempt = 0; attempt < 2 && !overviewAbortRef.current; attempt++) {
+        let latestVisibleText = '';
+        setAiOverviewText('');
+        setAiOverviewThinking('');
+
+        const { promise } = sendMessage(
+          [{ role: 'user', content: overviewPrompt }],
+          language,
+          (token: string) => {
+            latestVisibleText = token;
+            if (!overviewAbortRef.current) setAiOverviewText(token);
+          },
+          {
+            maxTokens: analysisMaxTokens,
+            responseQuality,
+            targetLanguage: language,
+            reasoning: reasoningEnabled,
+            onThinking: (thinking: string) => {
+              if (!overviewAbortRef.current) setAiOverviewThinking(thinking);
+            },
+          },
+        );
+        await promise.catch(() => '');
+
+        if (hasMeaningfulAiText(latestVisibleText)) {
+          success = true;
+          break;
+        }
+      }
 
       if (overviewAbortRef.current) {
         return;
       }
 
-      overviewCompleteRef.current = true;
+      overviewCompleteRef.current = success;
       setAiOverviewLoading(false);
     };
 
@@ -286,12 +318,14 @@ const ResultScreen = () => {
   useEffect(() => {
     if (!selectedDetection || !aiEvalEnabled || !isModelLoaded) {
       setAiEvalText('');
+      setAiEvalThinking('');
       setAiEvalLoading(false);
       return;
     }
 
     evalAbortRef.current = false;
     setAiEvalText('');
+    setAiEvalThinking('');
     setAiEvalLoading(true);
 
     const types = selectedDetection.classifications
@@ -313,24 +347,36 @@ const ResultScreen = () => {
         return;
       }
 
-      const { promise } = sendMessage(
-        [{ role: 'user', content: userContent }],
-        language,
-        (token: string) => {
-          if (!evalAbortRef.current) setAiEvalText(token);
-        },
-        {
-          maxTokens: 512,
-          responseQuality,
-          targetLanguage: language,
-          reasoning: reasoningEnabled,
-        },
-      );
-      await promise
-        .catch(() => { })
-        .finally(() => {
-          if (!evalAbortRef.current) setAiEvalLoading(false);
-        });
+      for (let attempt = 0; attempt < 2 && !evalAbortRef.current; attempt++) {
+        let latestVisibleText = '';
+        setAiEvalText('');
+        setAiEvalThinking('');
+
+        const { promise } = sendMessage(
+          [{ role: 'user', content: userContent }],
+          language,
+          (token: string) => {
+            latestVisibleText = token;
+            if (!evalAbortRef.current) setAiEvalText(token);
+          },
+          {
+            maxTokens: analysisMaxTokens,
+            responseQuality,
+            targetLanguage: language,
+            reasoning: reasoningEnabled,
+            onThinking: (thinking: string) => {
+              if (!evalAbortRef.current) setAiEvalThinking(thinking);
+            },
+          },
+        );
+        await promise.catch(() => '');
+
+        if (hasMeaningfulAiText(latestVisibleText)) {
+          break;
+        }
+      }
+
+      if (!evalAbortRef.current) setAiEvalLoading(false);
     };
 
     runAiEval();
@@ -728,7 +774,7 @@ const ResultScreen = () => {
                       nestedScrollEnabled
                       keyboardShouldPersistTaps="handled"
                       showsVerticalScrollIndicator>
-                      <View>
+                      <View style={styles.aiContentWrap}>
                         {renderAiEvalMarkdown(aiEvalText, colors.textSecondary)}
                       </View>
                     </ScrollView>
@@ -831,7 +877,7 @@ const ResultScreen = () => {
               </View>
             ) : null}
             {aiOverviewText ? (
-              <View>
+              <View style={styles.aiContentWrap}>
                 {renderAiEvalMarkdown(aiOverviewText, colors.textSecondary)}
               </View>
             ) : null}
@@ -1119,16 +1165,23 @@ const createStyles = (colors: ColorPalette) =>
       maxHeight: 240,
       paddingRight: 4,
     },
+    aiContentWrap: {
+      width: '100%',
+      minWidth: 0,
+    },
     aiEvalHeading: {
       ...Typography.captionMedium,
       fontWeight: '700',
       lineHeight: 18,
       marginBottom: 4,
+      flexShrink: 1,
     },
     aiEvalBulletRow: {
       flexDirection: 'row',
       alignItems: 'flex-start',
       marginBottom: 4,
+      width: '100%',
+      minWidth: 0,
     },
     aiEvalBullet: {
       ...Typography.small,
@@ -1148,11 +1201,14 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.small,
       fontStyle: 'italic',
       lineHeight: 18,
+      flexShrink: 1,
     },
     aiEvalText: {
       ...Typography.small,
       lineHeight: 18,
       marginBottom: 4,
+      flexShrink: 1,
+      minWidth: 0,
     },
     aiEvalSpacer: {
       height: 4,

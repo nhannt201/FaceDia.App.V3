@@ -4,6 +4,7 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
+  thinking?: string;
   timestamp: number;
 }
 
@@ -45,6 +46,11 @@ const chatSlice = createSlice({
         state.messages[state.messages.length - 1].content = action.payload;
       }
     },
+    updateLastMessageThinking(state, action: PayloadAction<string>) {
+      if (state.messages.length > 0) {
+        state.messages[state.messages.length - 1].thinking = action.payload;
+      }
+    },
     setGenerating(state, action: PayloadAction<boolean>) {
       state.isGenerating = action.payload;
     },
@@ -72,6 +78,7 @@ export const {
   setModelLoaded,
   addMessage,
   updateLastMessage,
+  updateLastMessageThinking,
   setGenerating,
   setError,
   setDownloading,

@@ -6,6 +6,7 @@ import React, {
   useRef,
 } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   StyleSheet,
@@ -17,7 +18,7 @@ import {
 } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
@@ -57,15 +58,57 @@ const getTimeGreeting = (t: any): string => {
   return t('home.greetEvening');
 };
 
-const getRandomSubtitle = (t: any): string => {
+const getRandomSubtitle = (t: any, seed = 0): string => {
   const keys = [
     'home.subtitle',
     'home.subtitle2',
     'home.subtitle3',
     'home.subtitle4',
   ];
-  const key = keys[Math.floor(Math.random() * keys.length)];
+  const key = keys[Math.abs(seed) % keys.length];
   return t(key);
+};
+
+const hasMeaningfulAiText = (text: string): boolean =>
+  text.replace(/\s+/g, ' ').trim().length >= 8;
+
+const buildHistorySummarySource = (
+  history: ScanHistoryItem[],
+  language: string,
+  t: any,
+) => {
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const recent = history.filter(
+    (item: ScanHistoryItem) => item.timestamp >= thirtyDaysAgo,
+  );
+
+  if (recent.length === 0) {
+    return { recent, input: '', signature: 'empty' };
+  }
+
+  const summaryInput = recent
+    .map(
+      (item: ScanHistoryItem, i: number) =>
+        `${language === 'vi' ? 'Lần' : 'Scan'} ${i + 1}: ${t(
+          `acneTypes.${item.topAcneType}`,
+        )} ${item.topAcnePercent}%`,
+    )
+    .join('. ');
+
+  return {
+    recent,
+    input: `${recent.length} ${
+      language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'
+    }. ${summaryInput}.`,
+    signature: JSON.stringify(
+      recent.map(item => [
+        item.id,
+        item.timestamp,
+        item.topAcneType,
+        item.topAcnePercent,
+      ]),
+    ),
+  };
 };
 
 const HomeScreen = () => {
@@ -75,10 +118,19 @@ const HomeScreen = () => {
   const dispatch = useDispatch<AppDispatch>();
   const history = useSelector((state: RootState) => state.scan.history);
   const language = useSelector((state: RootState) => state.settings.language);
+  const responseQuality = useSelector(
+    (state: RootState) => state.settings.responseQuality,
+  );
+  const reasoningEnabled = useSelector(
+    (state: RootState) => state.settings.reasoningEnabled,
+  );
   const isModelLoaded = useSelector((s: RootState) => s.chat.isModelLoaded);
   const [refreshing, setRefreshing] = useState(false);
   const [aiSubtitle, setAiSubtitle] = useState('');
   const [historySummary, setHistorySummary] = useState('');
+  const [historySummaryThinking, setHistorySummaryThinking] = useState('');
+  const [historySummaryLoading, setHistorySummaryLoading] = useState(false);
+  const [focusRefreshKey, setFocusRefreshKey] = useState(0);
   const lottieRef = useRef<LottieView>(null);
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -87,71 +139,109 @@ const HomeScreen = () => {
   // Typewriter / stream reveal for AI-generated text
   const displayedAiSubtitle = useTypewriter(aiSubtitle, 20);
   const displayedHistorySummary = useTypewriter(historySummary, 15);
+  const summaryInlineText = historySummaryThinking || displayedHistorySummary;
+  const hasSummaryBody = Boolean(historySummaryThinking || historySummary);
+  const isCompactHistorySummaryCard = historySummaryLoading && !hasSummaryBody;
+  const historySummarySource = buildHistorySummarySource(history, language, t);
+  const recentHistory = historySummarySource.recent;
+  const historySummaryInput = historySummarySource.input;
+  const historySummarySignature = historySummarySource.signature;
 
-  const subtitle = displayedAiSubtitle || getRandomSubtitle(t);
+  const subtitle = displayedAiSubtitle || getRandomSubtitle(t, focusRefreshKey);
 
   // Generate AI subtitle when model is loaded
   useEffect(() => {
     if (!isModelLoaded) return;
     let cancelled = false;
-    const gen = generateHomeSubtitle(language);
-    gen.promise
-      .then(s => {
-        if (!cancelled && s.length > 0) {
-          setAiSubtitle(s);
+    const run = async () => {
+      for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
+        setAiSubtitle('');
+        const gen = generateHomeSubtitle(language, {
+          responseQuality,
+          reasoning: reasoningEnabled,
+        });
+        const text = await gen.promise.catch(() => '');
+        if (cancelled) return;
+        if (hasMeaningfulAiText(text)) {
+          setAiSubtitle(text);
+          return;
         }
-      })
-      .catch(() => { });
+      }
+    };
+    run().catch(() => {});
     return () => {
       cancelled = true;
-      gen.cancel();
     };
-  }, [isModelLoaded, language]);
+  }, [isModelLoaded, language, reasoningEnabled, responseQuality, focusRefreshKey]);
 
   // Generate history summary when model is loaded and history exists
   useEffect(() => {
     if (!isModelLoaded || history.length === 0) {
       setHistorySummary('');
+      setHistorySummaryThinking('');
+      setHistorySummaryLoading(false);
       return;
     }
-    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const recent = history.filter(
-      (item: ScanHistoryItem) => item.timestamp >= thirtyDaysAgo,
-    );
-    if (recent.length === 0) {
+    if (recentHistory.length === 0) {
       setHistorySummary('');
+      setHistorySummaryThinking('');
+      setHistorySummaryLoading(false);
       return;
     }
-    const summaryInput = recent
-      .map(
-        (item: ScanHistoryItem, i: number) =>
-          `${language === 'vi' ? 'Lần' : 'Scan'} ${i + 1}: ${t(
-            `acneTypes.${item.topAcneType}`,
-          )} ${item.topAcnePercent}%`,
-      )
-      .join('. ');
-    const input = `${recent.length} ${language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'
-      }. ${summaryInput}.`;
 
     let cancelled = false;
-    const gen = generateHistorySummary(input, language);
-    gen.promise
-      .then(s => {
-        if (!cancelled && s.length > 0) {
-          setHistorySummary(s);
+    const run = async () => {
+      setHistorySummaryLoading(true);
+      for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
+        setHistorySummaryThinking('');
+        const gen = generateHistorySummary(historySummaryInput, language, {
+          responseQuality,
+          reasoning: reasoningEnabled,
+          onThinking: (thinking: string) => {
+            if (!cancelled) setHistorySummaryThinking(thinking);
+          },
+        });
+        const text = await gen.promise.catch(() => '');
+        if (cancelled) return;
+        if (hasMeaningfulAiText(text)) {
+          setHistorySummaryThinking('');
+          setHistorySummary(text);
+          setHistorySummaryLoading(false);
+          return;
         }
-      })
-      .catch(() => { });
+      }
+      if (!cancelled) {
+        setHistorySummaryThinking('');
+        setHistorySummaryLoading(false);
+      }
+    };
+    run().catch(() => {});
     return () => {
       cancelled = true;
-      gen.cancel();
     };
-  }, [isModelLoaded, history, language, t]);
+  }, [
+    isModelLoaded,
+    history.length,
+    historySummaryInput,
+    historySummarySignature,
+    language,
+    responseQuality,
+    reasoningEnabled,
+  ]);
 
   const loadHistory = useCallback(async () => {
     const items = await scanStorage.getHistory();
     dispatch(setHistory(items));
   }, [dispatch]);
+
+  useFocusEffect(
+    useCallback(() => {
+      lottieRef.current?.reset();
+      lottieRef.current?.play();
+      loadHistory();
+      setFocusRefreshKey(key => key + 1);
+    }, [loadHistory]),
+  );
 
   useEffect(() => {
     loadHistory();
@@ -305,7 +395,7 @@ const HomeScreen = () => {
         </View>
 
         {/* AI History Summary */}
-        {historySummary.length > 0 && (
+        {(historySummary.length > 0 || historySummaryLoading) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
               {t('home.historySummaryTitle')}
@@ -313,11 +403,36 @@ const HomeScreen = () => {
             <View
               style={[
                 styles.summaryCard,
+                isCompactHistorySummaryCard && styles.summaryCardCompact,
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}>
-              <Text style={[styles.summaryText, { color: colors.textPrimary }]}>
-                {displayedHistorySummary}
-              </Text>
+              {historySummaryLoading ? (
+                <View
+                  style={[
+                    styles.summaryStatusRow,
+                    isCompactHistorySummaryCard && styles.summaryStatusRowCompact,
+                  ]}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={[styles.summaryStatusText, { color: colors.textHint }]}>
+                    {t('home.historySummaryRefreshing')}
+                  </Text>
+                </View>
+              ) : null}
+              {hasSummaryBody ? (
+                <Text
+                  style={[
+                    historySummaryThinking
+                      ? styles.summaryThinkingText
+                      : styles.summaryText,
+                    {
+                      color: historySummaryThinking
+                        ? colors.textSecondary
+                        : colors.textPrimary,
+                    },
+                  ]}>
+                  {summaryInlineText}
+                </Text>
+              ) : null}
             </View>
           </View>
         )}
@@ -352,12 +467,15 @@ const createStyles = (colors: ColorPalette) =>
     header: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       paddingTop: Spacing.lg,
       paddingBottom: Spacing.sm,
+      gap: Spacing.md,
     },
     headerTextContainer: {
       flex: 1,
+      minWidth: 0,
+      maxWidth: '68%',
     },
     appNameText: {
       ...Typography.h1,
@@ -372,17 +490,18 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.caption,
       color: colors.textSecondary,
       marginTop: 2,
-      maxWidth: 240,
+      flexShrink: 1,
+      minWidth: 0,
     },
     logoContainer: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
+      width: 100,
+      height: 100,
+      borderRadius: 50,
       overflow: 'hidden',
     },
     logoImage: {
-      width: 80,
-      height: 80,
+      width: 100,
+      height: 100,
     },
     scanSection: {
       marginTop: Spacing.xl,
@@ -429,9 +548,33 @@ const createStyles = (colors: ColorPalette) =>
       borderWidth: 1,
       padding: Spacing.md,
     },
+    summaryCardCompact: {
+      paddingVertical: Spacing.sm,
+    },
+    summaryStatusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      marginBottom: Spacing.sm,
+    },
+    summaryStatusRowCompact: {
+      marginBottom: 0,
+    },
+    summaryStatusText: {
+      ...Typography.small,
+    },
     summaryText: {
-      ...Typography.body,
-      lineHeight: 22,
+      ...Typography.caption,
+      lineHeight: 20,
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    summaryThinkingText: {
+      ...Typography.small,
+      lineHeight: 18,
+      fontStyle: 'italic',
+      flexShrink: 1,
+      minWidth: 0,
     },
   });
 

@@ -23,6 +23,8 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         const val SCAN_PACK = "ml_scan_pack"
         const val CHAT_PACK = "ml_chat_pack"
         const val CHAT_MODEL_FILENAME = "acnoryx-chat.gguf"
+        private const val DET_FILENAME = "model.onnx"
+        private const val CLS_FILENAME = "model.tflite"
     }
 
     private var assetPackManager: AssetPackManager? = null
@@ -80,7 +82,15 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                 val scanLoc = manager.getPackLocation(SCAN_PACK)
                 val chatLoc = manager.getPackLocation(CHAT_PACK)
 
-                result.putBoolean("scanReady", scanLoc != null)
+                // scanPackReady = PAD pack downloaded (needed so we can decrypt)
+                result.putBoolean("scanPackReady", scanLoc != null)
+                // scanReady = scan models decrypted into filesDir (ready to load)
+                val detFile = File(reactApplicationContext.filesDir, DET_FILENAME)
+                val clsFile = File(reactApplicationContext.filesDir, CLS_FILENAME)
+                result.putBoolean("scanReady", detFile.exists() && clsFile.exists())
+
+                // chatPackReady = PAD pack downloaded
+                result.putBoolean("chatPackReady", chatLoc != null)
                 // chatReady only when the decrypted file exists in filesDir
                 val decryptedChat = File(reactApplicationContext.filesDir, CHAT_MODEL_FILENAME)
                 result.putBoolean("chatReady", decryptedChat.exists())
@@ -350,6 +360,71 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
             }
         } catch (e: Exception) {
             promise.reject("ERROR", e.message, e)
+        }
+    }
+
+    /**
+     * Stream-decrypt scan models from PAD pack into filesDir.
+     *
+     * After this resolves, AcneModelModule.loadModels() can load the
+     * decrypted files from filesDir using memory-efficient file-based APIs.
+     *
+     * Emits "ScanModelDecryptProgress" events with `{ progress: 0.0–1.0, file: String }`.
+     */
+    @ReactMethod
+    fun prepareScanModels(promise: Promise) {
+        if (BuildConfig.DEBUG) {
+            // Debug: scan models loaded from app assets — nothing to prepare.
+            promise.resolve(true)
+            return
+        }
+
+        ioExecutor.execute {
+            try {
+                val loc = getManager().getPackLocation(SCAN_PACK)
+                val base = loc?.assetsPath()
+                    ?: run {
+                        promise.reject("NOT_READY", "ml_scan_pack PAD pack not available")
+                        return@execute
+                    }
+
+                val filesDir = reactApplicationContext.filesDir
+                val models = listOf(
+                    "detection/$DET_FILENAME.enc" to DET_FILENAME,
+                    "classification/$CLS_FILENAME.enc" to CLS_FILENAME,
+                )
+
+                for ((idx, pair) in models.withIndex()) {
+                    val (encRelPath, destName) = pair
+                    val encFile = File("$base/$encRelPath")
+                    val destFile = File(filesDir, destName)
+
+                    // Skip if already decrypted and up-to-date
+                    if (destFile.exists() && destFile.lastModified() >= encFile.lastModified()) {
+                        Log.d(TAG, "Scan model up-to-date: $destName")
+                    } else {
+                        Log.i(TAG, "Decrypting scan model: $encRelPath → $destName")
+                        ModelSecurity.decryptToFile(
+                            context = reactApplicationContext,
+                            encFilePath = encFile.absolutePath,
+                            destFile = destFile,
+                        ) { progress ->
+                            val params = Arguments.createMap()
+                            // Overall progress: blend between the two files
+                            val overall = (idx.toFloat() + progress) / models.size
+                            params.putDouble("progress", overall.toDouble())
+                            params.putString("file", destName)
+                            sendEvent("ScanModelDecryptProgress", params)
+                        }
+                    }
+                }
+
+                Log.i(TAG, "All scan models ready in filesDir")
+                promise.resolve(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "prepareScanModels failed", e)
+                promise.reject("DECRYPT_ERROR", e.message, e)
+            }
         }
     }
 }
