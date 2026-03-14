@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
+        versionCode 16
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -429,7 +429,7 @@ dependencies {
 
     // Play Asset Delivery
     implementation("com.google.android.play:asset-delivery:2.2.2")
-    implementation("com.github.luben:zstd-jni:1.5.7-4")
+    implementation("com.github.luben:zstd-jni:1.5.7-4@aar")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

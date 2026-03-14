@@ -40,7 +40,7 @@ const LoadingScreen: React.FC = () => {
 
         const timer = setInterval(() => {
             setFactIndex(current => (current + 1) % waitingFacts.length);
-        }, 2600);
+        }, 5600);
 
         return () => clearInterval(timer);
     }, [waitingFacts]);

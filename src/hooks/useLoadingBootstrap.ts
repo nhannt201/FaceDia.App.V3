@@ -4,7 +4,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { ScreenName } from '@/navigation/ScreenName';
-import { initModels } from '@/services/mlService';
 import {
     isModelAvailable as checkModelFile,
 } from '@/services/chatService';
@@ -22,8 +21,17 @@ import type { ResponseQuality } from '@/types';
 
 const { AssetPackModule } = NativeModules;
 
-const DOWNLOAD_PROGRESS_START = 0.05;
-const DOWNLOAD_PROGRESS_SPAN = 0.4;
+const STAGE_PROGRESS = {
+    verify: 0.06,
+    downloadStart: 0.08,
+    downloadEnd: 0.58,
+    scanPrepareStart: 0.6,
+    scanPrepareEnd: 0.8,
+    chatPrepareStart: 0.82,
+    chatPrepareEnd: 0.94,
+    chatVerify: 0.97,
+    ready: 1,
+} as const;
 const ASSET_PACK_STATUS_COMPLETED = 4;
 
 type PackKey = 'scan' | 'chat';
@@ -139,8 +147,6 @@ export function useLoadingBootstrap() {
             navigationTimeoutRef.current = null;
         }
 
-        let scanModelsOk = false;
-
         const queryModelsStatus = async () => {
             try {
                 return await AssetPackModule.getModelsStatus();
@@ -178,7 +184,7 @@ export function useLoadingBootstrap() {
             const hasSavedResponseQuality = savedSettings?.responseQuality != null;
 
             updateStatus(t('loading.verifyingAiFiles'));
-            animateProgress(0.05);
+            animateProgress(STAGE_PROGRESS.verify);
 
             let status: any = await queryModelsStatus();
 
@@ -256,7 +262,10 @@ export function useLoadingBootstrap() {
                         },
                     );
                     animateProgress(
-                        DOWNLOAD_PROGRESS_START + combinedProgress * DOWNLOAD_PROGRESS_SPAN,
+                        STAGE_PROGRESS.downloadStart +
+                            combinedProgress *
+                                (STAGE_PROGRESS.downloadEnd -
+                                    STAGE_PROGRESS.downloadStart),
                         200,
                     );
                 };
@@ -271,7 +280,7 @@ export function useLoadingBootstrap() {
                         .join(' • '),
                     percent: 0,
                 });
-                animateProgress(DOWNLOAD_PROGRESS_START);
+                animateProgress(STAGE_PROGRESS.downloadStart);
                 const dlSub = emitter.addListener('AssetPackProgress', event => {
                     const packName: string = event.packName ?? '';
                     const packKey: PackKey | null = packName.includes('scan')
@@ -335,11 +344,12 @@ export function useLoadingBootstrap() {
 
             const prepareScanModels = async () => {
                 updateStatus(t('loading.decryptingScan'), { percent: 0 });
-                animateProgress(0.48);
+                animateProgress(STAGE_PROGRESS.scanPrepareStart);
                 const scanSub = emitter.addListener(
                     'ScanModelDecryptProgress',
                     event => {
-                        const progress: number = event.progress ?? 0;
+                        const overallProgress: number = event.overallProgress ?? event.progress ?? 0;
+                        const fileProgress: number = event.fileProgress ?? overallProgress;
                         const currentFile = String(event.file ?? '');
                         const currentLabel =
                             currentFile === 'model.onnx'
@@ -348,10 +358,16 @@ export function useLoadingBootstrap() {
                                     ? t('loading.scanClassification')
                                     : t('loading.packScan');
                         updateStatus(t('loading.decryptingScan'), {
-                            detailText: `${currentLabel} ${Math.round(progress * 100)}%`,
-                            percent: Math.round(progress * 100),
+                            detailText: `${currentLabel} ${Math.round(fileProgress * 100)}%`,
+                            percent: Math.round(overallProgress * 100),
                         });
-                        animateProgress(0.48 + progress * 0.12, 100);
+                        animateProgress(
+                            STAGE_PROGRESS.scanPrepareStart +
+                                overallProgress *
+                                    (STAGE_PROGRESS.scanPrepareEnd -
+                                        STAGE_PROGRESS.scanPrepareStart),
+                            100,
+                        );
                     },
                 );
 
@@ -364,7 +380,7 @@ export function useLoadingBootstrap() {
 
             const prepareChatModelFile = async () => {
                 updateStatus(t('loading.decryptingChat'), { percent: 0 });
-                animateProgress(0.62);
+                animateProgress(STAGE_PROGRESS.chatPrepareStart);
                 const chatSub = emitter.addListener(
                     'ChatModelDecryptProgress',
                     event => {
@@ -375,7 +391,13 @@ export function useLoadingBootstrap() {
                             )}%`,
                             percent: Math.round(progress * 100),
                         });
-                        animateProgress(0.62 + progress * 0.1, 100);
+                        animateProgress(
+                            STAGE_PROGRESS.chatPrepareStart +
+                                progress *
+                                    (STAGE_PROGRESS.chatPrepareEnd -
+                                        STAGE_PROGRESS.chatPrepareStart),
+                            100,
+                        );
                     },
                 );
 
@@ -406,7 +428,7 @@ export function useLoadingBootstrap() {
                             throw scanErr;
                         }
                         updateStatus(t('loading.restoringAiData'));
-                        animateProgress(0.42);
+                        animateProgress(STAGE_PROGRESS.downloadStart);
                         status = await fetchRequiredPacks(await queryModelsStatus());
                         await prepareScanModels();
                     }
@@ -422,28 +444,26 @@ export function useLoadingBootstrap() {
                             throw chatErr;
                         }
                         updateStatus(t('loading.restoringAiData'));
-                        animateProgress(0.58);
+                        animateProgress(STAGE_PROGRESS.chatPrepareStart);
                         status = await fetchRequiredPacks(await queryModelsStatus());
                         await prepareChatModelFile();
                     }
                 }
             }
 
-            updateStatus(t('loading.loadingScanModels'));
-            animateProgress(0.74);
-            scanModelsOk = await initModels();
-            if (!scanModelsOk && !__DEV__) {
+            status = await queryModelsStatus();
+            if (!status.scanReady && !__DEV__) {
                 updateStatus(t('loading.retryingRecovery'));
                 status = await fetchRequiredPacks(await queryModelsStatus());
                 await prepareScanModels();
-                scanModelsOk = await initModels();
+                status = await queryModelsStatus();
             }
-            if (!scanModelsOk) {
-                throw new Error('Scan models failed to load');
+            if (!status.scanReady) {
+                throw new Error('Scan model files are not ready');
             }
 
             updateStatus(t('loading.checkingChatModel'));
-            animateProgress(0.88);
+            animateProgress(STAGE_PROGRESS.chatVerify);
 
             try {
                 let chatAvailable = await checkModelFile(chatModel);
@@ -472,7 +492,7 @@ export function useLoadingBootstrap() {
                 await autoSelectQuality();
             }
 
-            animateProgress(1.0);
+            animateProgress(STAGE_PROGRESS.ready);
             updateStatus(t('loading.ready'), { percent: 100 });
 
             navigationTimeoutRef.current = setTimeout(() => {

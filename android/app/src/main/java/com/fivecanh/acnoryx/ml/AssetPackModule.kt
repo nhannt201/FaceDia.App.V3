@@ -545,6 +545,8 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                             // Overall progress: blend between the two files
                             val overall = (idx.toFloat() + progress) / models.size
                             params.putDouble("progress", overall.toDouble())
+                            params.putDouble("overallProgress", overall.toDouble())
+                            params.putDouble("fileProgress", progress.toDouble())
                             params.putString("file", destName)
                             sendEvent("ScanModelDecryptProgress", params)
                         }
