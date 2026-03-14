@@ -6,8 +6,8 @@
  * - ResNet50 TFLite classification (128x128 Caffe-style preprocessing)
  *
  * Debug: scan model plain files loaded directly from app assets (android/app/src/main/assets/models/).
- * Release: scan models delivered via ml_scan_pack (PAD, fast-follow), decrypted in-memory.
- *          Chat model delivered via ml_chat_pack (PAD, on-demand), decrypted to filesDir.
+ * Release: scan + chat models are delivered via PAD on-demand packs,
+ *          then decrypted into filesDir during LoadingScreen bootstrap.
  */
 import { NativeModules, Platform } from 'react-native';
 import { ClassificationResult, DetectionDetail, BoundingBox } from '@/types';

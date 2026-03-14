@@ -94,7 +94,7 @@ def enableProguardInReleaseBuilds = true
  * The preferred build flavor of JavaScriptCore (JSC)
  *
  * For example, to use the international variant, you can use:
- * `def jscFlavor = io.github.react-native-community:jsc-android-intl:2026004.+`
+* `def jscFlavor = io.github.react-native-community:jsc-android-intl:2026004.+`
  *
  * The international variant includes ICU i18n library and necessary data
  * allowing to use e.g. `Date.toLocaleString` and `String.localeCompare` that
@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 13
+        versionCode 14
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -176,8 +176,31 @@ android {
 // Run manually: ./gradlew encryptScanPackModels encryptChatModel
 // Runs automatically before release AAB bundling.
 // ── Shared encryption helper ──────────────────────────────────────
+def compressModelFileZstd(File plainFile) {
+    def compressedDir = file("$buildDir/intermediates/model-compression")
+    compressedDir.mkdirs()
+    def compressedFile = new File(compressedDir, "${plainFile.name}.zst")
+
+    plainFile.withInputStream { inp ->
+        compressedFile.withOutputStream { rawOut ->
+            def zstdOut = new com.github.luben.zstd.ZstdOutputStream(rawOut, 9)
+            try {
+                byte[] buffer = new byte[4 * 1024 * 1024]
+                int bytesRead
+                while ((bytesRead = inp.read(buffer)) != -1) {
+                    zstdOut.write(buffer, 0, bytesRead)
+                }
+            } finally {
+                zstdOut.close()
+            }
+        }
+    }
+
+    return compressedFile
+}
+
 def encryptModelFileChunkedParts(
-    File plainFile,
+    File sourceFile,
     File outputDir,
     String baseName,
     String certHash,
@@ -203,7 +226,7 @@ def encryptModelFileChunkedParts(
         legacySingleFile.delete()
     }
 
-    plainFile.withInputStream { inp ->
+    sourceFile.withInputStream { inp ->
         byte[] filePartBuffer = new byte[filePartSize]
         int filePartIndex = 0
         int filePartBytesRead
@@ -237,7 +260,7 @@ def encryptModelFileChunkedParts(
 
 // ── Encrypt scan models for PAD scan pack ────────────────────────
 task encryptScanPackModels {
-    description = 'Encrypt scan model files into ml_scan_pack assets using chunked PAD encryption'
+    description = 'Compress + encrypt scan model files into ml_scan_pack assets using chunked PAD encryption'
     group = 'ml'
 
     doLast {
@@ -260,14 +283,15 @@ task encryptScanPackModels {
                 return
             }
 
-            encryptModelFileChunkedParts(plainFile, outputDir, baseName, modelCertHash)
+            def compressedFile = compressModelFileZstd(plainFile)
+            encryptModelFileChunkedParts(compressedFile, outputDir, baseName, modelCertHash)
         }
     }
 }
 
 // ── Encrypt GGUF chat model for PAD chat pack ────────────────────
 task encryptChatModel {
-    description = 'Encrypt GGUF chat model into chunked PAD asset format.'
+    description = 'Compress + encrypt GGUF chat model into chunked PAD asset format.'
     group = 'ml'
 
     doLast {
@@ -286,7 +310,8 @@ task encryptChatModel {
             return
         }
 
-        encryptModelFileChunkedParts(plainFile, outputDir, "acnoryx-chat.gguf", modelCertHash)
+        def compressedFile = compressModelFileZstd(plainFile)
+        encryptModelFileChunkedParts(compressedFile, outputDir, "acnoryx-chat.gguf", modelCertHash)
 
         if (legacyPlainFile.exists()) {
             legacyPlainFile.delete()
@@ -402,6 +427,7 @@ dependencies {
 
     // Play Asset Delivery
     implementation("com.google.android.play:asset-delivery:2.2.2")
+    implementation("com.github.luben:zstd-jni:1.5.7-4")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

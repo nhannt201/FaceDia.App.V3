@@ -10,24 +10,34 @@ export default {
     accept: 'Tôi đã hiểu',
   },
   loading: {
+    subtitle: 'Khởi động và khôi phục toàn bộ dữ liệu AI trên thiết bị...',
     checkingModels: 'Đang kiểm tra mô hình AI...',
+    verifyingAiFiles: 'Đang kiểm tra dữ liệu AI trên máy...',
     downloadingPacks: 'Đang tải dữ liệu AI...',
     downloadingScan: 'Đang tải mô hình quét...',
     downloadingChat: 'Đang tải mô hình chat...',
     downloadFailed: 'Tải thất bại. Chat có thể không khả dụng.',
     decryptingScan: 'Đang chuẩn bị mô hình quét...',
     decryptingChat: 'Đang chuẩn bị mô hình chat...',
+    restoringAiData: 'Đang khôi phục dữ liệu AI bị thiếu...',
+    retryingRecovery: 'Đang thử khôi phục lại mô hình AI...',
     loadingScanModels: 'Đang tải mô hình quét...',
     loadingChatModel: 'Đang tải mô hình chat...',
     ready: 'Sẵn sàng!',
     error: 'Có lỗi xảy ra. Nhấn thử lại để tiếp tục.',
     retry: 'Thử lại',
-    packUnavailable: 'Bản cài từ Play hiện chưa có gói dữ liệu AI. Hãy cập nhật hoặc cài lại từ Google Play rồi thử lại.',
-    fastFollowPending: 'Google Play vẫn đang chuẩn bị gói AI quét da. Chờ thêm một chút rồi thử lại.',
-    waitingForWifi: 'Google Play đang chờ Wi-Fi để tải dữ liệu AI. Kết nối Wi-Fi hoặc cho phép dùng dữ liệu di động trong Play Store.',
-    requiresUserConfirmation: 'Google Play cần bạn xác nhận trước khi tải dữ liệu AI. Hãy mở ứng dụng từ Play Store và chấp thuận tải xuống.',
-    insufficientStorage: 'Thiết bị không còn đủ dung lượng để tải dữ liệu AI. Hãy giải phóng bộ nhớ rồi thử lại.',
-    playStoreUnavailable: 'Google Play không cung cấp được gói dữ liệu AI cho bản cài này. Hãy mở lại từ Google Play rồi thử lại.',
+    packUnavailable:
+      'Bản cài từ Play hiện chưa có gói dữ liệu AI. Hãy cập nhật hoặc cài lại từ Google Play rồi thử lại.',
+    fastFollowPending:
+      'Google Play vẫn đang chuẩn bị gói AI quét da. Chờ thêm một chút rồi thử lại.',
+    waitingForWifi:
+      'Google Play đang chờ Wi-Fi để tải dữ liệu AI. Kết nối Wi-Fi hoặc cho phép dùng dữ liệu di động trong Play Store.',
+    requiresUserConfirmation:
+      'Google Play cần bạn xác nhận trước khi tải dữ liệu AI. Hãy mở ứng dụng từ Play Store và chấp thuận tải xuống.',
+    insufficientStorage:
+      'Thiết bị không còn đủ dung lượng để tải dữ liệu AI. Hãy giải phóng bộ nhớ rồi thử lại.',
+    playStoreUnavailable:
+      'Google Play không cung cấp được gói dữ liệu AI cho bản cài này. Hãy mở lại từ Google Play rồi thử lại.',
   },
   home: {
     title: 'Trang chủ',

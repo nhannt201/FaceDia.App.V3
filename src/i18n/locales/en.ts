@@ -10,24 +10,34 @@ export default {
     accept: 'I Understand',
   },
   loading: {
+    subtitle: 'Booting and restoring all on-device AI data...',
     checkingModels: 'Checking AI models...',
+    verifyingAiFiles: 'Verifying on-device AI data...',
     downloadingPacks: 'Downloading AI data...',
     downloadingScan: 'Downloading scan model...',
     downloadingChat: 'Downloading chat model...',
     downloadFailed: 'Download failed. Chat may be unavailable.',
     decryptingScan: 'Preparing scan models...',
     decryptingChat: 'Preparing chat model...',
+    restoringAiData: 'Restoring missing AI data...',
+    retryingRecovery: 'Retrying AI model recovery...',
     loadingScanModels: 'Loading scan models...',
     loadingChatModel: 'Loading chat model...',
     ready: 'Ready!',
     error: 'Something went wrong. Tap retry to try again.',
     retry: 'Retry',
-    packUnavailable: 'This Play Store build does not have the AI data packs yet. Update or reinstall from Google Play, then retry.',
-    fastFollowPending: 'Google Play is still preparing the scan AI pack. Wait a moment and retry.',
-    waitingForWifi: 'Google Play is waiting for Wi-Fi to download AI data. Connect to Wi-Fi or allow mobile data in Play Store.',
-    requiresUserConfirmation: 'Google Play needs your confirmation to download AI data. Open the app from Play Store and approve the download.',
-    insufficientStorage: 'Not enough storage to download AI data. Free up space and retry.',
-    playStoreUnavailable: 'Google Play cannot provide the AI data packs on this install. Reopen from Google Play and retry.',
+    packUnavailable:
+      'This Play Store build does not have the AI data packs yet. Update or reinstall from Google Play, then retry.',
+    fastFollowPending:
+      'Google Play is still preparing the scan AI pack. Wait a moment and retry.',
+    waitingForWifi:
+      'Google Play is waiting for Wi-Fi to download AI data. Connect to Wi-Fi or allow mobile data in Play Store.',
+    requiresUserConfirmation:
+      'Google Play needs your confirmation to download AI data. Open the app from Play Store and approve the download.',
+    insufficientStorage:
+      'Not enough storage to download AI data. Free up space and retry.',
+    playStoreUnavailable:
+      'Google Play cannot provide the AI data packs on this install. Reopen from Google Play and retry.',
   },
   home: {
     title: 'Home',

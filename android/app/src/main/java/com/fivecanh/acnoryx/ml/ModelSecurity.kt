@@ -1,6 +1,7 @@
 package com.fivecanh.acnoryx.ml
 
 import android.content.Context
+import com.github.luben.zstd.ZstdInputStream
 import com.fivecanh.acnoryx.BuildConfig
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -47,6 +48,12 @@ object ModelSecurity {
         '1'.code.toByte(),
     )
     private const val CHUNKED_VERSION = 1
+    private val ZSTD_MAGIC = byteArrayOf(
+        0x28.toByte(),
+        0xB5.toByte(),
+        0x2F.toByte(),
+        0xFD.toByte(),
+    )
 
     // Compile-time salt — change this to a unique value per release
     private const val KEY_SALT = "acnoryx_ml_2026_5canh_private"
@@ -299,6 +306,22 @@ object ModelSecurity {
         destFile: File,
         progressCallback: ((Float) -> Unit)? = null,
     ) {
+        decryptEncryptedFilesToFile(
+            context = context,
+            encFiles = encFiles,
+            destFile = destFile,
+            compression = null,
+            progressCallback = progressCallback,
+        )
+    }
+
+    fun decryptEncryptedFilesToFile(
+        context: Context,
+        encFiles: List<File>,
+        destFile: File,
+        compression: String?,
+        progressCallback: ((Float) -> Unit)? = null,
+    ) {
         require(encFiles.isNotEmpty()) { "encFiles must not be empty" }
 
         val tempFile = File(destFile.parent, "${destFile.name}.tmp")
@@ -331,14 +354,63 @@ object ModelSecurity {
                 output.flush()
             }
 
-            destFile.delete()
-            if (!tempFile.renameTo(destFile)) {
-                tempFile.copyTo(destFile, overwrite = true)
-                tempFile.delete()
-            }
+            finalizeDecryptedOutput(tempFile, destFile, compression)
         } catch (t: Throwable) {
             tempFile.delete()
             throw t
+        }
+    }
+
+    private fun finalizeDecryptedOutput(tempFile: File, destFile: File, compression: String?) {
+        if (compression == "zstd" && looksLikeZstdFrame(tempFile)) {
+            decompressZstdFile(tempFile, destFile)
+            tempFile.delete()
+            return
+        }
+
+        destFile.delete()
+        if (!tempFile.renameTo(destFile)) {
+            tempFile.copyTo(destFile, overwrite = true)
+            tempFile.delete()
+        }
+    }
+
+    private fun decompressZstdFile(sourceFile: File, destFile: File) {
+        val tempDest = File(destFile.parent, "${destFile.name}.inflate.tmp")
+        tempDest.parentFile?.mkdirs()
+
+        try {
+            ZstdInputStream(BufferedInputStream(FileInputStream(sourceFile))).use { input ->
+                BufferedOutputStream(FileOutputStream(tempDest)).use { output ->
+                    val buffer = ByteArray(65_536)
+                    var bytesRead: Int
+                    while (input.read(buffer).also { bytesRead = it } != -1) {
+                        output.write(buffer, 0, bytesRead)
+                    }
+                    output.flush()
+                }
+            }
+
+            destFile.delete()
+            if (!tempDest.renameTo(destFile)) {
+                tempDest.copyTo(destFile, overwrite = true)
+                tempDest.delete()
+            }
+        } catch (t: Throwable) {
+            tempDest.delete()
+            throw t
+        }
+    }
+
+    private fun looksLikeZstdFrame(file: File): Boolean {
+        if (!file.exists() || file.length() < ZSTD_MAGIC.size.toLong()) {
+            return false
+        }
+
+        FileInputStream(file).use { input ->
+            val header = ByteArray(ZSTD_MAGIC.size)
+            val read = input.read(header)
+            return read == ZSTD_MAGIC.size && header.contentEquals(ZSTD_MAGIC)
         }
     }
 

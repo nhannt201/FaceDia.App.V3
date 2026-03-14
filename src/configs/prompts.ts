@@ -192,11 +192,11 @@ export function buildHistorySummaryPrompt(
   if (language === 'vi') {
     return {
       systemPrompt: sys,
-      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Hãy tóm tắt xu hướng da thật ngắn gọn trong 2-3 câu. Chỉ dùng dữ kiện xuất hiện trong lịch sử đã cho. Ưu tiên các kết quả mới nhất ở đầu danh sách và xem chúng là tín hiệu quan trọng hơn các kết quả cũ. Không được tự thêm tên sản phẩm, thương hiệu, hoạt chất, routine, nguyên nhân hay lời khuyên điều trị nếu các thông tin đó không có trong lịch sử. Nếu xu hướng chưa đủ rõ thì nói là xu hướng chưa rõ.`,
+      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Tóm tắt xu hướng da ngắn gọn trong 2-3 câu.`,
     };
   }
   return {
     systemPrompt: sys,
-    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences. Use only facts that appear in the provided history. Prioritize the newest entries at the top of the list as stronger signals than older results. Do not add product names, brand names, ingredients, routines, causes, or treatment advice unless they are explicitly present in the history. If the trend is still unclear, say that it is not clear yet.`,
+    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences.`,
   };
 }

@@ -37,7 +37,7 @@ const buildHistorySummarySource = (
     const summaryInput = recent
         .map(
             (item: ScanHistoryItem, index: number) =>
-                `${language === 'vi' ? 'Lần mới hơn' : 'Newest scan'} ${index + 1}: ${t(
+                `${language === 'vi' ? 'Lần' : 'Scan'} ${index + 1}: ${t(
                     `acneTypes.${item.topAcneType}`,
                 )} ${item.topAcnePercent}%`,
         )
@@ -45,10 +45,7 @@ const buildHistorySummarySource = (
 
     return {
         recent,
-        input: `${recent.length} ${language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'}. ${language === 'vi'
-                ? 'Các mục được liệt kê từ mới nhất đến cũ nhất, hãy ưu tiên diễn giải các mục ở đầu danh sách.'
-                : 'Entries are ordered from newest to oldest, so prioritize the first items most strongly.'
-            } ${summaryInput}.`,
+        input: `${recent.length} ${language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'}. ${summaryInput}.`,
         signature: JSON.stringify(
             recent.map(item => [
                 item.id,

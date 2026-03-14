@@ -28,6 +28,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         private const val CHAT_MODEL_ENC_FILENAME = "acnoryx-chat.gguf.enc"
         private const val DET_FILENAME = "model.onnx"
         private const val CLS_FILENAME = "model.tflite"
+        private const val MODEL_COMPRESSION = "zstd"
     }
 
     private var assetPackManager: AssetPackManager? = null
@@ -199,7 +200,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                 return
             }
 
-            val packsToFetch = pendingPacks.filter { it == CHAT_PACK }
+            val packsToFetch = pendingPacks.toList()
             var resolved = false
 
             fun rejectOnce(code: String, message: String, throwable: Throwable? = null) {
@@ -257,14 +258,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                             "Google Play requires user confirmation before downloading AI data. Open this app from Play Store and approve the download, then retry."
                         )
                     }
-                    AssetPackStatus.NOT_INSTALLED -> {
-                        if (initialQuery && state.name() == SCAN_PACK) {
-                            rejectOnce(
-                                "FAST_FOLLOW_PENDING",
-                                "Google Play is still preparing the scan AI pack after install. Wait a moment, keep the Play-installed app open, then retry."
-                            )
-                        }
-                    }
+                    AssetPackStatus.NOT_INSTALLED -> Unit
                     AssetPackStatus.PENDING,
                     AssetPackStatus.DOWNLOADING,
                     AssetPackStatus.TRANSFERRING -> {
@@ -462,6 +456,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                     context = reactApplicationContext,
                     encFiles = encFiles,
                     destFile = chatFile,
+                    compression = MODEL_COMPRESSION,
                 ) { progress ->
                     val params = Arguments.createMap()
                     params.putDouble("progress", progress.toDouble())
@@ -544,6 +539,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                             context = reactApplicationContext,
                             encFiles = encFiles,
                             destFile = destFile,
+                            compression = MODEL_COMPRESSION,
                         ) { progress ->
                             val params = Arguments.createMap()
                             // Overall progress: blend between the two files
