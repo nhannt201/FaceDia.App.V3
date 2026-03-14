@@ -42,6 +42,8 @@ export default {
       'Not enough storage to download AI data. Free up space and retry.',
     playStoreUnavailable:
       'Google Play cannot provide the AI data packs on this install. Reopen from Google Play and retry.',
+    debugPayloadMissing:
+      'Debug AI payload is missing or incomplete. Run yarn android again and wait for the encrypted model payload push to finish.',
     waitingFacts: [
       'Private AI acne scanning runs directly on your device.',
       'Your offline dermatology assistant is being prepared locally.',

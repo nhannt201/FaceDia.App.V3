@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 16
+        versionCode 17
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -168,8 +168,8 @@ android {
 // All models are AES-256-GCM encrypted at build time and delivered via
 // Google Play Asset Delivery packs (ml_scan_pack, ml_chat_pack).
 //
-// Debug builds: scan models loaded from app assets (plain), chat model
-//   loaded from filesDir — push via:  ./gradlew pushChatModelForDebug
+// Debug builds: installDebug pushes a release-like encrypted payload into the
+//   app's internal files storage so LoadingScreen can decrypt it locally.
 // Release builds: scan models from ml_scan_pack (.enc), chat model
 //   decrypted from ml_chat_pack into app filesDir on first launch.
 //
@@ -201,13 +201,26 @@ def compressModelFileZstd(File plainFile) {
     return compressedFile
 }
 
+def clearEncryptedPayloadFiles(File dir) {
+    if (!dir.exists()) {
+        return
+    }
+
+    dir.listFiles()?.findAll { file ->
+        file.isFile() && (file.name.endsWith('.bin') || file.name.endsWith('.enc'))
+    }?.each { staleFile ->
+        staleFile.delete()
+    }
+}
+
 def encryptModelFileChunkedParts(
     File sourceFile,
     File outputDir,
-    String baseName,
+    String outputStem,
     String certHash,
     int filePartSize = 50 * 1024 * 1024,
-    int chunkSize = 4 * 1024 * 1024
+    int chunkSize = 4 * 1024 * 1024,
+    String outputExtension = 'bin'
 ) {
     def packageName = "com.fivecanh.acnoryx"
     def salt = "acnoryx_ml_2026_5canh_private"
@@ -218,22 +231,16 @@ def encryptModelFileChunkedParts(
     def magic = "ACNCHNK1".getBytes("UTF-8")
 
     outputDir.mkdirs()
-    outputDir.listFiles()?.findAll { file ->
-        file.isFile() && file.name.startsWith("${baseName}.part-") && file.name.endsWith(".enc")
-    }?.each { stalePart ->
-        stalePart.delete()
-    }
-    def legacySingleFile = new File(outputDir, "${baseName}.enc")
-    if (legacySingleFile.exists()) {
-        legacySingleFile.delete()
-    }
 
     sourceFile.withInputStream { inp ->
         byte[] filePartBuffer = new byte[filePartSize]
         int filePartIndex = 0
         int filePartBytesRead
         while ((filePartBytesRead = inp.read(filePartBuffer)) != -1) {
-            def partFile = new File(outputDir, String.format(java.util.Locale.US, "%s.part-%03d.enc", baseName, filePartIndex))
+            def partFile = new File(
+                outputDir,
+                String.format(java.util.Locale.US, "%s-%02d.%s", outputStem, filePartIndex + 1, outputExtension)
+            )
             partFile.withOutputStream { rawOut ->
                 def out = new java.io.DataOutputStream(new java.io.BufferedOutputStream(rawOut))
                 out.write(magic)
@@ -275,18 +282,23 @@ task encryptScanPackModels {
         def srcDir    = file("../ml_scan_pack/models")
         def assetsDir = file("../ml_scan_pack/src/main/assets")
 
-        ["detection/model.onnx", "classification/model.tflite"].each { modelPath ->
+        [
+            [modelPath: 'detection/model.onnx', payloadStem: 'scan-data-a'],
+            [modelPath: 'classification/model.tflite', payloadStem: 'scan-data-b'],
+        ].each { modelConfig ->
+            def modelPath = modelConfig.modelPath
             def plainFile = new File(srcDir, modelPath)
             def outputDir = new File(assetsDir, new File(modelPath).parent ?: ".")
-            def baseName  = new File(modelPath).name
+            def payloadStem = modelConfig.payloadStem
 
             if (!plainFile.exists()) {
                 println "⏭ Skipping ${modelPath}: plain file not found in ml_scan_pack/models"
                 return
             }
 
+            clearEncryptedPayloadFiles(outputDir)
             def compressedFile = compressModelFileZstd(plainFile)
-            encryptModelFileChunkedParts(compressedFile, outputDir, baseName, modelCertHash)
+            encryptModelFileChunkedParts(compressedFile, outputDir, payloadStem, modelCertHash)
         }
     }
 }
@@ -302,24 +314,21 @@ task encryptChatModel {
         }
 
         // Source: ml_chat_pack/models/acnoryx-chat.gguf (plain, not bundled)
-        // Output: ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.part-000.enc ...
+        // Output: ml_chat_pack/src/main/assets/chat/chat-data-01.bin ...
         def plainFile = file("../ml_chat_pack/models/acnoryx-chat.gguf")
         def outputDir = file("../ml_chat_pack/src/main/assets/chat")
         def legacyPlainFile = file("../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf")
-        def legacySingleEncFile = file("../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf.enc")
         if (!plainFile.exists()) {
             println "⏭ Skipping chat model: acnoryx-chat.gguf not found in ml_chat_pack/models"
             return
         }
 
+        clearEncryptedPayloadFiles(outputDir)
         def compressedFile = compressModelFileZstd(plainFile)
-        encryptModelFileChunkedParts(compressedFile, outputDir, "acnoryx-chat.gguf", modelCertHash)
+        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-data", modelCertHash)
 
         if (legacyPlainFile.exists()) {
             legacyPlainFile.delete()
-        }
-        if (legacySingleEncFile.exists()) {
-            legacySingleEncFile.delete()
         }
     }
 }
@@ -371,45 +380,66 @@ tasks.configureEach { task ->
     if (task.name ==~ /mergeDebugAssets/) {
         task.dependsOn copyDebugScanModels
     }
+    if (task.name == 'installDebug') {
+        task.finalizedBy pushChatModelForDebug
+    }
 }
 
 // ── Debug helper ─────────────────────────────────────────────────────
-// Pushes the plain GGUF to the connected device filesDir so debug builds
-// can use the chat model without going through PAD.
+// Encrypts scan/chat models with the same release pipeline, then pushes the
+// encrypted payload into internal app storage so debug builds can exercise the
+// same decrypt/decompress path as release without relying on Play delivery.
 //
 // Usage:  ./gradlew pushChatModelForDebug
 //   (device must be connected via ADB)
 task pushChatModelForDebug {
     group = 'ml'
-    description = 'Push plain GGUF chat model to connected Android device for debug testing'
+    description = 'Push release-like encrypted ML payload to the connected Android device for debug testing'
+
+    dependsOn encryptScanPackModels
+    dependsOn encryptChatModel
 
     doLast {
-        // Also update pushChatModelForDebug source (same plain file)
-        def chatCandidates = [
-            file("../ml_chat_pack/models/acnoryx-chat.gguf"),
-            new File(System.getProperty("user.home"),
-                ".lmstudio/models/nhannt201/acnoryx/acnoryx-0.8b-q4_k_m.gguf"),
+        def execOps = project.services.get(org.gradle.process.ExecOperations)
+        def tempRoot = '/data/local/tmp/acnoryx-debug-payload'
+        def internalRoot = 'files/debug_payload'
+        def payloadRoots = [
+            file('../ml_scan_pack/src/main/assets/detection'),
+            file('../ml_scan_pack/src/main/assets/classification'),
+            file('../ml_chat_pack/src/main/assets/chat'),
         ]
-        def gguf = chatCandidates.find { it.exists() }
 
-        if (gguf == null) {
-            throw new IllegalStateException(
-                "acnoryx-chat.gguf not found. Checked:\n" +
-                chatCandidates.collect { "  ${it.absolutePath}" }.join("\n")
-            )
+        payloadRoots.each { payloadDir ->
+            if (!payloadDir.exists()) {
+                throw new IllegalStateException("Encrypted payload source not found: ${payloadDir.absolutePath}")
+            }
         }
 
-        // Push to app-external scoped storage — writable via adb without root/run-as.
-        // On first launch after push, prepareChatModel() copies to internal filesDir.
-        def devicePath = '/sdcard/Android/data/com.fivecanh.acnoryx/files/acnoryx-chat.gguf'
-        println "📦 Pushing ${gguf.absolutePath} (${Math.round(gguf.length() / 1_000_000)}MB)..."
-        // Ensure the target directory exists on device
-        // project.exec() removed in Gradle 9 — use ExecOperations service instead
-        def execOps = project.services.get(org.gradle.process.ExecOperations)
-        execOps.exec { commandLine 'adb', 'shell', 'mkdir', '-p',
-            '/sdcard/Android/data/com.fivecanh.acnoryx/files' }
-        execOps.exec { commandLine 'adb', 'push', gguf.absolutePath, devicePath }
-        println "✓ Chat model pushed. Launch (or relaunch) the app — it will copy the model on startup."
+        execOps.exec { commandLine 'adb', 'shell', 'rm', '-rf', tempRoot }
+        execOps.exec { commandLine 'adb', 'shell', 'mkdir', '-p', tempRoot }
+        execOps.exec { commandLine 'adb', 'shell', 'run-as', 'com.fivecanh.acnoryx', 'rm', '-rf', internalRoot }
+        execOps.exec { commandLine 'adb', 'shell', 'run-as', 'com.fivecanh.acnoryx', 'mkdir', '-p', internalRoot }
+
+        payloadRoots.each { payloadDir ->
+            def filesToPush = fileTree(payloadDir).matching {
+                include '**/*.bin'
+            }.files.sort { a, b -> a.name <=> b.name }
+
+            if (filesToPush.isEmpty()) {
+                throw new IllegalStateException("No encrypted payload files found in ${payloadDir.absolutePath}")
+            }
+
+            filesToPush.each { payloadFile ->
+                def tempFile = "${tempRoot}/${payloadFile.name}"
+                println "📦 Staging ${payloadFile.name} -> ${internalRoot}/${payloadFile.name}"
+                execOps.exec { commandLine 'adb', 'push', payloadFile.absolutePath, tempFile }
+                execOps.exec { commandLine 'adb', 'shell', 'run-as', 'com.fivecanh.acnoryx', 'cp', tempFile, "${internalRoot}/${payloadFile.name}" }
+            }
+        }
+
+        execOps.exec { commandLine 'adb', 'shell', 'rm', '-rf', tempRoot }
+
+        println '✓ Debug encrypted payload pushed. Launch (or relaunch) the app to exercise local decrypt/decompress.'
     }
 }
 

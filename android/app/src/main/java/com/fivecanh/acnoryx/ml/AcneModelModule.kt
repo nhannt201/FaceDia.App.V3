@@ -35,12 +35,12 @@ class AcneModelModule(reactContext: ReactApplicationContext) :
         executor.execute {
             try {
                 val context = reactApplicationContext
+                val detFile = File(context.filesDir, DET_FILENAME)
+                val clsFile = File(context.filesDir, CLS_FILENAME)
 
-                if (!BuildConfig.DEBUG) {
+                if (!BuildConfig.DEBUG || (detFile.exists() && clsFile.exists())) {
                     // Release: load from decrypted files in filesDir
                     // (prepareScanModels must be called first from JS side)
-                    val detFile = File(context.filesDir, DET_FILENAME)
-                    val clsFile = File(context.filesDir, CLS_FILENAME)
 
                     if (!detFile.exists() || !clsFile.exists()) {
                         throw IllegalStateException(

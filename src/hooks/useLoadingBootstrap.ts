@@ -36,6 +36,14 @@ const ASSET_PACK_STATUS_COMPLETED = 4;
 
 type PackKey = 'scan' | 'chat';
 
+type LoadingBootstrapError = Error & { code?: string };
+
+const createLoadingError = (code: string, message: string): LoadingBootstrapError => {
+    const error = new Error(message) as LoadingBootstrapError;
+    error.code = code;
+    return error;
+};
+
 const getLoadingErrorMessage = (
     error: unknown,
     t: (key: string) => string,
@@ -60,6 +68,8 @@ const getLoadingErrorMessage = (
         case 'APP_NOT_OWNED':
         case 'PLAY_STORE_UNAVAILABLE':
             return t('loading.playStoreUnavailable');
+        case 'DEBUG_PAYLOAD_MISSING':
+            return t('loading.debugPayloadMissing');
         default:
             return t('loading.error');
     }
@@ -96,14 +106,22 @@ export function useLoadingBootstrap() {
         [progressAnim],
     );
 
+    const updateOverallProgress = useCallback(
+        (progress: number, duration = 400) => {
+            const bounded = Math.max(0, Math.min(1, progress));
+            animateProgress(bounded, duration);
+            setStatusPercent(Math.round(bounded * 100));
+        },
+        [animateProgress],
+    );
+
     const updateStatus = useCallback(
         (
             text: string,
-            options?: { detailText?: string; percent?: number | null },
+            options?: { detailText?: string },
         ) => {
             setStatusText(text);
             setStatusDetailText(options?.detailText ?? '');
-            setStatusPercent(options?.percent ?? null);
         },
         [],
     );
@@ -139,7 +157,7 @@ export function useLoadingBootstrap() {
         progressAnim.setValue(0);
         setDisplayProgress(0);
         setStatusDetailText('');
-        setStatusPercent(null);
+        setStatusPercent(0);
         hasNavigatedRef.current = false;
 
         if (navigationTimeoutRef.current) {
@@ -184,7 +202,7 @@ export function useLoadingBootstrap() {
             const hasSavedResponseQuality = savedSettings?.responseQuality != null;
 
             updateStatus(t('loading.verifyingAiFiles'));
-            animateProgress(STAGE_PROGRESS.verify);
+            updateOverallProgress(STAGE_PROGRESS.verify);
 
             let status: any = await queryModelsStatus();
 
@@ -256,12 +274,9 @@ export function useLoadingBootstrap() {
                             : t('loading.downloadingChat'),
                         {
                             detailText,
-                            percent: Math.round(
-                                packProgress[primaryPack].progress * 100,
-                            ),
                         },
                     );
-                    animateProgress(
+                    updateOverallProgress(
                         STAGE_PROGRESS.downloadStart +
                         combinedProgress *
                         (STAGE_PROGRESS.downloadEnd -
@@ -278,9 +293,8 @@ export function useLoadingBootstrap() {
                                 : `${t('loading.packChat')} 0%`,
                         )
                         .join(' • '),
-                    percent: 0,
                 });
-                animateProgress(STAGE_PROGRESS.downloadStart);
+                updateOverallProgress(STAGE_PROGRESS.downloadStart);
                 const dlSub = emitter.addListener('AssetPackProgress', event => {
                     const packName: string = event.packName ?? '';
                     const packKey: PackKey | null = packName.includes('scan')
@@ -343,8 +357,8 @@ export function useLoadingBootstrap() {
             };
 
             const prepareScanModels = async () => {
-                updateStatus(t('loading.decryptingScan'), { percent: 0 });
-                animateProgress(STAGE_PROGRESS.scanPrepareStart);
+                updateStatus(t('loading.decryptingScan'));
+                updateOverallProgress(STAGE_PROGRESS.scanPrepareStart);
                 const scanSub = emitter.addListener(
                     'ScanModelDecryptProgress',
                     event => {
@@ -359,9 +373,8 @@ export function useLoadingBootstrap() {
                                     : t('loading.packScan');
                         updateStatus(t('loading.decryptingScan'), {
                             detailText: `${currentLabel} ${Math.round(fileProgress * 100)}%`,
-                            percent: Math.round(overallProgress * 100),
                         });
-                        animateProgress(
+                        updateOverallProgress(
                             STAGE_PROGRESS.scanPrepareStart +
                             overallProgress *
                             (STAGE_PROGRESS.scanPrepareEnd -
@@ -379,8 +392,8 @@ export function useLoadingBootstrap() {
             };
 
             const prepareChatModelFile = async () => {
-                updateStatus(t('loading.decryptingChat'), { percent: 0 });
-                animateProgress(STAGE_PROGRESS.chatPrepareStart);
+                updateStatus(t('loading.decryptingChat'));
+                updateOverallProgress(STAGE_PROGRESS.chatPrepareStart);
                 const chatSub = emitter.addListener(
                     'ChatModelDecryptProgress',
                     event => {
@@ -389,9 +402,8 @@ export function useLoadingBootstrap() {
                             detailText: `${t('loading.packChat')} ${Math.round(
                                 progress * 100,
                             )}%`,
-                            percent: Math.round(progress * 100),
                         });
-                        animateProgress(
+                        updateOverallProgress(
                             STAGE_PROGRESS.chatPrepareStart +
                             progress *
                             (STAGE_PROGRESS.chatPrepareEnd -
@@ -409,13 +421,29 @@ export function useLoadingBootstrap() {
             };
 
             if (__DEV__) {
+                if (!status.scanPackReady) {
+                    throw createLoadingError(
+                        'DEBUG_PAYLOAD_MISSING',
+                        'Debug encrypted scan payload is missing',
+                    );
+                }
+
+                if (!status.chatPackReady && !status.chatReady) {
+                    throw createLoadingError(
+                        'DEBUG_PAYLOAD_MISSING',
+                        'Debug encrypted chat payload is missing',
+                    );
+                }
+
+                if (!status.scanReady) {
+                    await prepareScanModels();
+                    status = await queryModelsStatus();
+                }
+
                 if (!status.chatReady) {
                     updateStatus(t('loading.checkingModels'));
-                    try {
-                        await AssetPackModule.prepareChatModel();
-                    } catch {
-                        // Non-fatal.
-                    }
+                    await prepareChatModelFile();
+                    status = await queryModelsStatus();
                 }
             } else {
                 status = await fetchRequiredPacks(status);
@@ -428,7 +456,7 @@ export function useLoadingBootstrap() {
                             throw scanErr;
                         }
                         updateStatus(t('loading.restoringAiData'));
-                        animateProgress(STAGE_PROGRESS.downloadStart);
+                        updateOverallProgress(STAGE_PROGRESS.downloadStart);
                         status = await fetchRequiredPacks(await queryModelsStatus());
                         await prepareScanModels();
                     }
@@ -444,7 +472,7 @@ export function useLoadingBootstrap() {
                             throw chatErr;
                         }
                         updateStatus(t('loading.restoringAiData'));
-                        animateProgress(STAGE_PROGRESS.chatPrepareStart);
+                        updateOverallProgress(STAGE_PROGRESS.chatPrepareStart);
                         status = await fetchRequiredPacks(await queryModelsStatus());
                         await prepareChatModelFile();
                     }
@@ -463,7 +491,7 @@ export function useLoadingBootstrap() {
             }
 
             updateStatus(t('loading.checkingChatModel'));
-            animateProgress(STAGE_PROGRESS.chatVerify);
+            updateOverallProgress(STAGE_PROGRESS.chatVerify);
 
             try {
                 let chatAvailable = await checkModelFile(chatModel);
@@ -477,23 +505,32 @@ export function useLoadingBootstrap() {
 
                 dispatch(setModelAvailable(chatAvailable));
                 dispatch(setModelLoaded(chatAvailable));
+                if (!chatAvailable && __DEV__) {
+                    throw createLoadingError(
+                        'DEBUG_PAYLOAD_MISSING',
+                        'Debug chat payload did not produce a readable model file',
+                    );
+                }
                 if (!chatAvailable && !__DEV__) {
                     throw new Error('Chat model not available');
                 }
             } catch {
                 dispatch(setModelAvailable(false));
                 dispatch(setModelLoaded(false));
-                if (!__DEV__) {
-                    throw new Error('Chat model bootstrap failed');
-                }
+                throw __DEV__
+                    ? createLoadingError(
+                        'DEBUG_PAYLOAD_MISSING',
+                        'Debug chat payload bootstrap failed',
+                    )
+                    : new Error('Chat model bootstrap failed');
             }
 
             if (!hasSavedResponseQuality) {
                 await autoSelectQuality();
             }
 
-            animateProgress(STAGE_PROGRESS.ready);
-            updateStatus(t('loading.ready'), { percent: 100 });
+            updateOverallProgress(STAGE_PROGRESS.ready);
+            updateStatus(t('loading.ready'));
 
             navigationTimeoutRef.current = setTimeout(() => {
                 if (activeRunRef.current !== runId || hasNavigatedRef.current) {
@@ -510,6 +547,7 @@ export function useLoadingBootstrap() {
         }
     }, [
         animateProgress,
+        updateOverallProgress,
         autoSelectQuality,
         dispatch,
         navigateToMain,

@@ -42,6 +42,8 @@ export default {
       'Thiết bị không còn đủ dung lượng để tải dữ liệu AI. Hãy giải phóng bộ nhớ rồi thử lại.',
     playStoreUnavailable:
       'Google Play không cung cấp được gói dữ liệu AI cho bản cài này. Hãy mở lại từ Google Play rồi thử lại.',
+    debugPayloadMissing:
+      'Payload AI của bản debug đang thiếu hoặc chưa đầy đủ. Hãy chạy lại yarn android và chờ bước push model mã hóa hoàn tất.',
     waitingFacts: [
       'Quét mụn AI bảo mật, xử lý ngay trên thiết bị của bạn.',
       'Trợ lý AI da liễu cục bộ đang được chuẩn bị để dùng ngoại tuyến.',

@@ -25,10 +25,13 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         const val SCAN_PACK = "ml_scan_pack"
         const val CHAT_PACK = "ml_chat_pack"
         const val CHAT_MODEL_FILENAME = "acnoryx-chat.gguf"
-        private const val CHAT_MODEL_ENC_FILENAME = "acnoryx-chat.gguf.enc"
         private const val DET_FILENAME = "model.onnx"
         private const val CLS_FILENAME = "model.tflite"
         private const val MODEL_COMPRESSION = "zstd"
+        private const val DEBUG_PAYLOAD_DIR = "debug_payload"
+        private const val CHAT_PAYLOAD_STEM = "chat-data"
+        private const val SCAN_DET_PAYLOAD_STEM = "scan-data-a"
+        private const val SCAN_CLS_PAYLOAD_STEM = "scan-data-b"
     }
 
     private var assetPackManager: AssetPackManager? = null
@@ -86,27 +89,51 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         sendEvent("AssetPackProgress", params)
     }
 
-    private fun getPadChatEncryptedFile(): File? {
-        if (BuildConfig.DEBUG) return null
-        val basePath = getManager().getPackLocation(CHAT_PACK)?.assetsPath() ?: return null
-        val encFile = File("$basePath/chat/$CHAT_MODEL_ENC_FILENAME")
-        return if (encFile.exists()) encFile else null
-    }
-
-    private fun getPadEncryptedPartFiles(baseDir: File, baseFilename: String): List<File> {
-        val partPrefix = "$baseFilename.part-"
+    private fun getShortNamedEncryptedPartFiles(baseDir: File, payloadStem: String): List<File> {
+        val partRegex = Regex("^${Regex.escape(payloadStem)}-\\d{2}\\.bin$")
         val parts = baseDir.listFiles()?.filter { file ->
-            file.isFile &&
-                file.name.startsWith(partPrefix) &&
-                file.name.endsWith(".enc")
+            file.isFile && partRegex.matches(file.name)
         }?.sortedBy { it.name.lowercase(Locale.US) } ?: emptyList()
 
         if (parts.isNotEmpty()) {
             return parts
         }
 
-        val singleFile = File(baseDir, "$baseFilename.enc")
+        val singleFile = File(baseDir, "$payloadStem.bin")
         return if (singleFile.exists()) listOf(singleFile) else emptyList()
+    }
+
+    private fun getEncryptedPayloadFiles(baseDir: File, payloadStem: String): List<File> {
+        return getShortNamedEncryptedPartFiles(baseDir, payloadStem)
+    }
+
+    private fun getDebugPayloadRoot(): File? {
+        val root = File(reactApplicationContext.filesDir, DEBUG_PAYLOAD_DIR)
+        Log.d(
+            TAG,
+            "Debug payload root resolved: root=${root.absolutePath}, exists=${root.exists()}"
+        )
+        return root
+    }
+
+    private fun getDebugEncryptedPartFiles(relativeDir: String, payloadStem: String): List<File> {
+        val root = getDebugPayloadRoot() ?: return emptyList()
+        val dir = File(root, relativeDir)
+        val nestedFiles = getEncryptedPayloadFiles(dir, payloadStem)
+        val files = if (nestedFiles.isNotEmpty()) {
+            nestedFiles
+        } else {
+            getEncryptedPayloadFiles(root, payloadStem)
+        }
+        Log.d(
+            TAG,
+            "Debug payload lookup: dir=${dir.absolutePath}, exists=${dir.exists()}, payloadStem=$payloadStem, files=${files.map { it.name }}"
+        )
+        return files
+    }
+
+    private fun getNewestLastModified(files: List<File>): Long {
+        return files.maxOfOrNull { it.lastModified() } ?: 0L
     }
 
     @ReactMethod
@@ -128,17 +155,32 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
     fun getModelsStatus(promise: Promise) {
         try {
             val result = Arguments.createMap()
+            val filesDir = reactApplicationContext.filesDir
+            val detFile = File(filesDir, DET_FILENAME)
+            val clsFile = File(filesDir, CLS_FILENAME)
+            val chatFile = File(filesDir, CHAT_MODEL_FILENAME)
 
             if (BuildConfig.DEBUG) {
-                // Debug: scan models always available (bundled in app assets)
-                result.putBoolean("scanReady", true)
+                val debugDetParts = getDebugEncryptedPartFiles("scan/detection", SCAN_DET_PAYLOAD_STEM)
+                val debugClsParts = getDebugEncryptedPartFiles("scan/classification", SCAN_CLS_PAYLOAD_STEM)
+                val debugChatParts = getDebugEncryptedPartFiles("chat", CHAT_PAYLOAD_STEM)
+                val hasDebugScanPayload = debugDetParts.isNotEmpty() && debugClsParts.isNotEmpty()
+                val hasDebugChatPayload = debugChatParts.isNotEmpty()
+                val detUpToDate = detFile.exists() && detFile.lastModified() >= getNewestLastModified(debugDetParts)
+                val clsUpToDate = clsFile.exists() && clsFile.lastModified() >= getNewestLastModified(debugClsParts)
+                val chatUpToDate = chatFile.exists() && chatFile.lastModified() >= getNewestLastModified(debugChatParts)
 
-                // Chat model: check filesDir
-                val chatFile = File(reactApplicationContext.filesDir, CHAT_MODEL_FILENAME)
-                result.putBoolean("chatReady", chatFile.exists())
+                result.putBoolean("scanPackReady", hasDebugScanPayload)
+                result.putBoolean("scanReady", hasDebugScanPayload && detUpToDate && clsUpToDate)
+                result.putBoolean("chatPackReady", hasDebugChatPayload)
+                result.putBoolean("chatReady", if (hasDebugChatPayload) chatUpToDate else chatFile.exists())
                 if (chatFile.exists()) {
                     result.putString("chatModelPath", chatFile.absolutePath)
                 }
+                Log.d(
+                    TAG,
+                    "Debug status: scanPackReady=$hasDebugScanPayload scanReady=${result.getBoolean("scanReady")} chatPackReady=$hasDebugChatPayload chatReady=${result.getBoolean("chatReady")}"
+                )
             } else {
                 // Release: check PAD pack locations
                 val manager = getManager()
@@ -148,21 +190,18 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                 // scanPackReady = PAD pack downloaded (needed so we can decrypt)
                 result.putBoolean("scanPackReady", scanLoc != null)
                 // scanReady = scan models decrypted into filesDir (ready to load)
-                val detFile = File(reactApplicationContext.filesDir, DET_FILENAME)
-                val clsFile = File(reactApplicationContext.filesDir, CLS_FILENAME)
                 result.putBoolean("scanReady", detFile.exists() && clsFile.exists())
 
                 // chatPackReady = PAD pack downloaded
                 result.putBoolean("chatPackReady", chatLoc != null)
                 // chatReady only when the decrypted file exists in filesDir.
-                val decryptedChat = File(reactApplicationContext.filesDir, CHAT_MODEL_FILENAME)
-                result.putBoolean("chatReady", decryptedChat.exists())
+                result.putBoolean("chatReady", chatFile.exists())
 
                 if (scanLoc?.assetsPath() != null) {
                     result.putString("scanBasePath", scanLoc.assetsPath())
                 }
-                if (decryptedChat.exists()) {
-                    result.putString("chatModelPath", decryptedChat.absolutePath)
+                if (chatFile.exists()) {
+                    result.putString("chatModelPath", chatFile.absolutePath)
                 }
             }
 
@@ -370,7 +409,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
      * Resolves **null** if the model is not available (non-fatal — scan still works).
      *
      * **Release:** stream-decrypts from the PAD pack into filesDir.
-     * Re-decrypts automatically when the pack ships a newer `.enc` file.
+    * Re-decrypts automatically when the pack ships a newer `.bin` payload.
      *
      * Emits "ChatModelDecryptProgress" events with `{ progress: 0.0–1.0 }`.
      */
@@ -379,68 +418,47 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         val chatFile = File(reactApplicationContext.filesDir, CHAT_MODEL_FILENAME)
 
         if (BuildConfig.DEBUG) {
-            // Fast path: already in internal filesDir.
-            if (chatFile.exists()) {
-                promise.resolve(chatFile.absolutePath)
-                return
-            }
-
-            // Check external app-specific storage — adb-pushable without root:
-            //   adb push model.gguf /sdcard/Android/data/com.fivecanh.acnoryx/files/
-            // If found, copy to internal filesDir on the IO executor (503 MB, emits progress).
-            val extDir = reactApplicationContext.getExternalFilesDir(null)
-            val extFile = if (extDir != null) File(extDir, CHAT_MODEL_FILENAME) else null
-
-            if (extFile?.exists() != true) {
-                // Not found anywhere — non-fatal, scan still works.
-                promise.resolve(null)
-                return
-            }
-
-            Log.i(TAG, "Copying chat model from external dir to filesDir: ${extFile.absolutePath}")
-            ioExecutor.execute {
-                try {
-                    val total = extFile.length().toDouble()
-                    var copied = 0L
-                    val buf = ByteArray(65_536)
-                    extFile.inputStream().use { inp ->
-                        chatFile.outputStream().use { out ->
-                            var n: Int
-                            while (inp.read(buf).also { n = it } != -1) {
-                                out.write(buf, 0, n)
-                                copied += n
-                                val progress = if (total > 0) copied / total else 0.0
-                                val params = Arguments.createMap()
-                                params.putDouble("progress", progress)
-                                sendEvent("ChatModelDecryptProgress", params)
-                            }
+            val debugEncFiles = getDebugEncryptedPartFiles("chat", CHAT_PAYLOAD_STEM)
+            if (debugEncFiles.isNotEmpty()) {
+                ioExecutor.execute {
+                    try {
+                        Log.i(TAG, "Decrypting debug chat model from ${debugEncFiles.size} part(s) -> ${chatFile.absolutePath}")
+                        ModelSecurity.decryptEncryptedFilesToFile(
+                            context = reactApplicationContext,
+                            encFiles = debugEncFiles,
+                            destFile = chatFile,
+                            compression = MODEL_COMPRESSION,
+                        ) { progress ->
+                            val params = Arguments.createMap()
+                            params.putDouble("progress", progress.toDouble())
+                            sendEvent("ChatModelDecryptProgress", params)
                         }
+                        promise.resolve(chatFile.absolutePath)
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "Debug encrypted chat prepare failed", t)
+                        promise.reject("DECRYPT_ERROR", t.message, t)
                     }
-                    extFile.delete()
-                    Log.i(TAG, "Chat model ready (debug copy): ${chatFile.absolutePath}")
-                    promise.resolve(chatFile.absolutePath)
-                } catch (e: Exception) {
-                    chatFile.delete() // clean up partial write
-                    Log.e(TAG, "Debug chat model copy failed", e)
-                    promise.resolve(null) // non-fatal
                 }
+                return
             }
+
+            promise.resolve(if (chatFile.exists()) chatFile.absolutePath else null)
             return
         }
 
-        // Release: decrypt the chunk-encrypted model from PAD pack into filesDir.
+        // Release: decrypt the short-named chunk payload from PAD pack into filesDir.
         ioExecutor.execute {
             try {
                 val basePath = getManager().getPackLocation(CHAT_PACK)?.assetsPath()
                 val chatDir = if (basePath != null) File("$basePath/chat") else null
                 val encFiles = if (chatDir != null) {
-                    getPadEncryptedPartFiles(chatDir, CHAT_MODEL_FILENAME)
+                    getEncryptedPayloadFiles(chatDir, CHAT_PAYLOAD_STEM)
                 } else {
                     emptyList()
                 }
 
                 if (encFiles.isEmpty()) {
-                    promise.reject("NOT_READY", "PAD chat pack not available or .enc file missing")
+                    promise.reject("NOT_READY", "PAD chat pack not available or .bin file missing")
                     return@execute
                 }
 
@@ -501,8 +519,51 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
     @ReactMethod
     fun prepareScanModels(promise: Promise) {
         if (BuildConfig.DEBUG) {
-            // Debug: scan models loaded from app assets — nothing to prepare.
-            promise.resolve(true)
+            val debugModels = listOf(
+                Triple("scan/detection", SCAN_DET_PAYLOAD_STEM, File(reactApplicationContext.filesDir, DET_FILENAME)),
+                Triple("scan/classification", SCAN_CLS_PAYLOAD_STEM, File(reactApplicationContext.filesDir, CLS_FILENAME)),
+            )
+            val hasDebugPayload = debugModels.all { (relativeDir, payloadStem, _) ->
+                getDebugEncryptedPartFiles(relativeDir, payloadStem).isNotEmpty()
+            }
+
+            if (!hasDebugPayload) {
+                promise.resolve(true)
+                return
+            }
+
+            ioExecutor.execute {
+                try {
+                    debugModels.forEachIndexed { idx, (relativeDir, payloadStem, destFile) ->
+                        val encFiles = getDebugEncryptedPartFiles(relativeDir, payloadStem)
+                        val destName = destFile.name
+                        if (encFiles.isEmpty()) {
+                            throw IllegalStateException("Encrypted debug scan model part(s) missing for $destName")
+                        }
+
+                        Log.i(TAG, "Decrypting debug scan model from ${encFiles.size} part(s): $destName")
+                        ModelSecurity.decryptEncryptedFilesToFile(
+                            context = reactApplicationContext,
+                            encFiles = encFiles,
+                            destFile = destFile,
+                            compression = MODEL_COMPRESSION,
+                        ) { progress ->
+                            val params = Arguments.createMap()
+                            val overall = (idx.toFloat() + progress) / debugModels.size
+                            params.putDouble("progress", overall.toDouble())
+                            params.putDouble("overallProgress", overall.toDouble())
+                            params.putDouble("fileProgress", progress.toDouble())
+                            params.putString("file", destName)
+                            sendEvent("ScanModelDecryptProgress", params)
+                        }
+                    }
+
+                    promise.resolve(true)
+                } catch (e: Exception) {
+                    Log.e(TAG, "prepareScanModels failed", e)
+                    promise.reject("DECRYPT_ERROR", e.message, e)
+                }
+            }
             return
         }
 
@@ -523,7 +584,12 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
                 for ((idx, pair) in models.withIndex()) {
                     val (assetSubdir, destName) = pair
-                    val encFiles = getPadEncryptedPartFiles(File("$base/$assetSubdir"), destName)
+                    val payloadStem = when (destName) {
+                        DET_FILENAME -> SCAN_DET_PAYLOAD_STEM
+                        CLS_FILENAME -> SCAN_CLS_PAYLOAD_STEM
+                        else -> destName
+                    }
+                    val encFiles = getEncryptedPayloadFiles(File("$base/$assetSubdir"), payloadStem)
                     val destFile = File(filesDir, destName)
                     if (encFiles.isEmpty()) {
                         throw IllegalStateException("Encrypted scan model part(s) missing for $destName")

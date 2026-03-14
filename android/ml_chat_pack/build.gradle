@@ -8,5 +8,5 @@ assetPack {
 }
 // Plain GGUF source lives in ml_chat_pack/models/ (not bundled).
 // The chunk-encrypted part files
-// acnoryx-chat.gguf.part-000.enc, part-001.enc, ... are written to
+// chat-data-01.bin, chat-data-02.bin, ... are written to
 // src/main/assets/chat/ by the encryptChatModel Gradle task.
