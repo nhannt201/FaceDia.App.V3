@@ -117,12 +117,15 @@ export function buildScanOverviewMessage(
   language: string = 'en',
 ): string {
   if (language === 'vi') {
-    return `Kết quả quét: phát hiện ${count} vùng mụn. Loại mụn chính: ${summaryTypes}. Chỉ tóm tắt những gì có thể suy ra trực tiếp từ dữ liệu này. Nếu dữ liệu chưa đủ, hãy nói rõ là chưa đủ thông tin. Không tự thêm nguyên nhân cụ thể hoặc routine chi tiết nếu dữ liệu không hỗ trợ. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
+    if (!hasAcne) {
+      return 'Kết quả quét: không phát hiện mụn rõ ràng. Trấn an người dùng ngắn gọn, chỉ đề cập hướng dẫn chăm sóc da nhẹ nhàng, không thêm kết luận không có căn cứ.';
+    }
+    return `Dữ liệu quét mụn (bắt buộc giữ nguyên đúng tên loại mụn và % như đã cho, không tự thay đổi hay thêm bớt): phát hiện ${count} vùng mụn. Loại mụn chính: ${summaryTypes}.\n\nDựa ĐÚNG vào dữ liệu trên, tóm tắt ngắn gọn. Quy tắc bắt buộc: chỉ nhắc đến tên loại mụn và % có trong dữ liệu, không tự thêm nguyên nhân suy đoán, không thêm routine cụ thể nếu dữ liệu không hỗ trợ, không thay đổi con số. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
   }
   if (!hasAcne) {
     return 'Scan result: no clear acne pattern detected. Reassure the user briefly, mention only general low-risk skincare guidance, and avoid adding unsupported conclusions.';
   }
-  return `Scan result: ${count} acne zones detected. Main types: ${summaryTypes}. Summarize only what can be supported by this scan data. If the data is insufficient for a claim, say so clearly. Do not invent exact causes, severity, timelines, or treatment plans. Always include a note that results are for reference only.`;
+  return `Scan data (keep all acne type names and percentages exactly as given — do not alter, invent, or add any new types or numbers): ${count} acne zones detected. Main types: ${summaryTypes}.\n\nUsing ONLY the data above, write a brief overview. Rules: only reference type names and percentages shown; do not invent exact causes, severity, timelines, or treatment plans; do not change any number. Always include a note that results are for reference only.`;
 }
 
 /**
@@ -134,9 +137,9 @@ export function buildZoneEvalMessage(
   language: string = 'en',
 ): string {
   if (language === 'vi') {
-    return `Bộ quét mụn phát hiện vùng này với độ tin cậy ${confidence}%. Phân loại: ${types}. Chỉ phân tích dựa trên dữ liệu đã cho. Nếu chưa đủ chắc chắn, hãy nói rõ mức độ không chắc chắn. Không tự thêm chẩn đoán hoặc phác đồ điều trị cụ thể. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
+    return `Dữ liệu vùng mụn (bắt buộc giữ nguyên đúng tên phân loại và % như đã cho, không tự thay đổi hay thêm bớt): bộ quét phát hiện vùng này với độ tin cậy ${confidence}%. Phân loại: ${types}.\n\nDựa ĐÚNG vào dữ liệu trên để phân tích. Quy tắc bắt buộc: chỉ nhắc đến tên phân loại và % có trong dữ liệu, không tự thêm chẩn đoán, không thêm phác đồ điều trị cụ thể, không thay đổi con số. Nếu chưa đủ chắc chắn, hãy nói rõ. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
   }
-  return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}. Analyze only from the given data. If certainty is limited, state that clearly. Do not invent a diagnosis or a detailed treatment plan. Always include a note that results are for reference only.`;
+  return `Zone data (keep all classification names and percentages exactly as given — do not alter, invent, or add any new types or numbers): scanner detected this zone with ${confidence}% confidence. Classifications: ${types}.\n\nAnalyze using ONLY the data above. Rules: only reference classification names and percentages shown; do not invent a diagnosis, detailed treatment plan, or additional acne types; do not change any number. If certainty is limited, state that clearly. Always include a note that results are for reference only.`;
 }
 
 // ── Home subtitle prompt ──────────────────────────────────────────────
