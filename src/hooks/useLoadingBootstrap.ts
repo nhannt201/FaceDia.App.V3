@@ -263,9 +263,9 @@ export function useLoadingBootstrap() {
                     );
                     animateProgress(
                         STAGE_PROGRESS.downloadStart +
-                            combinedProgress *
-                                (STAGE_PROGRESS.downloadEnd -
-                                    STAGE_PROGRESS.downloadStart),
+                        combinedProgress *
+                        (STAGE_PROGRESS.downloadEnd -
+                            STAGE_PROGRESS.downloadStart),
                         200,
                     );
                 };
@@ -363,9 +363,9 @@ export function useLoadingBootstrap() {
                         });
                         animateProgress(
                             STAGE_PROGRESS.scanPrepareStart +
-                                overallProgress *
-                                    (STAGE_PROGRESS.scanPrepareEnd -
-                                        STAGE_PROGRESS.scanPrepareStart),
+                            overallProgress *
+                            (STAGE_PROGRESS.scanPrepareEnd -
+                                STAGE_PROGRESS.scanPrepareStart),
                             100,
                         );
                     },
@@ -393,9 +393,9 @@ export function useLoadingBootstrap() {
                         });
                         animateProgress(
                             STAGE_PROGRESS.chatPrepareStart +
-                                progress *
-                                    (STAGE_PROGRESS.chatPrepareEnd -
-                                        STAGE_PROGRESS.chatPrepareStart),
+                            progress *
+                            (STAGE_PROGRESS.chatPrepareEnd -
+                                STAGE_PROGRESS.chatPrepareStart),
                             100,
                         );
                     },
