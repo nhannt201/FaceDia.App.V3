@@ -189,16 +189,16 @@ const EmptyChatState: React.FC<EmptyChatStateProps> = ({
             style={
               chipAnims[index]
                 ? {
-                    opacity: chipAnims[index],
-                    transform: [
-                      {
-                        translateY: chipAnims[index].interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [8, 0],
-                        }),
-                      },
-                    ],
-                  }
+                  opacity: chipAnims[index],
+                  transform: [
+                    {
+                      translateY: chipAnims[index].interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [8, 0],
+                      }),
+                    },
+                  ],
+                }
                 : undefined
             }>
             <TouchableOpacity
@@ -298,7 +298,7 @@ const ChatScreen: React.FC = () => {
           setDynamicQuestions(qs);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
       gen.cancel();
@@ -744,13 +744,13 @@ const ChatScreen: React.FC = () => {
   const wrapperProps =
     Platform.OS === 'ios'
       ? {
-          behavior: 'padding' as const,
-          keyboardVerticalOffset: insets.top + 56,
-        }
+        behavior: 'padding' as const,
+        keyboardVerticalOffset: insets.top + 56,
+      }
       : {
-          behavior: 'height' as const,
-          keyboardVerticalOffset: 0,
-        };
+        behavior: 'height' as const,
+        keyboardVerticalOffset: 0,
+      };
 
   return (
     <KeyboardAvoidingView

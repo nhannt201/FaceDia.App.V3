@@ -40,6 +40,11 @@
 -keep class com.fivecanh.acnoryx.ml.AssetPackModule { *; }
 -keep class com.fivecanh.acnoryx.ml.AssetPackPackage { *; }
 
+# Keep zstd-jni — JNI native code accesses Java fields/methods by name.
+# Without this R8 renames fields like srcPos/dstPos and the native lib crashes.
+-keep class com.github.luben.zstd.** { *; }
+-dontwarn com.github.luben.zstd.**
+
 # Keep Play Asset Delivery
 -keep class com.google.android.play.core.assetpacks.** { *; }
 -dontwarn com.google.android.play.core.assetpacks.**
