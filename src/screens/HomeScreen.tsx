@@ -1,20 +1,14 @@
-import React, {
-  useEffect,
-  useCallback,
-  useState,
-  useMemo,
-  useRef,
-} from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
   Alert,
-  RefreshControl,
-  TouchableOpacity,
   Linking,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,25 +16,18 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { Lock, ShieldCheck, ClipboardList } from 'lucide-react-native';
-import { useThemeColors } from '@/theme/ThemeProvider';
-import { ColorPalette } from '@/theme/colors';
-import { Typography } from '@/theme/typography';
-import { Spacing, BorderRadius } from '@/theme/spacing';
+import { ClipboardList, Lock, ShieldCheck } from 'lucide-react-native';
+import { AppButton, ScanHistoryList } from '@/components';
+import { useHomeInsights } from '@/hooks/useHomeInsights';
 import { ScreenName } from '@/navigation/ScreenName';
-import { ScanHistoryList, AppButton } from '@/components';
-import {
-  RootState,
-  AppDispatch,
-} from '@/store/store';
-import { setHistory, deleteHistoryItem } from '@/store/slices/scanSlice';
 import { scanStorage } from '@/services/storage';
-import {
-  generateHomeSubtitle,
-  generateHistorySummary,
-} from '@/services/chatService';
+import { deleteHistoryItem, setHistory } from '@/store/slices/scanSlice';
+import { AppDispatch, RootState } from '@/store/store';
+import { ColorPalette } from '@/theme/colors';
+import { BorderRadius, Spacing } from '@/theme/spacing';
+import { useThemeColors } from '@/theme/ThemeProvider';
+import { Typography } from '@/theme/typography';
 import { ScanHistoryItem } from '@/types';
-import { useTypewriter } from '@/utils/useTypewriter';
 
 const getTimeGreeting = (t: any): string => {
   const hour = new Date().getHours();
@@ -48,100 +35,6 @@ const getTimeGreeting = (t: any): string => {
   if (hour < 14) return t('home.greetNoon');
   if (hour < 18) return t('home.greetAfternoon');
   return t('home.greetEvening');
-};
-
-const getRandomSubtitle = (t: any, seed = 0): string => {
-  const keys = [
-    'home.subtitle',
-    'home.subtitle2',
-    'home.subtitle3',
-    'home.subtitle4',
-  ];
-  const key = keys[Math.abs(seed) % keys.length];
-  return t(key);
-};
-
-const hasMeaningfulAiText = (text: string): boolean =>
-  text.replace(/\s+/g, ' ').trim().length >= 8;
-
-const buildHistorySummarySource = (
-  history: ScanHistoryItem[],
-  language: string,
-  t: any,
-) => {
-  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-  const recent = history
-    .filter((item: ScanHistoryItem) => item.timestamp >= thirtyDaysAgo)
-    .sort((a, b) => b.timestamp - a.timestamp);
-
-  if (recent.length === 0) {
-    return { recent, input: '', signature: 'empty' };
-  }
-
-  const summaryInput = recent
-    .map(
-      (item: ScanHistoryItem, i: number) =>
-        `${language === 'vi' ? 'Lần mới hơn' : 'Newest scan'} ${i + 1}: ${t(
-          `acneTypes.${item.topAcneType}`,
-        )} ${item.topAcnePercent}%`,
-    )
-    .join('. ');
-
-  return {
-    recent,
-    input: `${recent.length} ${language === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'}. ${language === 'vi'
-      ? 'Các mục được liệt kê từ mới nhất đến cũ nhất, hãy ưu tiên diễn giải các mục ở đầu danh sách.'
-      : 'Entries are ordered from newest to oldest, so prioritize the first items most strongly.'
-      } ${summaryInput}.`,
-    signature: JSON.stringify(
-      recent.map(item => [
-        item.id,
-        item.timestamp,
-        item.topAcneType,
-        item.topAcnePercent,
-      ]),
-    ),
-  };
-};
-
-const buildFallbackHistorySummary = (
-  recent: ScanHistoryItem[],
-  language: string,
-  t: any,
-): string => {
-  if (recent.length === 0) {
-    return '';
-  }
-
-  const latest = recent[0];
-  const isClean = latest.totalDetections === 0;
-  const latestLabel = isClean
-    ? t('result.noAcne')
-    : t(`acneTypes.${latest.topAcneType}`, {
-      defaultValue: latest.topAcneType,
-    });
-
-  if (language === 'vi') {
-    if (recent.length === 1) {
-      return isClean
-        ? 'Lần quét gần nhất chưa ghi nhận mụn rõ ràng. Hãy theo dõi thêm các lần quét sau để bắt đầu thấy xu hướng da.'
-        : `Lần quét gần nhất nổi bật với ${latestLabel.toLowerCase()} khoảng ${latest.topAcnePercent.toFixed(1)}%. Hãy theo dõi thêm các lần quét sau để bắt đầu thấy xu hướng da rõ hơn.`;
-    }
-
-    return isClean
-      ? `Lần quét mới nhất chưa ghi nhận mụn rõ ràng. Hiện đã có ${recent.length} lần quét gần đây để bạn tiếp tục theo dõi xu hướng da.`
-      : `Lần quét mới nhất nổi bật với ${latestLabel.toLowerCase()} khoảng ${latest.topAcnePercent.toFixed(1)}%. Hiện đã có ${recent.length} lần quét gần đây để theo dõi xu hướng da.`;
-  }
-
-  if (recent.length === 1) {
-    return isClean
-      ? 'Your latest scan did not show a clear acne pattern. Keep tracking the next scans to start seeing a skin trend.'
-      : `Your latest scan is led by ${latestLabel.toLowerCase()} at about ${latest.topAcnePercent.toFixed(1)}%. Keep tracking the next scans to start seeing a clearer skin trend.`;
-  }
-
-  return isClean
-    ? `The newest scan does not show a clear acne pattern. You now have ${recent.length} recent scans to keep tracking your skin trend.`
-    : `The newest scan is led by ${latestLabel.toLowerCase()} at about ${latest.topAcnePercent.toFixed(1)}%. You now have ${recent.length} recent scans to track your skin trend.`;
 };
 
 const HomeScreen = () => {
@@ -157,116 +50,32 @@ const HomeScreen = () => {
   const reasoningEnabled = useSelector(
     (state: RootState) => state.settings.reasoningEnabled,
   );
-  const isModelLoaded = useSelector((s: RootState) => s.chat.isModelLoaded);
+  const isModelLoaded = useSelector(
+    (state: RootState) => state.chat.isModelLoaded,
+  );
   const [refreshing, setRefreshing] = useState(false);
-  const [aiSubtitle, setAiSubtitle] = useState('');
-  const [historySummary, setHistorySummary] = useState('');
-  const [historySummaryThinking, setHistorySummaryThinking] = useState('');
-  const [historySummaryLoading, setHistorySummaryLoading] = useState(false);
   const [focusRefreshKey, setFocusRefreshKey] = useState(0);
   const lottieRef = useRef<LottieView>(null);
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const greeting = useMemo(() => getTimeGreeting(t), [t]);
-
-  // Typewriter / stream reveal for AI-generated text
-  const displayedAiSubtitle = useTypewriter(aiSubtitle, 20);
-  const displayedHistorySummary = useTypewriter(historySummary, 15);
-  const historySummarySource = buildHistorySummarySource(history, language, t);
-  const recentHistory = historySummarySource.recent;
-  const historySummaryInput = historySummarySource.input;
-  const historySummarySignature = historySummarySource.signature;
-  const fallbackHistorySummary = useMemo(
-    () => buildFallbackHistorySummary(recentHistory, language, t),
-    [recentHistory, language, t],
-  );
-  const summaryInlineText =
-    historySummaryThinking || displayedHistorySummary || fallbackHistorySummary;
-  const hasSummaryBody = Boolean(summaryInlineText);
-  const isCompactHistorySummaryCard =
-    historySummaryLoading && !Boolean(historySummaryThinking || historySummary);
-
-  const subtitle = displayedAiSubtitle || getRandomSubtitle(t, focusRefreshKey);
-
-  // Generate AI subtitle when model is loaded
-  useEffect(() => {
-    if (!isModelLoaded) return;
-    let cancelled = false;
-    const run = async () => {
-      for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
-        setAiSubtitle('');
-        const gen = generateHomeSubtitle(language, {
-          responseQuality,
-          reasoning: reasoningEnabled,
-        });
-        const text = await gen.promise.catch(() => '');
-        if (cancelled) return;
-        if (hasMeaningfulAiText(text)) {
-          setAiSubtitle(text);
-          return;
-        }
-      }
-    };
-    run().catch(() => { });
-    return () => {
-      cancelled = true;
-    };
-  }, [isModelLoaded, language, reasoningEnabled, responseQuality, focusRefreshKey]);
-
-  // Generate history summary when model is loaded and history exists
-  useEffect(() => {
-    if (!isModelLoaded || history.length === 0) {
-      setHistorySummary('');
-      setHistorySummaryThinking('');
-      setHistorySummaryLoading(false);
-      return;
-    }
-    if (recentHistory.length === 0) {
-      setHistorySummary('');
-      setHistorySummaryThinking('');
-      setHistorySummaryLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    const run = async () => {
-      setHistorySummaryLoading(true);
-      for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
-        setHistorySummaryThinking('');
-        const gen = generateHistorySummary(historySummaryInput, language, {
-          responseQuality,
-          reasoning: reasoningEnabled,
-          onThinking: (thinking: string) => {
-            if (!cancelled) setHistorySummaryThinking(thinking);
-          },
-        });
-        const text = await gen.promise.catch(() => '');
-        if (cancelled) return;
-        if (hasMeaningfulAiText(text)) {
-          setHistorySummaryThinking('');
-          setHistorySummary(text);
-          setHistorySummaryLoading(false);
-          return;
-        }
-      }
-      if (!cancelled) {
-        setHistorySummaryThinking('');
-        setHistorySummaryLoading(false);
-      }
-    };
-    run().catch(() => { });
-    return () => {
-      cancelled = true;
-    };
-  }, [
+  const {
+    hasSummaryBody,
+    historySummaryLoading,
+    isCompactHistorySummaryCard,
+    isShowingHistorySummaryThinking,
+    recentHistory,
+    subtitle,
+    summaryInlineText,
+  } = useHomeInsights({
+    focusRefreshKey,
+    history,
     isModelLoaded,
-    history.length,
-    historySummaryInput,
-    historySummarySignature,
     language,
-    responseQuality,
     reasoningEnabled,
-  ]);
+    responseQuality,
+    t,
+  });
 
   const loadHistory = useCallback(async () => {
     const items = await scanStorage.getHistory();
@@ -322,7 +131,6 @@ const HomeScreen = () => {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
-        {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerTextContainer}>
             <Text style={styles.appNameText}>{t('app.name')}</Text>
@@ -350,7 +158,6 @@ const HomeScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Scan Button */}
         <View style={styles.scanSection}>
           <AppButton
             title={t('home.scanButton')}
@@ -360,7 +167,6 @@ const HomeScreen = () => {
           />
         </View>
 
-        {/* Quick Info Row */}
         <View style={styles.infoRow}>
           <View style={styles.infoItem}>
             <View style={styles.infoIcon}>
@@ -390,7 +196,6 @@ const HomeScreen = () => {
           </View>
         </View>
 
-        {/* AI History Summary */}
         {(recentHistory.length > 0 || historySummaryLoading) && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
@@ -406,10 +211,15 @@ const HomeScreen = () => {
                 <View
                   style={[
                     styles.summaryStatusRow,
-                    isCompactHistorySummaryCard && styles.summaryStatusRowCompact,
+                    isCompactHistorySummaryCard &&
+                      styles.summaryStatusRowCompact,
                   ]}>
                   <ActivityIndicator size="small" color={colors.primary} />
-                  <Text style={[styles.summaryStatusText, { color: colors.textHint }]}>
+                  <Text
+                    style={[
+                      styles.summaryStatusText,
+                      { color: colors.textHint },
+                    ]}>
                     {t('home.historySummaryRefreshing')}
                   </Text>
                 </View>
@@ -417,12 +227,10 @@ const HomeScreen = () => {
               {hasSummaryBody ? (
                 <Text
                   style={[
-                    historySummaryThinking
-                      ? styles.summaryThinkingText
-                      : styles.summaryText,
+                    styles.summaryText,
                     {
-                      color: historySummaryThinking
-                        ? colors.textSecondary
+                      color: isShowingHistorySummaryThinking
+                        ? colors.textHint
                         : colors.textPrimary,
                     },
                   ]}>
@@ -433,7 +241,6 @@ const HomeScreen = () => {
           </View>
         )}
 
-        {/* History */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('home.historyTitle')}</Text>
           <ScanHistoryList
@@ -562,13 +369,6 @@ const createStyles = (colors: ColorPalette) =>
     summaryText: {
       ...Typography.caption,
       lineHeight: 20,
-      flexShrink: 1,
-      minWidth: 0,
-    },
-    summaryThinkingText: {
-      ...Typography.small,
-      lineHeight: 18,
-      fontStyle: 'italic',
       flexShrink: 1,
       minWidth: 0,
     },

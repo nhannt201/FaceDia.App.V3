@@ -1,10 +1,4 @@
-import React, {
-  useMemo,
-  useState,
-  useCallback,
-  useEffect,
-  useRef,
-} from 'react';
+import React, { useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,11 +6,8 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
-  Dimensions,
   Modal,
   ActivityIndicator,
-  PanResponder,
-  GestureResponderEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -26,27 +17,17 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
-  AlertTriangle,
   CheckCircle,
   X,
   Search,
 } from 'lucide-react-native';
-import { useDispatch, useSelector } from 'react-redux';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
 import { Card, AppButton, DisclaimerBanner } from '@/components';
-import { ScreenName } from '@/navigation/ScreenName';
-import { clearChat } from '@/store/slices/chatSlice';
-import { AppDispatch, RootState } from '@/store/store';
-import { ScanResult, ClassificationResult, DetectionDetail } from '@/types';
-import { initChat, sendMessage, llmQueue } from '@/services/chatService';
-import {
-  buildScanOverviewMessage,
-  buildZoneEvalMessage,
-} from '@/configs/prompts';
-import { setKeepScreenOn } from '@/utils/keepScreenOn';
+import { useResultScreenState } from '@/hooks/useResultScreenState';
+import { ScanResult, ClassificationResult } from '@/types';
 
 const acneTypeColors: Record<string, string> = {
   blackhead: '#374151',
@@ -60,361 +41,48 @@ const acneTypeColors: Record<string, string> = {
   scar: '#3B82F6',
 };
 
-const hasMeaningfulAiText = (text: string): boolean =>
-  text.replace(/\s+/g, ' ').trim().length >= 12;
-
 const ResultScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<any>>();
   const route = useRoute();
   const { t } = useTranslation();
-  const dispatch = useDispatch<AppDispatch>();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const result = (route.params as any)?.result as ScanResult;
-
-  const aiEvalEnabled = useSelector((s: RootState) => s.settings.aiEvalEnabled);
-  const isModelLoaded = useSelector((s: RootState) => s.chat.isModelLoaded);
-  const chatModel = useSelector((s: RootState) => s.settings.chatModel);
-  const language = useSelector((s: RootState) => s.settings.language);
-  const responseQuality = useSelector(
-    (s: RootState) => s.settings.responseQuality,
-  );
-  const reasoningEnabled = useSelector(
-    (s: RootState) => s.settings.reasoningEnabled,
-  );
-
-  const hasAcne = result?.average?.length > 0;
-  const [showOverlay, setShowOverlay] = useState(true);
-  const [selectedDetection, setSelectedDetection] =
-    useState<DetectionDetail | null>(null);
-  const [imageLayout, setImageLayout] = useState({ width: 0, height: 0 });
-
-  // AI zone evaluation state
-  const [aiEvalText, setAiEvalText] = useState('');
-  const [aiEvalThinking, setAiEvalThinking] = useState('');
-  const [aiEvalLoading, setAiEvalLoading] = useState(false);
-  const evalAbortRef = useRef(false);
-  const aiEvalScrollRef = useRef<ScrollView>(null);
-  const [aiOverviewText, setAiOverviewText] = useState('');
-  const [aiOverviewThinking, setAiOverviewThinking] = useState('');
-  const [aiOverviewLoading, setAiOverviewLoading] = useState(false);
-  const overviewAbortRef = useRef(false);
-  const overviewCompleteRef = useRef(false);
-
-  const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
-  const analysisMaxTokens = useMemo(
-    () =>
-      responseQuality === 'quality'
-        ? 960
-        : responseQuality === 'balanced'
-          ? 768
-          : 560,
-    [responseQuality],
-  );
-
-  // Dynamic height based on actual image aspect ratio
-  const imageDisplayHeight = useMemo(() => {
-    if (imageLayout.width > 0 && imageLayout.height > 0) {
-      const aspect = imageLayout.height / imageLayout.width;
-      return Math.min(Math.round(screenWidth * aspect), 480);
-    }
-    return 360;
-  }, [imageLayout, screenWidth]);
-
-  // --- Inspection ("soi mụn") state ---
-  const [inspectMode, setInspectMode] = useState(false);
-  const [loupePos, setLoupePos] = useState<{ x: number; y: number } | null>(
-    null,
-  );
-  const [nearbyDet, setNearbyDet] = useState<DetectionDetail | null>(null);
-  const imageContainerRef = useRef<View>(null);
-  const imageOriginRef = useRef({ x: 0, y: 0 });
+  const {
+    aiEvalEnabled,
+    aiEvalLoading,
+    aiEvalScrollRef,
+    aiEvalText,
+    aiOverviewLoading,
+    aiOverviewText,
+    handleAskAI,
+    handleImageLayout,
+    handleToggleInspectMode,
+    hasAcne,
+    imageContainerRef,
+    imageDisplayHeight,
+    imageLayout,
+    imgTransform,
+    inspectMode,
+    isModelLoaded,
+    loupePos,
+    measureImageContainer,
+    nearbyDet,
+    noAcneSummaryText,
+    panHandlers,
+    screenWidth,
+    selectedDetection,
+    setSelectedDetection,
+    showOverlay,
+    setShowOverlay,
+  } = useResultScreenState({ navigation, result });
 
   const LOUPE_RADIUS = 60;
-
-  // Compute scale/offset once imageLayout is known
-  const imgTransform = useMemo(() => {
-    if (imageLayout.width === 0) return null;
-    const scaleX = screenWidth / imageLayout.width;
-    const scaleY = imageDisplayHeight / imageLayout.height;
-    const scale = Math.min(scaleX, scaleY);
-    const offsetX = (screenWidth - imageLayout.width * scale) / 2;
-    const offsetY = (imageDisplayHeight - imageLayout.height * scale) / 2;
-    return { scale, offsetX, offsetY };
-  }, [imageLayout, screenWidth, imageDisplayHeight]);
-
-  // Find nearest detection to a touch point (in view coords relative to image container)
-  const findNearby = useCallback(
-    (touchX: number, touchY: number) => {
-      if (!imgTransform || !result?.details.length) return null;
-      const { scale, offsetX, offsetY } = imgTransform;
-      let closest: DetectionDetail | null = null;
-      let minDist = Infinity;
-      for (const det of result.details) {
-        const cx = det.box.x * scale + offsetX + (det.box.width * scale) / 2;
-        const cy = det.box.y * scale + offsetY + (det.box.height * scale) / 2;
-        const dist = Math.sqrt((touchX - cx) ** 2 + (touchY - cy) ** 2);
-        const hitRadius =
-          (Math.max(det.box.width, det.box.height) * scale) / 2 + LOUPE_RADIUS;
-        if (dist < hitRadius && dist < minDist) {
-          minDist = dist;
-          closest = det;
-        }
-      }
-      return closest;
-    },
-    [imgTransform, result?.details],
-  );
-
-  const handleInspectTouch = useCallback(
-    (evt: GestureResponderEvent) => {
-      const { pageX, pageY } = evt.nativeEvent;
-      const ox = pageX - imageOriginRef.current.x;
-      const oy = pageY - imageOriginRef.current.y;
-      setLoupePos({ x: ox, y: oy });
-      setNearbyDet(findNearby(ox, oy));
-    },
-    [findNearby],
-  );
-
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => inspectMode,
-        onMoveShouldSetPanResponder: () => inspectMode,
-        onPanResponderGrant: evt => {
-          handleInspectTouch(evt);
-        },
-        onPanResponderMove: evt => {
-          handleInspectTouch(evt);
-        },
-        onPanResponderRelease: () => {
-          // keep last position visible
-        },
-      }),
-    [inspectMode, handleInspectTouch],
-  );
-
-  // Measure image container position on layout
-  const measureImageContainer = useCallback(() => {
-    imageContainerRef.current?.measureInWindow((x, y) => {
-      imageOriginRef.current = { x, y };
-    });
-  }, []);
-
-  const handleImageLayout = useCallback(() => {
-    if (result?.imageUri) {
-      Image.getSize(result.imageUri, (w, h) => {
-        setImageLayout({ width: w, height: h });
-      });
-    }
-  }, [result?.imageUri]);
-
-  useEffect(() => {
-    setKeepScreenOn(true);
-    return () => {
-      setKeepScreenOn(false);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!aiEvalEnabled || !isModelLoaded || !hasAcne) {
-      setAiOverviewText('');
-      setAiOverviewThinking('');
-      setAiOverviewLoading(false);
-      return;
-    }
-
-    // Don't start overview while zone modal is open
-    if (selectedDetection) return;
-    // Already completed — skip re-run
-    if (overviewCompleteRef.current) return;
-
-    overviewAbortRef.current = false;
-    setAiOverviewText('');
-    setAiOverviewThinking('');
-    setAiOverviewLoading(true);
-
-    const summaryTypes = result.average
-      .slice(0, 4)
-      .map(
-        item =>
-          `${t(`acneTypes.${item.type}`, { defaultValue: item.label })} (${item.percent.toFixed(1)}%)`,
-      )
-      .join(', ');
-    const overviewPrompt = buildScanOverviewMessage(
-      summaryTypes,
-      result.details.length,
-      hasAcne,
-      language,
-    );
-
-    const runOverview = async () => {
-      const ready = await initChat(chatModel, { profile: 'analysis' });
-      if (!ready || overviewAbortRef.current) {
-        if (!overviewAbortRef.current) setAiOverviewLoading(false);
-        return;
-      }
-
-      let success = false;
-      for (let attempt = 0; attempt < 2 && !overviewAbortRef.current; attempt++) {
-        let latestVisibleText = '';
-        setAiOverviewText('');
-        setAiOverviewThinking('');
-
-        const { promise } = sendMessage(
-          [{ role: 'user', content: overviewPrompt }],
-          language,
-          (token: string) => {
-            latestVisibleText = token;
-            if (!overviewAbortRef.current) setAiOverviewText(token);
-          },
-          {
-            maxTokens: analysisMaxTokens,
-            responseQuality,
-            targetLanguage: language,
-            reasoning: reasoningEnabled,
-            onThinking: (thinking: string) => {
-              if (!overviewAbortRef.current) setAiOverviewThinking(thinking);
-            },
-          },
-        );
-        await promise.catch(() => '');
-
-        if (hasMeaningfulAiText(latestVisibleText)) {
-          success = true;
-          break;
-        }
-      }
-
-      if (overviewAbortRef.current) {
-        return;
-      }
-
-      overviewCompleteRef.current = success;
-      setAiOverviewLoading(false);
-    };
-
-    runOverview();
-
-    return () => {
-      overviewAbortRef.current = true;
-    };
-  }, [
-    aiEvalEnabled,
-    isModelLoaded,
-    chatModel,
-    hasAcne,
-    result,
-    language,
-    t,
-    selectedDetection,
-    responseQuality,
-    reasoningEnabled,
-  ]);
-
-  // Run AI evaluation when a zone is tapped (if enabled)
-  useEffect(() => {
-    if (!selectedDetection || !aiEvalEnabled || !isModelLoaded) {
-      setAiEvalText('');
-      setAiEvalThinking('');
-      setAiEvalLoading(false);
-      return;
-    }
-
-    evalAbortRef.current = false;
-    setAiEvalText('');
-    setAiEvalThinking('');
-    setAiEvalLoading(true);
-
-    const types = selectedDetection.classifications
-      .map(
-        c =>
-          t(`acneTypes.${c.type}`, { defaultValue: c.type }) +
-          ` (${c.percent.toFixed(1)}%)`,
-      )
-      .join(', ');
-    const confidence = ((selectedDetection.box.confidence || 0) * 100).toFixed(
-      0,
-    );
-    const userContent = buildZoneEvalMessage(types, confidence, language);
-
-    const runAiEval = async () => {
-      const ready = await initChat(chatModel, { profile: 'analysis' });
-      if (!ready || evalAbortRef.current) {
-        if (!evalAbortRef.current) setAiEvalLoading(false);
-        return;
-      }
-
-      for (let attempt = 0; attempt < 2 && !evalAbortRef.current; attempt++) {
-        let latestVisibleText = '';
-        setAiEvalText('');
-        setAiEvalThinking('');
-
-        const { promise } = sendMessage(
-          [{ role: 'user', content: userContent }],
-          language,
-          (token: string) => {
-            latestVisibleText = token;
-            if (!evalAbortRef.current) setAiEvalText(token);
-          },
-          {
-            maxTokens: analysisMaxTokens,
-            responseQuality,
-            targetLanguage: language,
-            reasoning: reasoningEnabled,
-            onThinking: (thinking: string) => {
-              if (!evalAbortRef.current) setAiEvalThinking(thinking);
-            },
-          },
-        );
-        await promise.catch(() => '');
-
-        if (hasMeaningfulAiText(latestVisibleText)) {
-          break;
-        }
-      }
-
-      if (!evalAbortRef.current) setAiEvalLoading(false);
-    };
-
-    runAiEval();
-
-    return () => {
-      evalAbortRef.current = true;
-      llmQueue.cancelAll();
-    };
-  }, [
-    selectedDetection,
-    aiEvalEnabled,
-    isModelLoaded,
-    chatModel,
-    language,
-    t,
-    responseQuality,
-    reasoningEnabled,
-  ]);
-
-  useEffect(() => {
-    if (!aiEvalText) return;
-
-    requestAnimationFrame(() => {
-      aiEvalScrollRef.current?.scrollToEnd({ animated: true });
-    });
-  }, [aiEvalText]);
-
-  const noAcneSummaryText = useMemo(() => t('result.noAcne'), [t]);
 
   const handleGoBack = () => {
     navigation.goBack();
   };
-
-  const handleAskAI = useCallback(() => {
-    const acneTypes = result.average.map(a => a.type);
-    dispatch(clearChat());
-    navigation.navigate(ScreenName.CHAT, { acneTypes });
-  }, [result, navigation, dispatch]);
 
   const renderInlineMarkdown = useCallback(
     (text: string, textColor: string) => {
@@ -450,7 +118,9 @@ const ResultScreen = () => {
         const trimmed = line.trimStart();
 
         if (trimmed === '') {
-          elements.push(<View key={`space-${index}`} style={styles.aiEvalSpacer} />);
+          elements.push(
+            <View key={`space-${index}`} style={styles.aiEvalSpacer} />,
+          );
           return;
         }
 
@@ -471,8 +141,18 @@ const ResultScreen = () => {
           elements.push(
             <View
               key={`bq-${index}`}
-              style={[styles.aiEvalBlockquote, { borderLeftColor: colors.primary, backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.aiEvalBlockquoteText, { color: colors.textSecondary }]}>
+              style={[
+                styles.aiEvalBlockquote,
+                {
+                  borderLeftColor: colors.primary,
+                  backgroundColor: colors.primaryLight,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.aiEvalBlockquoteText,
+                  { color: colors.textSecondary },
+                ]}>
                 {renderInlineMarkdown(content, colors.textSecondary)}
               </Text>
             </View>,
@@ -484,7 +164,9 @@ const ResultScreen = () => {
           const content = trimmed.replace(/^[-•*]\s/, '');
           elements.push(
             <View key={`bullet-${index}`} style={styles.aiEvalBulletRow}>
-              <Text style={[styles.aiEvalBullet, { color: colors.primary }]}>{'\u2022'}</Text>
+              <Text style={[styles.aiEvalBullet, { color: colors.primary }]}>
+                {'\u2022'}
+              </Text>
               <Text style={[styles.aiEvalText, { color: textColor }]}>
                 {renderInlineMarkdown(content, textColor)}
               </Text>
@@ -553,7 +235,7 @@ const ResultScreen = () => {
             onLayout={measureImageContainer}
             style={[styles.imageContainer, { height: imageDisplayHeight }]}>
             {/* Pan-responder layer: image + boxes + loupe (no buttons here) */}
-            <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers}>
+            <View style={StyleSheet.absoluteFill} {...panHandlers}>
               <Image
                 source={{ uri: result.imageUri }}
                 style={styles.image}
@@ -661,11 +343,7 @@ const ResultScreen = () => {
                   styles.inspectToggle,
                   inspectMode && { backgroundColor: colors.primary },
                 ]}
-                onPress={() => {
-                  setInspectMode(prev => !prev);
-                  setLoupePos(null);
-                  setNearbyDet(null);
-                }}>
+                onPress={handleToggleInspectMode}>
                 <Search size={16} color="#FFFFFF" strokeWidth={2} />
               </TouchableOpacity>
             )}
@@ -792,7 +470,9 @@ const ResultScreen = () => {
                 strokeWidth={2}
                 style={{ marginRight: Spacing.sm }}
               />
-              <Text style={styles.conclusionTitle}>{t('result.conclusion')}</Text>
+              <Text style={styles.conclusionTitle}>
+                {t('result.conclusion')}
+              </Text>
             </View>
             <Text style={styles.conclusionText}>{noAcneSummaryText}</Text>
           </Card>
@@ -826,7 +506,9 @@ const ResultScreen = () => {
         {/* Acne Type Breakdown */}
         {hasAcne && (
           <Card style={styles.breakdownCard}>
-            <Text style={styles.breakdownTitle}>{t('result.acneTypeBreakdown')}</Text>
+            <Text style={styles.breakdownTitle}>
+              {t('result.acneTypeBreakdown')}
+            </Text>
             {result.average.map((item: ClassificationResult) => (
               <View key={item.type} style={styles.breakdownRow}>
                 <View style={styles.breakdownLeft}>

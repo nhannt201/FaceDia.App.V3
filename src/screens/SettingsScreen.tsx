@@ -1,19 +1,14 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  Alert,
-  PermissionsAndroid,
-  Platform,
-  Linking,
   TouchableOpacity,
 } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useDispatch, useSelector } from 'react-redux';
 import {
   Camera,
   Image as ImageIcon,
@@ -33,138 +28,37 @@ import {
   SettingsAISection,
   DisclaimerBanner,
 } from '@/components';
-import { AppDispatch, RootState } from '@/store/store';
-import {
-  setLanguage,
-  setThemeMode,
-  setSensitivity,
-} from '@/store/slices/settingsSlice';
-import { clearHistory } from '@/store/slices/scanSlice';
-import { scanStorage } from '@/services/storage';
-
-import { ThemeMode } from '@/types';
+import { useSettingsScreenState } from '@/hooks/useSettingsScreenState';
 const appVersion: string = require('../../package.json').version;
-const PRIVACY_POLICY_URL = 'https://5canh.com/privacy_policy.html';
-const TERMS_OF_SERVICE_URL = 'https://5canh.com/terms_of_service.html';
-
-type PermStatus = 'granted' | 'denied' | 'not_asked';
 
 const SettingsScreen = () => {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
-  const dispatch = useDispatch<AppDispatch>();
-  const [showAbout, setShowAbout] = useState(false);
-  const [cameraStatus, setCameraStatus] = useState<PermStatus>('not_asked');
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-
-  const currentLanguage = useSelector(
-    (state: RootState) => state.settings.language,
-  );
-  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
-  const sensitivity = useSelector(
-    (state: RootState) => state.settings.sensitivity,
-  );
-  const [sensitivityPickerOpen, setSensitivityPickerOpen] = useState(false);
-
-  const sensitivityPresets = [
-    { key: 'sensitive', value: 0.05 },
-    { key: 'balanced', value: 0.15 },
-    { key: 'accurate', value: 0.3 },
-  ] as const;
-
-  const currentPreset =
-    sensitivityPresets.find(p => p.value === sensitivity) ||
-    sensitivityPresets[1];
-  const currentPresetKey =
-    currentPreset.key.charAt(0).toUpperCase() + currentPreset.key.slice(1);
-
-  const themeModes: ThemeMode[] = ['system', 'light', 'dark'];
-  const themeModeLabels: Record<ThemeMode, string> = {
-    system: t('settings.themeSystem'),
-    light: t('settings.themeLight'),
-    dark: t('settings.themeDark'),
-  };
-
-  const handleThemeToggle = () => {
-    const currentIndex = themeModes.indexOf(themeMode);
-    const nextMode = themeModes[(currentIndex + 1) % themeModes.length];
-    dispatch(setThemeMode(nextMode));
-  };
-
-  const checkPermissions = useCallback(async () => {
-    if (Platform.OS !== 'android') return;
-
-    const cam = await PermissionsAndroid.check(
-      PermissionsAndroid.PERMISSIONS.CAMERA,
-    );
-    setCameraStatus(cam ? 'granted' : 'denied');
-  }, []);
-
-  useEffect(() => {
-    checkPermissions();
-  }, [checkPermissions]);
-
-  const permStatusLabel = (status: PermStatus): string => {
-    switch (status) {
-      case 'granted':
-        return t('settings.permGranted');
-      case 'denied':
-        return t('settings.permDenied');
-      default:
-        return t('settings.permNotAsked');
-    }
-  };
-
-  const handleOpenSettings = () => {
-    Linking.openSettings();
-  };
-
-  const handleOpenExternalUrl = useCallback(
-    async (url: string) => {
-      try {
-        await Linking.openURL(url);
-      } catch {
-        Alert.alert(t('common.error'), t('settings.linkOpenFailed'));
-      }
-    },
-    [t],
-  );
-
-  const handleRequestCamera = async () => {
-    if (Platform.OS !== 'android') return;
-    if (cameraStatus === 'granted') return;
-    const result = await PermissionsAndroid.request(
-      PermissionsAndroid.PERMISSIONS.CAMERA,
-    );
-    setCameraStatus(result === 'granted' ? 'granted' : 'denied');
-    if (result === 'never_ask_again') {
-      Alert.alert(t('settings.permissions'), t('settings.permCamera'), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('settings.openSettings'), onPress: handleOpenSettings },
-      ]);
-    }
-  };
-
-  const handleLanguageToggle = () => {
-    const newLang = currentLanguage === 'en' ? 'vi' : 'en';
-    dispatch(setLanguage(newLang));
-  };
-
-  const handleClearData = () => {
-    Alert.alert(t('common.confirm'), t('settings.clearDataConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.confirm'),
-        style: 'destructive',
-        onPress: async () => {
-          await scanStorage.clearAll();
-          dispatch(clearHistory());
-          Alert.alert('', t('settings.dataCleared'));
-        },
-      },
-    ]);
-  };
+  const {
+    cameraStatus,
+    currentLanguage,
+    currentPresetKey,
+    handleClearData,
+    handleLanguageToggle,
+    handleOpenExternalUrl,
+    handleOpenSettings,
+    handleRequestCamera,
+    handleSensitivitySelect,
+    handleThemeToggle,
+    permStatusLabel,
+    privacyPolicyUrl,
+    sensitivity,
+    sensitivityPickerOpen,
+    sensitivityPresets,
+    setSensitivityPickerOpen,
+    setShowAbout,
+    showAbout,
+    termsOfServiceUrl,
+    themeMode,
+    themeModeLabels,
+  } = useSettingsScreenState();
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -236,8 +130,7 @@ const SettingsScreen = () => {
                     <TouchableOpacity
                       key={preset.key}
                       onPress={() => {
-                        dispatch(setSensitivity(preset.value));
-                        setSensitivityPickerOpen(false);
+                        handleSensitivitySelect(preset.value);
                       }}
                       style={[
                         styles.modelRow,
@@ -423,12 +316,12 @@ const SettingsScreen = () => {
           <SettingsRow
             label={t('settings.privacy')}
             value={t('settings.opensInBrowser')}
-            onPress={() => handleOpenExternalUrl(PRIVACY_POLICY_URL)}
+            onPress={() => handleOpenExternalUrl(privacyPolicyUrl)}
           />
           <SettingsRow
             label={t('settings.terms')}
             value={t('settings.opensInBrowser')}
-            onPress={() => handleOpenExternalUrl(TERMS_OF_SERVICE_URL)}
+            onPress={() => handleOpenExternalUrl(termsOfServiceUrl)}
             noBorder
           />
         </Card>

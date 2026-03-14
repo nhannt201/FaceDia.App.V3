@@ -14,7 +14,6 @@ const initialState: AppSettings = {
   themeMode: 'system',
   sensitivity: 0.05,
   chatModel: 'acnoryx_08b',
-  autoDownloadDone: false,
   aiEvalEnabled: true,
   responseQuality: 'balanced',
   reasoningEnabled: true,
@@ -36,9 +35,6 @@ const settingsSlice = createSlice({
     setSensitivity(state, action: PayloadAction<number>) {
       state.sensitivity = action.payload;
     },
-    setAutoDownloadDone(state, action: PayloadAction<boolean>) {
-      state.autoDownloadDone = action.payload;
-    },
     setAiEvalEnabled(state, action: PayloadAction<boolean>) {
       state.aiEvalEnabled = action.payload;
     },
@@ -59,7 +55,6 @@ export const {
   acceptDisclaimer,
   setThemeMode,
   setSensitivity,
-  setAutoDownloadDone,
   setAiEvalEnabled,
   setReasoningEnabled,
   setResponseQuality,

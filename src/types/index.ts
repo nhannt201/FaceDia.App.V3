@@ -66,7 +66,6 @@ export interface AppSettings {
   themeMode: ThemeMode;
   sensitivity: number; // 0.01 - 0.50, default 0.05
   chatModel: ChatModelSize;
-  autoDownloadDone: boolean; // true after first auto-download completes/started
   aiEvalEnabled: boolean; // advanced: AI evaluates tapped acne zone in results
   responseQuality: ResponseQuality; // LLM response quality preset
   reasoningEnabled: boolean; // enable step-by-step reasoning in LLM output

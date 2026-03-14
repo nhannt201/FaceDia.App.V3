@@ -36,7 +36,10 @@ export const store = configureStore({
  * Load persisted settings from AsyncStorage into the store.
  * Call once at app startup.
  */
-export async function loadPersistedSettings(): Promise<void> {
+export async function loadPersistedSettings(): Promise<Record<
+  string,
+  any
+> | null> {
   const saved = await settingsStorage.load();
   if (saved) {
     if (saved.language)
@@ -53,11 +56,6 @@ export async function loadPersistedSettings(): Promise<void> {
       });
     if (saved.disclaimerAccepted)
       store.dispatch({ type: 'settings/acceptDisclaimer' });
-    if (saved.gemmaAutoDownloadDone || saved.autoDownloadDone)
-      store.dispatch({
-        type: 'settings/setAutoDownloadDone',
-        payload: true,
-      });
     if (saved.aiEvalEnabled != null)
       store.dispatch({
         type: 'settings/setAiEvalEnabled',
@@ -74,6 +72,8 @@ export async function loadPersistedSettings(): Promise<void> {
         payload: saved.responseQuality,
       });
   }
+
+  return saved;
 }
 
 export type RootState = ReturnType<typeof store.getState>;

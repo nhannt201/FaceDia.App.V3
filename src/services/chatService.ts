@@ -33,10 +33,7 @@ import { cleanResponse } from '@/utils/textClean';
 export { MODEL_CONFIG } from '@/configs/llm';
 export type { ChatRuntimeProfile } from '@/configs/llm';
 export type { ChatHistoryMessage } from '@/configs/prompts';
-export {
-  isModelAvailable,
-  deleteModel,
-} from '@/services/modelManager';
+export { isModelAvailable, deleteModel } from '@/services/modelManager';
 export { llmQueue } from '@/services/llmQueue';
 
 // ── Init options ──────────────────────────────────────────────────────
@@ -57,7 +54,13 @@ export interface AuxiliaryGenerationOptions {
   maxTokens?: number;
   responseQuality?: ResponseQuality;
   reasoning?: boolean;
+  onToken?: (text: string) => void;
   onThinking?: (text: string) => void;
+}
+
+export interface QuickGenerationOptions {
+  maxTokens?: number;
+  responseQuality?: ResponseQuality;
 }
 
 // ── State ─────────────────────────────────────────────────────────────
@@ -195,19 +198,7 @@ async function completeRaw(
 
   const qp = QUALITY_PARAMS[quality];
 
-  const nPredict = options?.maxTokens ?? (
-    MODEL_CONFIG.nCtx <= 1024
-      ? quality === 'quality'
-        ? 640
-        : quality === 'balanced'
-          ? 520
-          : 420
-      : quality === 'quality'
-        ? 1200
-        : quality === 'balanced'
-          ? 960
-          : 720
-  );
+  const nPredict = options?.maxTokens ?? qp.chatMaxTokens;
 
   // ── In-stream loop / repetition detection ─────────────────────────
   // Qwen3 0.8B can enter thinking loops and never emit <|im_end|>.
@@ -225,7 +216,7 @@ async function completeRaw(
   let accumulated = '';
   let thinkingAccumulated = '';
   let parseBuffer = '';
-  const onThinking = options?.onThinking;
+  const onThinking = options?.reasoning ? options?.onThinking : undefined;
 
   const pushVisibleText = (text: string) => {
     if (!text) return;
@@ -364,6 +355,8 @@ async function completePromptRaw(
 ): Promise<string> {
   if (!context) return '';
 
+  const safeOnThinking = onThinking;
+
   const LOOP_MIN_LEN = 150;
   const LOOP_WINDOW = 25;
   const LOOP_MAX_REPEAT = 4;
@@ -397,7 +390,7 @@ async function completePromptRaw(
   const pushThinkingText = (text: string) => {
     if (!text) return;
     thinkingAccumulated += text;
-    onThinking?.(cleanResponse(thinkingAccumulated));
+    safeOnThinking?.(cleanResponse(thinkingAccumulated));
   };
 
   const filteredOnToken = (token: string) => {
@@ -524,12 +517,19 @@ export function getAcneInfo(
 export function generateSuggestions(
   lastReply: string,
   language: string = 'en',
+  options?: QuickGenerationOptions,
 ): { promise: Promise<string[]>; cancel: () => void } {
   const jobId = `suggestions_${Date.now()}`;
   return llmQueue.enqueue<string[]>(jobId, async signal => {
     if (!context || signal.aborted) return [];
 
-    const { systemPrompt, userContent } = buildSuggestionsPrompt(lastReply, language);
+    const quality = options?.responseQuality ?? 'balanced';
+    const qp = QUALITY_PARAMS[quality];
+
+    const { systemPrompt, userContent } = buildSuggestionsPrompt(
+      lastReply,
+      language,
+    );
     const { prompt, stop } = buildPrompt(systemPrompt, [
       { role: 'user', content: userContent },
     ]);
@@ -537,9 +537,11 @@ export function generateSuggestions(
     try {
       const result = await context.completion({
         prompt,
-        n_predict: 100,
-        temperature: 0.8,
-        top_p: 0.9,
+        n_predict: options?.maxTokens ?? qp.suggestionsMaxTokens,
+        temperature: qp.temperature,
+        top_p: qp.top_p,
+        penalty_repeat: qp.penalty_repeat,
+        min_p: qp.min_p,
         stop,
       });
 
@@ -576,22 +578,21 @@ export function generateHomeSubtitle(
     ]);
 
     const quality = options?.responseQuality ?? 'balanced';
-    const maxTokens =
-      options?.maxTokens ??
-      (quality === 'quality' ? 100 : quality === 'balanced' ? 80 : 60);
+    const qp = QUALITY_PARAMS[quality];
+    const maxTokens = options?.maxTokens ?? qp.subtitleMaxTokens;
 
     try {
       const text = await completePromptRaw(
         prompt,
         stop,
         {
-          temperature: 0.9,
-          top_p: 0.9,
-          penalty_repeat: QUALITY_PARAMS[quality].penalty_repeat,
-          min_p: QUALITY_PARAMS[quality].min_p,
+          temperature: qp.temperature,
+          top_p: qp.top_p,
+          penalty_repeat: qp.penalty_repeat,
+          min_p: qp.min_p,
         },
         maxTokens,
-        undefined,
+        options?.onToken,
         options?.onThinking,
         signal,
       );
@@ -607,10 +608,17 @@ export function generateHomeSubtitle(
  */
 export function generateDynamicQuestions(
   language: string = 'en',
-): { promise: Promise<string[]>; cancel: () => void } {
+  options?: QuickGenerationOptions,
+): {
+  promise: Promise<string[]>;
+  cancel: () => void;
+} {
   const jobId = `questions_${Date.now()}`;
   return llmQueue.enqueue<string[]>(jobId, async signal => {
     if (!context || signal.aborted) return [];
+
+    const quality = options?.responseQuality ?? 'balanced';
+    const qp = QUALITY_PARAMS[quality];
 
     const { systemPrompt, userContent } = buildDynamicQuestionsPrompt(language);
     const { prompt, stop } = buildPrompt(systemPrompt, [
@@ -620,9 +628,11 @@ export function generateDynamicQuestions(
     try {
       const result = await context.completion({
         prompt,
-        n_predict: 120,
-        temperature: 0.9,
-        top_p: 0.9,
+        n_predict: options?.maxTokens ?? qp.dynamicQuestionsMaxTokens,
+        temperature: qp.temperature,
+        top_p: qp.top_p,
+        penalty_repeat: qp.penalty_repeat,
+        min_p: qp.min_p,
         stop,
       });
       const text = cleanResponse(result.text.trim());
@@ -650,6 +660,7 @@ export function generateHistorySummary(
     if (!context || signal.aborted) return '';
 
     const quality = options?.responseQuality ?? 'balanced';
+    const qp = QUALITY_PARAMS[quality];
 
     const { systemPrompt, userContent } = buildHistorySummaryPrompt(
       historySummary,
@@ -668,14 +679,13 @@ export function generateHistorySummary(
             prompt,
             stop,
             {
-              temperature: 0.7,
-              top_p: 0.9,
-              penalty_repeat: QUALITY_PARAMS[quality].penalty_repeat,
-              min_p: QUALITY_PARAMS[quality].min_p,
+              temperature: qp.temperature,
+              top_p: qp.top_p,
+              penalty_repeat: qp.penalty_repeat,
+              min_p: qp.min_p,
             },
-            options?.maxTokens ??
-            (quality === 'quality' ? 420 : quality === 'balanced' ? 300 : 220),
-            undefined,
+            options?.maxTokens ?? qp.historySummaryMaxTokens,
+            options?.onToken,
             options?.onThinking,
             signal,
           )

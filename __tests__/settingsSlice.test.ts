@@ -13,10 +13,9 @@ describe('settingsSlice', () => {
     disclaimerAccepted: false,
     themeMode: 'system' as const,
     sensitivity: 0.05,
-    chatModel: 'qwen3_06b' as const,
-    autoDownloadDone: false,
+    chatModel: 'acnoryx_08b' as const,
     aiEvalEnabled: true,
-    reasoningEnabled: false,
+    reasoningEnabled: true,
     responseQuality: 'balanced' as const,
   };
 
@@ -73,8 +72,7 @@ describe('settingsSlice', () => {
       disclaimerAccepted: true,
       themeMode: 'dark' as const,
       sensitivity: 0.3,
-      chatModel: 'qwen3_06b' as const,
-      autoDownloadDone: true,
+      chatModel: 'acnoryx_08b' as const,
       aiEvalEnabled: true,
       reasoningEnabled: true,
       responseQuality: 'quality' as const,

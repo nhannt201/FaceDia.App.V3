@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo,
+} from 'react';
 import {
   View,
   Text,
@@ -112,12 +118,9 @@ const ChatScreen: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const colors = useThemeColors();
 
-  const {
-    messages,
-    suggestions,
-    isGenerating,
-    isModelLoaded,
-  } = useSelector((s: RootState) => s.chat);
+  const { messages, suggestions, isGenerating, isModelLoaded } = useSelector(
+    (s: RootState) => s.chat,
+  );
   const chatModel = useSelector((s: RootState) => s.settings.chatModel);
   const language = useSelector((s: RootState) => s.settings.language);
   const responseQuality = useSelector(
@@ -148,7 +151,9 @@ const ChatScreen: React.FC = () => {
     if (!isModelLoaded || messages.length > 0) return;
     let cancelled = false;
     setDynamicQuestions([]);
-    const gen = generateDynamicQuestions(language);
+    const gen = generateDynamicQuestions(language, {
+      responseQuality,
+    });
     gen.promise
       .then(qs => {
         if (!cancelled && qs.length > 0) {
@@ -160,7 +165,13 @@ const ChatScreen: React.FC = () => {
       cancelled = true;
       gen.cancel();
     };
-  }, [isModelLoaded, language, messages.length, suggestionsRefreshKey]);
+  }, [
+    isModelLoaded,
+    language,
+    messages.length,
+    responseQuality,
+    suggestionsRefreshKey,
+  ]);
 
   useFocusEffect(
     useCallback(() => {
@@ -233,9 +244,12 @@ const ChatScreen: React.FC = () => {
 
   useEffect(() => {
     if (!isGenerating && suggestions.length === 0) return;
-    const timer = setTimeout(() => {
-      scrollToBottom(!isGenerating);
-    }, isGenerating ? 30 : 120);
+    const timer = setTimeout(
+      () => {
+        scrollToBottom(!isGenerating);
+      },
+      isGenerating ? 30 : 120,
+    );
     return () => clearTimeout(timer);
   }, [isGenerating, suggestions.length, scrollToBottom]);
 
@@ -303,6 +317,7 @@ const ChatScreen: React.FC = () => {
         const { promise: sugPromise } = generateSuggestions(
           responseText,
           targetLanguage,
+          { responseQuality },
         );
         const chips = await sugPromise;
         dispatch(setSuggestions(chips.filter(s => !s.includes('##'))));
@@ -388,6 +403,7 @@ const ChatScreen: React.FC = () => {
         const { promise: sugPromise } = generateSuggestions(
           responseText,
           targetLanguage,
+          { responseQuality },
         );
         const chips = await sugPromise;
         dispatch(setSuggestions(chips.filter(s => !s.includes('##'))));
@@ -474,15 +490,16 @@ const ChatScreen: React.FC = () => {
 
         // Headings: #, ##, ###
         if (/^#{1,3}\s/.test(trimmed)) {
-          const level = (trimmed.match(/^(#+)/)?.[1].length ?? 1);
+          const level = trimmed.match(/^(#+)/)?.[1].length ?? 1;
           const heading = trimmed.replace(/^#+\s/, '');
           const isH1 = level === 1;
           elements.push(
             <View key={`h-${i}`} style={styles.mdHeadingRow}>
-              <Text style={[
-                styles.mdHeading,
-                { color: textColor, fontSize: isH1 ? 16 : 14 },
-              ]}>
+              <Text
+                style={[
+                  styles.mdHeading,
+                  { color: textColor, fontSize: isH1 ? 16 : 14 },
+                ]}>
                 {renderInline(heading, textColor)}
               </Text>
             </View>,
@@ -495,10 +512,15 @@ const ChatScreen: React.FC = () => {
         if (/^>\s?/.test(trimmed)) {
           const content = trimmed.replace(/^>\s?/, '');
           elements.push(
-            <View key={`bq-${i}`} style={[
-              styles.mdBlockquote,
-              { borderLeftColor: accentColor, backgroundColor: accentColor + '18' },
-            ]}>
+            <View
+              key={`bq-${i}`}
+              style={[
+                styles.mdBlockquote,
+                {
+                  borderLeftColor: accentColor,
+                  backgroundColor: accentColor + '18',
+                },
+              ]}>
               <Text style={[styles.mdBlockquoteText, { color: textColor }]}>
                 {renderInline(content, textColor)}
               </Text>
@@ -513,7 +535,9 @@ const ChatScreen: React.FC = () => {
           const content = trimmed.replace(/^[-•*]\s/, '');
           elements.push(
             <View key={`ul-${i}`} style={styles.mdBulletRow}>
-              <Text style={[styles.mdBulletDot, { color: accentColor }]}>{'\u2022'}</Text>
+              <Text style={[styles.mdBulletDot, { color: accentColor }]}>
+                {'\u2022'}
+              </Text>
               <Text style={[styles.mdBulletText, { color: textColor }]}>
                 {renderInline(content, textColor)}
               </Text>
@@ -529,7 +553,9 @@ const ChatScreen: React.FC = () => {
           const content = trimmed.replace(/^\d+[.)\s]\s*/, '');
           elements.push(
             <View key={`ol-${i}`} style={styles.mdBulletRow}>
-              <Text style={[styles.mdBulletDot, { color: accentColor }]}>{marker}</Text>
+              <Text style={[styles.mdBulletDot, { color: accentColor }]}>
+                {marker}
+              </Text>
               <Text style={[styles.mdBulletText, { color: textColor }]}>
                 {renderInline(content, textColor)}
               </Text>
@@ -541,7 +567,9 @@ const ChatScreen: React.FC = () => {
 
         // Regular paragraph
         elements.push(
-          <Text key={`p-${i}`} style={[styles.messageText, { color: textColor }]}>
+          <Text
+            key={`p-${i}`}
+            style={[styles.messageText, { color: textColor }]}>
             {renderInline(line, textColor)}
           </Text>,
         );
@@ -553,12 +581,23 @@ const ChatScreen: React.FC = () => {
     [renderInline],
   );
 
-  const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => {
+  const renderMessage = ({
+    item,
+    index,
+  }: {
+    item: ChatMessage;
+    index: number;
+  }) => {
     const isUser = item.role === 'user';
     const textColor = isUser ? colors.white : colors.textPrimary;
-    const isStreaming = isGenerating && !isUser && index === messages.length - 1;
+    const isStreaming =
+      isGenerating && !isUser && index === messages.length - 1;
     return (
-      <View style={[styles.messageRow, isUser ? styles.messageRowUser : styles.messageRowAssistant]}>
+      <View
+        style={[
+          styles.messageRow,
+          isUser ? styles.messageRowUser : styles.messageRowAssistant,
+        ]}>
         <View
           style={[
             styles.messageBubble,
@@ -567,14 +606,16 @@ const ChatScreen: React.FC = () => {
               : { backgroundColor: colors.surface },
           ]}>
           {reasoningEnabled && item.thinking ? (
-            <ThinkingPanel
-              thinking={item.thinking}
-              isStreaming={isStreaming}
-            />
+            <ThinkingPanel thinking={item.thinking} isStreaming={isStreaming} />
           ) : null}
           {item.content ? (
             isUser ? (
-              <Text style={[styles.messageText, styles.userMessageText, { color: textColor }]}>
+              <Text
+                style={[
+                  styles.messageText,
+                  styles.userMessageText,
+                  { color: textColor },
+                ]}>
                 {item.content}
               </Text>
             ) : (
