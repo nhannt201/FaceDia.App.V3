@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import {
     generateHistorySummary,
     generateHomeSubtitle,
+    initChat,
 } from '@/services/chatService';
-import { ResponseQuality, ScanHistoryItem } from '@/types';
+import { ChatModelSize, ResponseQuality, ScanHistoryItem } from '@/types';
 import { useTypewriter } from '@/utils/useTypewriter';
 
 const hasMeaningfulAiText = (text: string): boolean =>
@@ -120,6 +121,7 @@ const stripReasoningLeak = (text: string, language: string): string => {
 };
 
 interface UseHomeInsightsOptions {
+    chatModel: ChatModelSize;
     focusRefreshKey: number;
     history: ScanHistoryItem[];
     isModelLoaded: boolean;
@@ -130,6 +132,7 @@ interface UseHomeInsightsOptions {
 }
 
 export function useHomeInsights({
+    chatModel,
     focusRefreshKey,
     history,
     isModelLoaded,
@@ -163,6 +166,11 @@ export function useHomeInsights({
 
         let cancelled = false;
         const run = async () => {
+            const ready = await initChat(chatModel, { profile: 'analysis' });
+            if (!ready || cancelled) {
+                return;
+            }
+
             for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
                 setAiSubtitle('');
                 const generation = generateHomeSubtitle(language, {
@@ -186,6 +194,7 @@ export function useHomeInsights({
             cancelled = true;
         };
     }, [
+        chatModel,
         focusRefreshKey,
         isModelLoaded,
         language,
@@ -203,6 +212,12 @@ export function useHomeInsights({
 
         let cancelled = false;
         const run = async () => {
+            const ready = await initChat(chatModel, { profile: 'analysis' });
+            if (!ready || cancelled) {
+                setHistorySummaryLoading(false);
+                return;
+            }
+
             let hasStartedVisibleOutput = false;
             setHistorySummaryThinking('');
             setHistorySummaryLoading(true);
@@ -252,6 +267,7 @@ export function useHomeInsights({
             cancelled = true;
         };
     }, [
+        chatModel,
         focusRefreshKey,
         historySummaryInput,
         isModelLoaded,

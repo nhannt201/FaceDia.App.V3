@@ -46,6 +46,7 @@ const HomeScreen = () => {
     const responseQuality = useSelector(
         (state: RootState) => state.settings.responseQuality,
     );
+    const chatModel = useSelector((state: RootState) => state.settings.chatModel);
     const reasoningEnabled = useSelector(
         (state: RootState) => state.settings.reasoningEnabled,
     );
@@ -65,6 +66,7 @@ const HomeScreen = () => {
         subtitle,
         summaryInlineText,
     } = useHomeInsights({
+        chatModel,
         focusRefreshKey,
         history,
         isModelLoaded,

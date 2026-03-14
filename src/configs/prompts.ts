@@ -14,9 +14,10 @@ export interface ChatHistoryMessage {
 // ── Quality prompt modifiers ──────────────────────────────────────────
 
 const QUALITY_INSTRUCTIONS: Record<ResponseQuality, string> = {
-  fast: ' Answer briefly in 2-3 short bullet points.',
-  balanced: '',
-  quality: ' Be thorough with detailed explanations and examples.',
+  fast: ' Keep the answer compact and brief, ideally 2-3 short bullet points.',
+  balanced: ' Keep the answer clear, useful, and moderately detailed.',
+  quality:
+    ' Give a richer answer with practical detail, structured sections, and concrete examples when helpful.',
 };
 
 // ── System prompt ─────────────────────────────────────────────────────
@@ -24,17 +25,19 @@ const QUALITY_INSTRUCTIONS: Record<ResponseQuality, string> = {
 export function getSystemPrompt(
   language: string,
   quality: ResponseQuality = 'balanced',
-  reasoning: boolean = false,
+  _reasoning: boolean = true,
 ): string {
   const langNote = language === 'vi' ? ' Respond in Vietnamese.' : '';
 
   const qualityNote = QUALITY_INSTRUCTIONS[quality];
+  const toneNote =
+    quality === 'fast'
+      ? ' Be concise, friendly, and helpful.'
+      : quality === 'balanced'
+        ? ' Be clear, friendly, and helpful.'
+        : ' Be detailed, practical, friendly, and helpful.';
 
-  const reasoningNote = reasoning
-    ? ' Reason carefully before answering. Put your reasoning inside <think>...</think>, then provide the final user-facing answer after the closing tag.'
-    : ' Do not output <think> tags or hidden reasoning. Only provide the final user-facing answer.';
-
-  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor. Be concise, friendly, helpful. Use markdown: ## headings, - bullets, **bold** for key terms.${langNote}${qualityNote}${reasoningNote}`;
+  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor.${toneNote} Use markdown: ## headings, - bullets, **bold** for key terms, icons for visual clarity. For medical/skin analysis topics, always add a disclaimer note.${langNote}${qualityNote} Reason carefully before answering. Put your reasoning inside <think>...</think>, then provide the final user-facing answer after the closing tag.`;
 }
 
 // ── Prompt building (ChatML) ──────────────────────────────────────────
@@ -105,12 +108,12 @@ export function buildScanOverviewMessage(
   language: string = 'en',
 ): string {
   if (language === 'vi') {
-    return `Kết quả quét: phát hiện ${count} vùng mụn. Loại mụn chính: ${summaryTypes}. Hãy tóm tắt tình trạng da và gợi ý hướng chăm sóc phù hợp.`;
+    return `Kết quả quét: phát hiện ${count} vùng mụn. Loại mụn chính: ${summaryTypes}. Hãy tóm tắt tình trạng da và gợi ý hướng chăm sóc phù hợp. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
   }
   if (!hasAcne) {
     return 'Scan result: no clear acne pattern detected. Reassure the user and suggest simple skincare next steps.';
   }
-  return `Scan result: ${count} acne zones detected. Main types: ${summaryTypes}.`;
+  return `Scan result: ${count} acne zones detected. Main types: ${summaryTypes}. Always include a note that results are for reference only.`;
 }
 
 /**
@@ -122,9 +125,9 @@ export function buildZoneEvalMessage(
   language: string = 'en',
 ): string {
   if (language === 'vi') {
-    return `Bộ quét mụn phát hiện vùng này với độ tin cậy ${confidence}%. Phân loại: ${types}. Hãy phân tích và gợi ý cách xử lý.`;
+    return `Bộ quét mụn phát hiện vùng này với độ tin cậy ${confidence}%. Phân loại: ${types}. Hãy phân tích và gợi ý cách xử lý. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
   }
-  return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}.`;
+  return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}. Always include a note that results are for reference only.`;
 }
 
 // ── Home subtitle prompt ──────────────────────────────────────────────
@@ -136,21 +139,15 @@ export function buildHomeSubtitlePrompt(
   systemPrompt: string;
   userContent: string;
 } {
-  const reasoningNote = reasoning
-    ? language === 'vi'
-      ? ' Nếu cần suy nghĩ, hãy đặt phần suy nghĩ trong <think>...</think> rồi mới trả ra câu cuối cùng.'
-      : ' If you need reasoning, put it inside <think>...</think> and then return the final sentence after it.'
-    : '';
-
   if (language === 'vi') {
     return {
-      systemPrompt: `Bạn là Acnoryx AI, trợ lý da liễu. Sinh câu ngắn gọn về chăm sóc da.${reasoningNote}`,
+      systemPrompt: 'Bạn là Acnoryx AI, trợ lý da liễu. Sinh câu ngắn gọn về chăm sóc da. Suy nghĩ trong <think>...</think> rồi trả ra câu cuối cùng.',
       userContent:
         'Viết 1 câu ngắn gọn về chăm sóc da hoặc mụn, dùng làm subtitle trang chủ. Chỉ viết 1 câu, không đánh số, không emoji.',
     };
   }
   return {
-    systemPrompt: `You are Acnoryx AI, skincare assistant. Generate a short skincare tip.${reasoningNote}`,
+    systemPrompt: 'You are Acnoryx AI, skincare assistant. Generate a short skincare tip. Reason inside <think>...</think> then return the final sentence.',
     userContent:
       'Write 1 short sentence about skincare or acne care for a home screen subtitle. Just 1 sentence, no numbering, no emoji.',
   };
@@ -192,11 +189,11 @@ export function buildHistorySummaryPrompt(
   if (language === 'vi') {
     return {
       systemPrompt: sys,
-      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Tóm tắt xu hướng da ngắn gọn trong 2-3 câu.`,
+      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Tóm tắt xu hướng da ngắn gọn trong 2-3 câu. Nếu chỉ có 1 lần quét, hãy nhận xét nhanh và khuyến khích quét thêm.`,
     };
   }
   return {
     systemPrompt: sys,
-    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences.`,
+    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences. If only 1 scan, give a quick observation and encourage more scans.`,
   };
 }

@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 14
+        versionCode 15
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -180,10 +180,12 @@ def compressModelFileZstd(File plainFile) {
     def compressedDir = file("$buildDir/intermediates/model-compression")
     compressedDir.mkdirs()
     def compressedFile = new File(compressedDir, "${plainFile.name}.zst")
+    def zstdOutputStreamClass = this.class.classLoader.loadClass("com.github.luben.zstd.ZstdOutputStream")
+    def zstdCtor = zstdOutputStreamClass.getConstructor(java.io.OutputStream, Integer.TYPE)
 
     plainFile.withInputStream { inp ->
         compressedFile.withOutputStream { rawOut ->
-            def zstdOut = new com.github.luben.zstd.ZstdOutputStream(rawOut, 9)
+            def zstdOut = zstdCtor.newInstance(rawOut, 9)
             try {
                 byte[] buffer = new byte[4 * 1024 * 1024]
                 int bytesRead

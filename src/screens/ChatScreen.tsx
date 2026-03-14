@@ -53,11 +53,10 @@ import { useTypewriter } from '@/utils/useTypewriter';
 
 // Animated typing dots shown while bot generates a response
 const TypingDots: React.FC<{ color: string }> = ({ color }) => {
-  const dots = [
-    useRef(new Animated.Value(0)).current,
-    useRef(new Animated.Value(0)).current,
-    useRef(new Animated.Value(0)).current,
-  ];
+  const dot1 = useRef(new Animated.Value(0)).current;
+  const dot2 = useRef(new Animated.Value(0)).current;
+  const dot3 = useRef(new Animated.Value(0)).current;
+  const dots = [dot1, dot2, dot3];
   useEffect(() => {
     dots.forEach((dot, i) => {
       Animated.loop(
@@ -111,6 +110,124 @@ const TypingDots: React.FC<{ color: string }> = ({ color }) => {
   );
 };
 
+interface EmptyChatStateProps {
+  colors: any;
+  dynamicQuestions: string[];
+  isGenerating: boolean;
+  isModelLoaded: boolean;
+  onSend: (text: string) => void;
+  quickSuggestions: string[];
+  t: (key: string) => string;
+}
+
+const EmptyChatState: React.FC<EmptyChatStateProps> = ({
+  colors,
+  dynamicQuestions,
+  isGenerating,
+  isModelLoaded,
+  onSend,
+  quickSuggestions,
+  t,
+}) => {
+  const welcomeTitleStr = t('chat.welcomeTitle');
+  const welcomeSubtitleStr = t('chat.welcomeSubtitle');
+  const titleTypeDuration = welcomeTitleStr.length * 25 + 200;
+  const typedWelcomeTitle = useTypewriter(welcomeTitleStr, 25, 200);
+  const typedWelcomeSubtitle = useTypewriter(
+    welcomeSubtitleStr,
+    18,
+    titleTypeDuration + 120,
+  );
+  const [chipAnims, setChipAnims] = useState<Animated.Value[]>([]);
+
+  useEffect(() => {
+    if (dynamicQuestions.length === 0) {
+      setChipAnims([]);
+      return;
+    }
+
+    const newAnims = quickSuggestions.map(() => new Animated.Value(0));
+    setChipAnims(newAnims);
+    const timer = setTimeout(() => {
+      Animated.stagger(
+        80,
+        newAnims.map(value =>
+          Animated.timing(value, {
+            toValue: 1,
+            duration: 300,
+            useNativeDriver: true,
+          }),
+        ),
+      ).start();
+    }, 30);
+
+    return () => clearTimeout(timer);
+  }, [dynamicQuestions.length, quickSuggestions]);
+
+  return (
+    <ScrollView
+      style={styles.emptyStateScroll}
+      contentContainerStyle={styles.emptyStateContent}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}>
+      <LottieView
+        source={require('@/assets/animations/logo.json')}
+        autoPlay
+        loop
+        style={styles.emptyLogo}
+      />
+      <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+        {typedWelcomeTitle || ' '}
+      </Text>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+        {typedWelcomeSubtitle || ' '}
+      </Text>
+      <View style={styles.quickSuggestions}>
+        {quickSuggestions.map((question, index) => (
+          <Animated.View
+            key={index}
+            style={
+              chipAnims[index]
+                ? {
+                    opacity: chipAnims[index],
+                    transform: [
+                      {
+                        translateY: chipAnims[index].interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [8, 0],
+                        }),
+                      },
+                    ],
+                  }
+                : undefined
+            }>
+            <TouchableOpacity
+              style={[
+                styles.quickChip,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+              onPress={() => onSend(question)}
+              disabled={!isModelLoaded || isGenerating}>
+              <Text
+                style={[
+                  styles.quickChipText,
+                  {
+                    color: isModelLoaded ? colors.textPrimary : colors.textHint,
+                  },
+                ]}>
+                {question}
+              </Text>
+            </TouchableOpacity>
+          </Animated.View>
+        ))}
+      </View>
+    </ScrollView>
+  );
+};
+
 const ChatScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -136,13 +253,26 @@ const ChatScreen: React.FC = () => {
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [suggestionsRefreshKey, setSuggestionsRefreshKey] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+  const suppressNextContentSizeAutoScrollRef = useRef(false);
+  const previousReasoningEnabledRef = useRef(reasoningEnabled);
+
   const scrollToBottom = useCallback((animated = false) => {
     requestAnimationFrame(() => {
       flatListRef.current?.scrollToEnd({ animated });
     });
   }, []);
+
+  const suppressNextAutoScroll = useCallback(() => {
+    suppressNextContentSizeAutoScrollRef.current = true;
+  }, []);
+
   const handleMessageListContentSizeChange = useCallback(() => {
     if (messages.length === 0) {
+      return;
+    }
+
+    if (suppressNextContentSizeAutoScrollRef.current) {
+      suppressNextContentSizeAutoScrollRef.current = false;
       return;
     }
 
@@ -168,7 +298,7 @@ const ChatScreen: React.FC = () => {
           setDynamicQuestions(qs);
         }
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       cancelled = true;
       gen.cancel();
@@ -194,44 +324,12 @@ const ChatScreen: React.FC = () => {
     [dynamicQuestions, fallbackQuestions],
   );
 
-  // ── Welcome-screen typewriter effect ─────────────────────────────────
-  // Only runs when empty state is visible (messages.length === 0)
-  const inEmptyState = messages.length === 0;
-  const welcomeTitleStr = inEmptyState ? t('chat.welcomeTitle') : '';
-  const welcomeSubtitleStr = inEmptyState ? t('chat.welcomeSubtitle') : '';
-  const titleTypeDuration = welcomeTitleStr.length * 25 + 200;
-  const typedWelcomeTitle = useTypewriter(welcomeTitleStr, 25, 200);
-  const typedWelcomeSubtitle = useTypewriter(
-    welcomeSubtitleStr,
-    18,
-    inEmptyState ? titleTypeDuration + 120 : 0,
-  );
-
-  // ── Chip stagger fade-in (only for AI-generated dynamic questions) ────
-  const [chipAnims, setChipAnims] = useState<Animated.Value[]>([]);
   useEffect(() => {
-    if (dynamicQuestions.length === 0) {
-      // Fallback questions: show instantly, no anim
-      setChipAnims([]);
-      return;
+    if (previousReasoningEnabledRef.current !== reasoningEnabled) {
+      suppressNextContentSizeAutoScrollRef.current = true;
+      previousReasoningEnabledRef.current = reasoningEnabled;
     }
-    const newAnims = quickSuggestions.map(() => new Animated.Value(0));
-    setChipAnims(newAnims);
-    const timer = setTimeout(() => {
-      Animated.stagger(
-        80,
-        newAnims.map(v =>
-          Animated.timing(v, {
-            toValue: 1,
-            duration: 300,
-            useNativeDriver: true,
-          }),
-        ),
-      ).start();
-    }, 30);
-    return () => clearTimeout(timer);
-  }, [quickSuggestions, dynamicQuestions.length]);
-  // ─────────────────────────────────────────────────────────────────────
+  }, [reasoningEnabled]);
 
   useEffect(() => {
     setKeepScreenOn(true);
@@ -614,7 +712,11 @@ const ChatScreen: React.FC = () => {
               : { backgroundColor: colors.surface },
           ]}>
           {reasoningEnabled && item.thinking ? (
-            <ThinkingPanel thinking={item.thinking} isStreaming={isStreaming} />
+            <ThinkingPanel
+              thinking={item.thinking}
+              isStreaming={isStreaming}
+              onLayoutWillChange={suppressNextAutoScroll}
+            />
           ) : null}
           {item.content ? (
             isUser ? (
@@ -642,13 +744,13 @@ const ChatScreen: React.FC = () => {
   const wrapperProps =
     Platform.OS === 'ios'
       ? {
-        behavior: 'padding' as const,
-        keyboardVerticalOffset: insets.top + 56,
-      }
+          behavior: 'padding' as const,
+          keyboardVerticalOffset: insets.top + 56,
+        }
       : {
-        behavior: 'height' as const,
-        keyboardVerticalOffset: 0,
-      };
+          behavior: 'height' as const,
+          keyboardVerticalOffset: 0,
+        };
 
   return (
     <KeyboardAvoidingView
@@ -682,68 +784,15 @@ const ChatScreen: React.FC = () => {
 
       {/* Messages */}
       {messages.length === 0 ? (
-        <ScrollView
-          style={styles.emptyStateScroll}
-          contentContainerStyle={styles.emptyStateContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <LottieView
-            source={require('@/assets/animations/logo.json')}
-            autoPlay
-            loop
-            style={styles.emptyLogo}
-          />
-          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-            {typedWelcomeTitle || ' '}
-          </Text>
-          <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-            {typedWelcomeSubtitle || ' '}
-          </Text>
-          <View style={styles.quickSuggestions}>
-            {quickSuggestions.map((q, i) => (
-              <Animated.View
-                key={i}
-                style={
-                  chipAnims[i]
-                    ? {
-                      opacity: chipAnims[i],
-                      transform: [
-                        {
-                          translateY: chipAnims[i].interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [8, 0],
-                          }),
-                        },
-                      ],
-                    }
-                    : undefined
-                }>
-                <TouchableOpacity
-                  style={[
-                    styles.quickChip,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                  onPress={() => handleSend(q)}
-                  disabled={!isModelLoaded || isGenerating}>
-                  <Text
-                    style={[
-                      styles.quickChipText,
-                      {
-                        color: isModelLoaded
-                          ? colors.textPrimary
-                          : colors.textHint,
-                      },
-                    ]}>
-                    {q}
-                  </Text>
-                </TouchableOpacity>
-              </Animated.View>
-            ))}
-          </View>
-        </ScrollView>
+        <EmptyChatState
+          colors={colors}
+          dynamicQuestions={dynamicQuestions}
+          isGenerating={isGenerating}
+          isModelLoaded={isModelLoaded}
+          onSend={handleSend}
+          quickSuggestions={quickSuggestions}
+          t={t}
+        />
       ) : (
         <FlatList
           ref={flatListRef}

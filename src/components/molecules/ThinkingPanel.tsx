@@ -21,6 +21,7 @@ interface ThinkingPanelProps {
     thinking: string;
     isStreaming: boolean;
     compact?: boolean;
+    onLayoutWillChange?: () => void;
     style?: StyleProp<ViewStyle>;
 }
 
@@ -28,6 +29,7 @@ const ThinkingPanel: React.FC<ThinkingPanelProps> = ({
     thinking,
     isStreaming,
     compact = false,
+    onLayoutWillChange,
     style,
 }) => {
     const { t } = useTranslation();
@@ -69,6 +71,7 @@ const ThinkingPanel: React.FC<ThinkingPanelProps> = ({
     };
 
     const collapseBody = () => {
+        onLayoutWillChange?.();
         Animated.timing(bodyOpacity, {
             toValue: 0,
             duration: 140,
@@ -81,6 +84,7 @@ const ThinkingPanel: React.FC<ThinkingPanelProps> = ({
     };
 
     const expandBody = () => {
+        onLayoutWillChange?.();
         setBodyVisible(true);
         animatePanel();
         setExpanded(true);
