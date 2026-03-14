@@ -11,7 +11,7 @@ import type { ChatModelSize, ResponseQuality } from '@/types';
 import {
   MODEL_CONFIG,
   CHAT_BATCH_SIZES,
-  QUALITY_PARAMS,
+  resolveQualityParams,
   type ChatRuntimeProfile,
 } from '@/configs/llm';
 import {
@@ -196,7 +196,8 @@ async function completeRaw(
     MODEL_CONFIG.nCtx,
   );
 
-  const qp = QUALITY_PARAMS[quality];
+  const perf = await getDevicePerf();
+  const qp = resolveQualityParams(quality, perf.tier);
 
   const nPredict = options?.maxTokens ?? qp.chatMaxTokens;
 
@@ -524,7 +525,8 @@ export function generateSuggestions(
     if (!context || signal.aborted) return [];
 
     const quality = options?.responseQuality ?? 'balanced';
-    const qp = QUALITY_PARAMS[quality];
+    const perf = await getDevicePerf();
+    const qp = resolveQualityParams(quality, perf.tier);
 
     const { systemPrompt, userContent } = buildSuggestionsPrompt(
       lastReply,
@@ -578,7 +580,8 @@ export function generateHomeSubtitle(
     ]);
 
     const quality = options?.responseQuality ?? 'balanced';
-    const qp = QUALITY_PARAMS[quality];
+    const perf = await getDevicePerf();
+    const qp = resolveQualityParams(quality, perf.tier);
     const maxTokens = options?.maxTokens ?? qp.subtitleMaxTokens;
 
     try {
@@ -618,7 +621,8 @@ export function generateDynamicQuestions(
     if (!context || signal.aborted) return [];
 
     const quality = options?.responseQuality ?? 'balanced';
-    const qp = QUALITY_PARAMS[quality];
+    const perf = await getDevicePerf();
+    const qp = resolveQualityParams(quality, perf.tier);
 
     const { systemPrompt, userContent } = buildDynamicQuestionsPrompt(language);
     const { prompt, stop } = buildPrompt(systemPrompt, [
@@ -660,7 +664,8 @@ export function generateHistorySummary(
     if (!context || signal.aborted) return '';
 
     const quality = options?.responseQuality ?? 'balanced';
-    const qp = QUALITY_PARAMS[quality];
+    const perf = await getDevicePerf();
+    const qp = resolveQualityParams(quality, perf.tier);
 
     const { systemPrompt, userContent } = buildHistorySummaryPrompt(
       historySummary,

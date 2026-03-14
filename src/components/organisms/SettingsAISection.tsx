@@ -63,6 +63,8 @@ const SettingsAISection = () => {
           return t('settings.deviceTierMid');
         case 'high':
           return t('settings.deviceTierHigh');
+        case 'ultra':
+          return t('settings.deviceTierUltra');
       }
     },
     [t],

@@ -14,7 +14,7 @@ interface MemoryInfo {
   cpuCores: number;
 }
 
-export type DeviceTier = 'low' | 'mid' | 'high';
+export type DeviceTier = 'low' | 'mid' | 'high' | 'ultra';
 
 export interface DevicePerfConfig {
   tier: DeviceTier;
@@ -36,24 +36,37 @@ let cachedConfig: DevicePerfConfig | null = null;
 
 /**
  * Calculate optimal thread count from CPU cores.
- * Use ~60% of cores, minimum 2, maximum 8.
+ * Use roughly 60% of cores, with caps based on RAM tier.
  */
-function calcThreads(cpuCores: number): number {
-  return Math.max(2, Math.min(Math.floor(cpuCores * 0.6), 8));
+function calcThreads(cpuCores: number, totalMemMB: number): number {
+  const base = Math.max(2, Math.floor(cpuCores * 0.6));
+
+  if (totalMemMB <= 4096) {
+    return Math.min(base, 4);
+  }
+  if (totalMemMB <= 8192) {
+    return Math.min(base, 6);
+  }
+  if (totalMemMB <= 12288) {
+    return Math.min(base, 8);
+  }
+
+  return Math.min(base, 10);
 }
 
 /**
  * Classify device into a performance tier based on RAM.
- *   low  : ≤ 4 GB   → batch 0.5x, only fast/balanced quality
- *   mid  : 4–8 GB   → batch 1.0x, all qualities
- *   high : > 8 GB   → batch 1.5x, all qualities
+ *   low   : ≤ 4 GB     → tighter runtime, no quality mode
+ *   mid   : 4–8 GB     → default runtime
+ *   high  : 8–12 GB    → larger batch and higher parallelism
+ *   ultra : > 12 GB    → strongest runtime for flagship devices
  *
  * Thread count is derived from CPU cores regardless of tier.
  */
 function classifyDevice(info: MemoryInfo): DevicePerfConfig {
   const total = info.totalMemMB;
   const cores = info.cpuCores || 4;
-  const nThreads = calcThreads(cores);
+  const nThreads = calcThreads(cores, total);
 
   if (total <= 4096) {
     return {
@@ -62,7 +75,7 @@ function classifyDevice(info: MemoryInfo): DevicePerfConfig {
       availMemMB: info.availMemMB,
       cpuCores: cores,
       nThreads,
-      batchMultiplier: 0.5,
+      batchMultiplier: 0.55,
       allowedQualities: ['fast', 'balanced'],
     };
   }
@@ -73,17 +86,29 @@ function classifyDevice(info: MemoryInfo): DevicePerfConfig {
       availMemMB: info.availMemMB,
       cpuCores: cores,
       nThreads,
-      batchMultiplier: 1.0,
+      batchMultiplier: 0.95,
       allowedQualities: ['fast', 'balanced', 'quality'],
     };
   }
+  if (total <= 12288) {
+    return {
+      tier: 'high',
+      totalMemMB: total,
+      availMemMB: info.availMemMB,
+      cpuCores: cores,
+      nThreads,
+      batchMultiplier: 1.15,
+      allowedQualities: ['fast', 'balanced', 'quality'],
+    };
+  }
+
   return {
-    tier: 'high',
+    tier: 'ultra',
     totalMemMB: total,
     availMemMB: info.availMemMB,
     cpuCores: cores,
     nThreads,
-    batchMultiplier: 1.5,
+    batchMultiplier: 1.35,
     allowedQualities: ['fast', 'balanced', 'quality'],
   };
 }

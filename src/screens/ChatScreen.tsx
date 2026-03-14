@@ -9,6 +9,7 @@ import {
   View,
   Text,
   StyleSheet,
+  ScrollView,
   TextInput,
   FlatList,
   TouchableOpacity,
@@ -633,8 +634,11 @@ const ChatScreen: React.FC = () => {
 
   const wrapperProps =
     Platform.OS === 'ios'
-      ? { behavior: 'padding' as const, keyboardVerticalOffset: insets.top }
-      : { behavior: 'height' as const };
+      ? {
+        behavior: 'padding' as const,
+        keyboardVerticalOffset: insets.top + 56,
+      }
+      : {};
 
   return (
     <KeyboardAvoidingView
@@ -668,7 +672,11 @@ const ChatScreen: React.FC = () => {
 
       {/* Messages */}
       {messages.length === 0 ? (
-        <View style={styles.emptyState}>
+        <ScrollView
+          style={styles.emptyStateScroll}
+          contentContainerStyle={styles.emptyStateContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
           <LottieView
             source={require('@/assets/animations/logo.json')}
             autoPlay
@@ -725,7 +733,7 @@ const ChatScreen: React.FC = () => {
               </Animated.View>
             ))}
           </View>
-        </View>
+        </ScrollView>
       ) : (
         <FlatList
           ref={flatListRef}
@@ -759,6 +767,7 @@ const ChatScreen: React.FC = () => {
               </View>
             ) : null
           }
+          keyboardShouldPersistTaps="handled"
         />
       )}
 
@@ -988,11 +997,17 @@ const styles = StyleSheet.create({
   suggestionChipText: {
     ...Typography.body,
   },
-  emptyState: {
+  emptyStateScroll: {
+    flex: 1,
+  },
+  emptyStateContent: {
+    flexGrow: 1,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.xl,
+    paddingBottom: Spacing.xl * 2,
   },
   emptyLogo: {
     width: 140,

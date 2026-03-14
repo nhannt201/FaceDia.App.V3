@@ -6,6 +6,7 @@
  * All callers share these tuning values.
  */
 import type { ResponseQuality } from '@/types';
+import type { DeviceTier } from '@/utils/devicePerf';
 
 // ── Model definition ──────────────────────────────────────────────────
 
@@ -80,9 +81,9 @@ export interface QualityParams {
 
 export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
   fast: {
-    temperature: 0.35,
-    top_p: 0.72,
-    chatMaxTokens: 480,
+    temperature: 0.32,
+    top_p: 0.7,
+    chatMaxTokens: 440,
     subtitleMaxTokens: 36,
     historySummaryMaxTokens: 160,
     resultAnalysisMaxTokens: 560,
@@ -92,9 +93,9 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     min_p: 0.12,
   },
   balanced: {
-    temperature: 0.6,
-    top_p: 0.86,
-    chatMaxTokens: 760,
+    temperature: 0.58,
+    top_p: 0.85,
+    chatMaxTokens: 720,
     subtitleMaxTokens: 64,
     historySummaryMaxTokens: 260,
     resultAnalysisMaxTokens: 768,
@@ -104,15 +105,93 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     min_p: 0.07,
   },
   quality: {
-    temperature: 0.82,
-    top_p: 0.95,
-    chatMaxTokens: 1100,
-    subtitleMaxTokens: 96,
-    historySummaryMaxTokens: 380,
-    resultAnalysisMaxTokens: 960,
-    suggestionsMaxTokens: 128,
-    dynamicQuestionsMaxTokens: 144,
-    penalty_repeat: 1.1,
-    min_p: 0.03,
+    temperature: 0.88,
+    top_p: 0.97,
+    chatMaxTokens: 1280,
+    subtitleMaxTokens: 120,
+    historySummaryMaxTokens: 460,
+    resultAnalysisMaxTokens: 1120,
+    suggestionsMaxTokens: 160,
+    dynamicQuestionsMaxTokens: 180,
+    penalty_repeat: 1.08,
+    min_p: 0.02,
   },
 };
+
+const DEVICE_TIER_QUALITY_ADJUSTMENTS: Record<
+  DeviceTier,
+  {
+    tokenMultiplier: number;
+    temperatureDelta: number;
+    topPDelta: number;
+    penaltyRepeatDelta: number;
+    minPDelta: number;
+  }
+> = {
+  low: {
+    tokenMultiplier: 0.82,
+    temperatureDelta: -0.05,
+    topPDelta: -0.05,
+    penaltyRepeatDelta: 0.04,
+    minPDelta: 0.02,
+  },
+  mid: {
+    tokenMultiplier: 1,
+    temperatureDelta: 0,
+    topPDelta: 0,
+    penaltyRepeatDelta: 0,
+    minPDelta: 0,
+  },
+  high: {
+    tokenMultiplier: 1.1,
+    temperatureDelta: 0.02,
+    topPDelta: 0.01,
+    penaltyRepeatDelta: -0.01,
+    minPDelta: -0.005,
+  },
+  ultra: {
+    tokenMultiplier: 1.22,
+    temperatureDelta: 0.04,
+    topPDelta: 0.02,
+    penaltyRepeatDelta: -0.02,
+    minPDelta: -0.01,
+  },
+};
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
+
+export function resolveQualityParams(
+  quality: ResponseQuality,
+  tier: DeviceTier = 'mid',
+): QualityParams {
+  const base = QUALITY_PARAMS[quality];
+  const adjust = DEVICE_TIER_QUALITY_ADJUSTMENTS[tier];
+
+  return {
+    temperature: clamp(base.temperature + adjust.temperatureDelta, 0.2, 1.05),
+    top_p: clamp(base.top_p + adjust.topPDelta, 0.55, 0.99),
+    chatMaxTokens: Math.round(base.chatMaxTokens * adjust.tokenMultiplier),
+    subtitleMaxTokens: Math.round(
+      base.subtitleMaxTokens * adjust.tokenMultiplier,
+    ),
+    historySummaryMaxTokens: Math.round(
+      base.historySummaryMaxTokens * adjust.tokenMultiplier,
+    ),
+    resultAnalysisMaxTokens: Math.round(
+      base.resultAnalysisMaxTokens * adjust.tokenMultiplier,
+    ),
+    suggestionsMaxTokens: Math.round(
+      base.suggestionsMaxTokens * adjust.tokenMultiplier,
+    ),
+    dynamicQuestionsMaxTokens: Math.round(
+      base.dynamicQuestionsMaxTokens * adjust.tokenMultiplier,
+    ),
+    penalty_repeat: clamp(
+      base.penalty_repeat + adjust.penaltyRepeatDelta,
+      1.02,
+      1.24,
+    ),
+    min_p: clamp(base.min_p + adjust.minPDelta, 0.01, 0.18),
+  };
+}

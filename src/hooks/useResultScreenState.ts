@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { QUALITY_PARAMS } from '@/configs/llm';
+import { resolveQualityParams } from '@/configs/llm';
 import { clearChat } from '@/store/slices/chatSlice';
 import { AppDispatch, RootState } from '@/store/store';
 import { DetectionDetail, ScanResult } from '@/types';
@@ -18,6 +18,7 @@ import {
     buildScanOverviewMessage,
     buildZoneEvalMessage,
 } from '@/configs/prompts';
+import { getCachedDevicePerf } from '@/utils/devicePerf';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import { ScreenName } from '@/navigation/ScreenName';
 import { Spacing } from '@/theme/spacing';
@@ -73,8 +74,10 @@ export function useResultScreenState({
     const imageOriginRef = useRef({ x: 0, y: 0 });
 
     const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
-    const analysisMaxTokens =
-        QUALITY_PARAMS[responseQuality].resultAnalysisMaxTokens;
+    const analysisMaxTokens = resolveQualityParams(
+        responseQuality,
+        getCachedDevicePerf()?.tier ?? 'mid',
+    ).resultAnalysisMaxTokens;
 
     const imageDisplayHeight = useMemo(() => {
         if (imageLayout.width > 0 && imageLayout.height > 0) {
