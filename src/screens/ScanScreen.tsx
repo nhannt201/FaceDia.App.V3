@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   PanResponder,
 } from 'react-native';
+import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -101,6 +102,7 @@ const ScanScreen = () => {
   const dragStart = useRef({ x: 0, y: 0 });
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const hasMeasuredPreview = previewSize.width > 0 && previewSize.height > 0;
 
   const gestureResponder = useMemo(
     () =>
@@ -383,20 +385,28 @@ const ScanScreen = () => {
               style={[styles.previewImageWrap, { overflow: 'hidden' }]}
               onLayout={handlePreviewLayout}
               {...gestureResponder.panHandlers}>
-              <View
-                style={{
-                  position: 'absolute',
-                  width: previewSize.width * zoomScale,
-                  height: previewSize.height * zoomScale,
-                  left: -zoomOffset.x,
-                  top: -zoomOffset.y,
-                }}>
+              {hasMeasuredPreview ? (
+                <View
+                  style={{
+                    position: 'absolute',
+                    width: previewSize.width * zoomScale,
+                    height: previewSize.height * zoomScale,
+                    left: -zoomOffset.x,
+                    top: -zoomOffset.y,
+                  }}>
+                  <Image
+                    source={{ uri: selectedImage }}
+                    style={styles.previewImage}
+                    resizeMode="contain"
+                  />
+                </View>
+              ) : (
                 <Image
                   source={{ uri: selectedImage }}
-                  style={styles.previewImage}
+                  style={styles.previewImageFallback}
                   resizeMode="contain"
                 />
-              </View>
+              )}
               {cropEnabled && cropRegion && cropRegion.width > 0 && (
                 <View
                   style={[
@@ -460,25 +470,77 @@ const ScanScreen = () => {
           </View>
         ) : (
           <View style={styles.placeholderContainer}>
-            <Camera size={48} color={colors.textHint} strokeWidth={1.2} />
-            <Text style={styles.placeholderText}>{t('scan.adjustFace')}</Text>
+            <View style={styles.placeholderHero}>
+              <View style={styles.placeholderGlowPrimary} />
+              <View style={styles.placeholderGlowAccent} />
+              <View style={styles.placeholderOrbitLarge} />
+              <View style={styles.placeholderOrbitSmall} />
+
+              <View style={styles.placeholderHeroBadgeTop}>
+                <Text style={styles.placeholderHeroBadgeText}>AI SKIN</Text>
+              </View>
+
+              <View style={styles.placeholderHeroCore}>
+                <View style={styles.placeholderHeroCoreInner}>
+                  <LottieView
+                    source={require('@/assets/animations/logo.json')}
+                    autoPlay
+                    loop
+                    style={styles.placeholderHeroLottie}
+                  />
+                </View>
+              </View>
+
+              <View
+                style={[
+                  styles.placeholderFloatingChip,
+                  styles.placeholderFloatingChipLeft,
+                ]}>
+                <Camera size={16} color={colors.primary} strokeWidth={2} />
+                <Text style={styles.placeholderFloatingChipText}>HD</Text>
+              </View>
+
+              <View
+                style={[
+                  styles.placeholderFloatingChip,
+                  styles.placeholderFloatingChipRight,
+                ]}>
+                <Focus size={16} color={colors.primary} strokeWidth={2} />
+                <Text style={styles.placeholderFloatingChipText}>FOCUS</Text>
+              </View>
+            </View>
+
+            <Text style={styles.placeholderTitle}>{t('scan.adjustFace')}</Text>
+            <Text style={styles.placeholderDescription}>
+              {t('scan.ensureFaceInFrame')}
+            </Text>
 
             {/* Guide tips */}
             <View style={styles.tipsContainer}>
               <View style={styles.tipRow}>
-                <Lightbulb size={16} color={colors.primary} strokeWidth={1.8} />
+                <View style={styles.tipIconWrap}>
+                  <Lightbulb
+                    size={16}
+                    color={colors.primary}
+                    strokeWidth={1.8}
+                  />
+                </View>
                 <Text style={styles.tipText}>
                   {t('scan.preferNaturalLight')}
                 </Text>
               </View>
               <View style={styles.tipRow}>
-                <Focus size={16} color={colors.primary} strokeWidth={1.8} />
+                <View style={styles.tipIconWrap}>
+                  <Focus size={16} color={colors.primary} strokeWidth={1.8} />
+                </View>
                 <Text style={styles.tipText}>
                   {t('scan.ensureFaceInFrame')}
                 </Text>
               </View>
               <View style={styles.tipRow}>
-                <Ban size={16} color={colors.primary} strokeWidth={1.8} />
+                <View style={styles.tipIconWrap}>
+                  <Ban size={16} color={colors.primary} strokeWidth={1.8} />
+                </View>
                 <Text style={styles.tipText}>{t('scan.avoidObstacles')}</Text>
               </View>
             </View>
@@ -572,13 +634,20 @@ const createStyles = (colors: ColorPalette) =>
       maxHeight: 380,
       borderRadius: BorderRadius.xl,
       overflow: 'hidden',
-      backgroundColor: colors.black,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     previewImageWrap: {
       flex: 1,
       position: 'relative',
     },
     previewImage: {
+      width: '100%',
+      height: '100%',
+    },
+    previewImageFallback: {
+      ...StyleSheet.absoluteFillObject,
       width: '100%',
       height: '100%',
     },
@@ -648,28 +717,160 @@ const createStyles = (colors: ColorPalette) =>
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.surface,
-      borderRadius: BorderRadius.xl,
       padding: Spacing.xl,
     },
-    placeholderText: {
-      ...Typography.subtitle,
+    placeholderHero: {
+      width: '100%',
+      minHeight: 250,
+      borderRadius: BorderRadius.xxl,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+      marginBottom: Spacing.lg,
+      position: 'relative',
+    },
+    placeholderGlowPrimary: {
+      position: 'absolute',
+      width: 220,
+      height: 220,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.accentLight,
+      top: -40,
+      right: -36,
+      opacity: 0.95,
+    },
+    placeholderGlowAccent: {
+      position: 'absolute',
+      width: 180,
+      height: 180,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.primaryLight,
+      bottom: -72,
+      left: -28,
+      opacity: 0.62,
+    },
+    placeholderOrbitLarge: {
+      position: 'absolute',
+      width: 220,
+      height: 220,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.glassBorder,
+      opacity: 0.8,
+    },
+    placeholderOrbitSmall: {
+      position: 'absolute',
+      width: 168,
+      height: 168,
+      borderRadius: BorderRadius.full,
+      borderWidth: 1,
+      borderColor: colors.glassBorder,
+      opacity: 0.6,
+    },
+    placeholderHeroBadgeTop: {
+      position: 'absolute',
+      top: Spacing.md,
+      alignSelf: 'center',
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.xs,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.glass,
+      borderWidth: 1,
+      borderColor: colors.glassBorder,
+    },
+    placeholderHeroBadgeText: {
+      ...Typography.captionMedium,
+      color: colors.primaryDark,
+      letterSpacing: 0.8,
+    },
+    placeholderHeroCore: {
+      width: 152,
+      height: 152,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.glassBorder,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    placeholderHeroCoreInner: {
+      width: 126,
+      height: 126,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    placeholderHeroLottie: {
+      width: 116,
+      height: 116,
+    },
+    placeholderFloatingChip: {
+      position: 'absolute',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.xs,
+      paddingHorizontal: Spacing.md,
+      paddingVertical: Spacing.sm,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    placeholderFloatingChipLeft: {
+      left: Spacing.xl,
+      bottom: 58,
+    },
+    placeholderFloatingChipRight: {
+      right: Spacing.xl,
+      top: 86,
+    },
+    placeholderFloatingChipText: {
+      ...Typography.captionMedium,
+      color: colors.textPrimary,
+      letterSpacing: 0.4,
+    },
+    placeholderTitle: {
+      ...Typography.h3,
+      color: colors.textPrimary,
+      textAlign: 'center',
+    },
+    placeholderDescription: {
+      ...Typography.body,
       color: colors.textSecondary,
       textAlign: 'center',
-      marginBottom: Spacing.xl,
+      marginTop: Spacing.xs,
+      marginBottom: Spacing.lg,
+      maxWidth: 280,
     },
     tipsContainer: {
       width: '100%',
+      gap: Spacing.sm,
     },
     tipRow: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: Spacing.sm,
+      paddingHorizontal: Spacing.md,
+      backgroundColor: colors.background,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
       gap: Spacing.sm,
+    },
+    tipIconWrap: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.primaryLight,
     },
     tipText: {
       ...Typography.body,
-      color: colors.textSecondary,
+      color: colors.textPrimary,
       flex: 1,
     },
     actions: {

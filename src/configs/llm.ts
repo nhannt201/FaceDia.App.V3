@@ -79,6 +79,14 @@ export interface QualityParams {
   min_p: number;
 }
 
+export interface FixedGenerationParams {
+  temperature: number;
+  top_p: number;
+  penalty_repeat: number;
+  min_p: number;
+  maxTokens: number;
+}
+
 export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
   fast: {
     temperature: 0.32,
@@ -116,6 +124,14 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     penalty_repeat: 1.08,
     min_p: 0.02,
   },
+};
+
+export const HISTORY_SUMMARY_LLM_PARAMS: FixedGenerationParams = {
+  temperature: 0.24,
+  top_p: 0.72,
+  penalty_repeat: 1.2,
+  min_p: 0.14,
+  maxTokens: 180,
 };
 
 const DEVICE_TIER_QUALITY_ADJUSTMENTS: Record<

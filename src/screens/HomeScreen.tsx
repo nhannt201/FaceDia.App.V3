@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
     Alert,
     Linking,
     RefreshControl,
@@ -61,8 +60,6 @@ const HomeScreen = () => {
     const greeting = useMemo(() => getTimeGreeting(t), [t]);
     const {
         hasSummaryBody,
-        historySummaryLoading,
-        isCompactHistorySummaryCard,
         isShowingHistorySummaryThinking,
         recentHistory,
         subtitle,
@@ -76,6 +73,154 @@ const HomeScreen = () => {
         responseQuality,
         t,
     });
+
+    const renderInlineMarkdown = useCallback(
+        (text: string, textColor: string) => {
+            const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+            return parts.map((part, index) => {
+                if (part.startsWith('**') && part.endsWith('**')) {
+                    return (
+                        <Text key={index} style={{ fontWeight: '700', color: textColor }}>
+                            {part.slice(2, -2)}
+                        </Text>
+                    );
+                }
+
+                if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+                    return (
+                        <Text key={index} style={{ fontStyle: 'italic', color: textColor }}>
+                            {part.slice(1, -1)}
+                        </Text>
+                    );
+                }
+
+                return part;
+            });
+        },
+        [],
+    );
+
+    const renderSummaryMarkdown = useCallback(
+        (text: string, textColor: string, isThinking = false) => {
+            const cleaned = text.replace(/\n{3,}/g, '\n\n');
+            const lines = cleaned.split('\n');
+            const elements: React.ReactNode[] = [];
+            const thinkingTextStyle = isThinking && styles.summaryThinkingText;
+            const thinkingHeadingStyle = isThinking && styles.summaryThinkingHeading;
+
+            lines.forEach((line, index) => {
+                const trimmed = line.trimStart();
+
+                if (trimmed === '') {
+                    elements.push(
+                        <View key={`gap-${index}`} style={styles.summarySpacer} />,
+                    );
+                    return;
+                }
+
+                if (/^#{1,3}\s/.test(trimmed)) {
+                    const heading = trimmed.replace(/^#+\s/, '');
+                    elements.push(
+                        <Text
+                            key={`heading-${index}`}
+                            style={[
+                                styles.summaryHeading,
+                                thinkingHeadingStyle,
+                                { color: textColor },
+                            ]}>
+                            {renderInlineMarkdown(heading, textColor)}
+                        </Text>,
+                    );
+                    return;
+                }
+
+                if (/^>\s?/.test(trimmed)) {
+                    const content = trimmed.replace(/^>\s?/, '');
+                    elements.push(
+                        <View
+                            key={`blockquote-${index}`}
+                            style={[
+                                styles.summaryBlockquote,
+                                {
+                                    borderLeftColor: colors.primary,
+                                    backgroundColor: colors.primaryLight,
+                                },
+                            ]}>
+                            <Text
+                                style={[
+                                    styles.summaryText,
+                                    thinkingTextStyle,
+                                    { color: textColor },
+                                ]}>
+                                {renderInlineMarkdown(content, textColor)}
+                            </Text>
+                        </View>,
+                    );
+                    return;
+                }
+
+                if (/^[-•*]\s/.test(trimmed)) {
+                    const content = trimmed.replace(/^[-•*]\s/, '');
+                    elements.push(
+                        <View key={`bullet-${index}`} style={styles.summaryBulletRow}>
+                            <Text
+                                style={[styles.summaryBulletMarker, { color: colors.primary }]}>
+                                {'\u2022'}
+                            </Text>
+                            <Text
+                                style={[
+                                    styles.summaryText,
+                                    thinkingTextStyle,
+                                    styles.summaryBulletText,
+                                    { color: textColor },
+                                ]}>
+                                {renderInlineMarkdown(content, textColor)}
+                            </Text>
+                        </View>,
+                    );
+                    return;
+                }
+
+                if (/^\d+[.)]\s/.test(trimmed)) {
+                    const marker = trimmed.match(/^\d+[.)]/)?.[0] ?? '';
+                    const content = trimmed.replace(/^\d+[.)]\s/, '');
+                    elements.push(
+                        <View key={`number-${index}`} style={styles.summaryBulletRow}>
+                            <Text
+                                style={[styles.summaryBulletMarker, { color: colors.primary }]}>
+                                {marker}
+                            </Text>
+                            <Text
+                                style={[
+                                    styles.summaryText,
+                                    thinkingTextStyle,
+                                    styles.summaryBulletText,
+                                    { color: textColor },
+                                ]}>
+                                {renderInlineMarkdown(content, textColor)}
+                            </Text>
+                        </View>,
+                    );
+                    return;
+                }
+
+                elements.push(
+                    <Text
+                        key={`paragraph-${index}`}
+                        style={[
+                            styles.summaryText,
+                            thinkingTextStyle,
+                            { color: textColor },
+                        ]}>
+                        {renderInlineMarkdown(trimmed, textColor)}
+                    </Text>,
+                );
+            });
+
+            return elements;
+        },
+        [colors.primary, colors.primaryLight, renderInlineMarkdown, styles],
+    );
 
     const loadHistory = useCallback(async () => {
         const items = await scanStorage.getHistory();
@@ -196,7 +341,7 @@ const HomeScreen = () => {
                     </View>
                 </View>
 
-                {(recentHistory.length > 0 || historySummaryLoading) && (
+                {recentHistory.length > 0 && (
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>
                             {t('home.historySummaryTitle')}
@@ -204,38 +349,27 @@ const HomeScreen = () => {
                         <View
                             style={[
                                 styles.summaryCard,
-                                isCompactHistorySummaryCard && styles.summaryCardCompact,
                                 { backgroundColor: colors.surface, borderColor: colors.border },
                             ]}>
-                            {historySummaryLoading ? (
-                                <View
-                                    style={[
-                                        styles.summaryStatusRow,
-                                        isCompactHistorySummaryCard &&
-                                        styles.summaryStatusRowCompact,
-                                    ]}>
-                                    <ActivityIndicator size="small" color={colors.primary} />
-                                    <Text
-                                        style={[
-                                            styles.summaryStatusText,
-                                            { color: colors.textHint },
-                                        ]}>
-                                        {t('home.historySummaryRefreshing')}
-                                    </Text>
-                                </View>
-                            ) : null}
                             {hasSummaryBody ? (
-                                <Text
-                                    style={[
-                                        styles.summaryText,
-                                        {
-                                            color: isShowingHistorySummaryThinking
-                                                ? colors.textHint
-                                                : colors.textPrimary,
-                                        },
-                                    ]}>
-                                    {summaryInlineText}
-                                </Text>
+                                <View>
+                                    {isShowingHistorySummaryThinking ? (
+                                        <Text
+                                            style={[
+                                                styles.summaryThinkingBadge,
+                                                { color: colors.textHint },
+                                            ]}>
+                                            {language === 'vi' ? 'Đang suy luận...' : 'Thinking...'}
+                                        </Text>
+                                    ) : null}
+                                    {renderSummaryMarkdown(
+                                        summaryInlineText,
+                                        isShowingHistorySummaryThinking
+                                            ? colors.textHint
+                                            : colors.textPrimary,
+                                        isShowingHistorySummaryThinking,
+                                    )}
+                                </View>
                             ) : null}
                         </View>
                     </View>
@@ -351,26 +485,52 @@ const createStyles = (colors: ColorPalette) =>
             borderWidth: 1,
             padding: Spacing.md,
         },
-        summaryCardCompact: {
-            paddingVertical: Spacing.sm,
-        },
-        summaryStatusRow: {
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: Spacing.sm,
-            marginBottom: Spacing.sm,
-        },
-        summaryStatusRowCompact: {
-            marginBottom: 0,
-        },
-        summaryStatusText: {
-            ...Typography.small,
-        },
         summaryText: {
             ...Typography.caption,
             lineHeight: 20,
             flexShrink: 1,
             minWidth: 0,
+        },
+        summarySpacer: {
+            height: 6,
+        },
+        summaryHeading: {
+            ...Typography.body,
+            fontWeight: '700',
+            marginBottom: 2,
+        },
+        summaryThinkingHeading: {
+            fontStyle: 'italic',
+            opacity: 0.88,
+        },
+        summaryBlockquote: {
+            borderLeftWidth: 3,
+            borderRadius: BorderRadius.md,
+            paddingVertical: Spacing.sm,
+            paddingHorizontal: Spacing.sm,
+        },
+        summaryBulletRow: {
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: Spacing.xs,
+        },
+        summaryBulletMarker: {
+            ...Typography.caption,
+            fontWeight: '700',
+            minWidth: 16,
+            lineHeight: 20,
+        },
+        summaryBulletText: {
+            flex: 1,
+        },
+        summaryThinkingBadge: {
+            ...Typography.small,
+            fontStyle: 'italic',
+            marginBottom: Spacing.xs,
+        },
+        summaryThinkingText: {
+            fontStyle: 'italic',
+            opacity: 0.88,
         },
     });
 

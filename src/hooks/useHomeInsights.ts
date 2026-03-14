@@ -265,12 +265,13 @@ export function useHomeInsights({
     ]);
 
     const subtitle = displayedAiSubtitle || getRandomSubtitle(t, focusRefreshKey);
-    const isShowingHistorySummaryThinking =
-        Boolean(historySummaryThinking.trim()) && !historySummary;
-    const summaryInlineText = historySummary
-        ? historySummary
-        : isShowingHistorySummaryThinking
-            ? historySummaryThinking
+    const isShowingHistorySummaryThinking = Boolean(
+        historySummaryThinking.trim(),
+    );
+    const summaryInlineText = isShowingHistorySummaryThinking
+        ? historySummaryThinking
+        : historySummary
+            ? historySummary
             : fallbackHistorySummary;
 
     return {

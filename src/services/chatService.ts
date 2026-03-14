@@ -11,6 +11,7 @@ import type { ChatModelSize, ResponseQuality } from '@/types';
 import {
   MODEL_CONFIG,
   CHAT_BATCH_SIZES,
+  HISTORY_SUMMARY_LLM_PARAMS,
   resolveQualityParams,
   type ChatRuntimeProfile,
 } from '@/configs/llm';
@@ -663,14 +664,9 @@ export function generateHistorySummary(
   return llmQueue.enqueue<string>(jobId, async signal => {
     if (!context || signal.aborted) return '';
 
-    const quality = options?.responseQuality ?? 'balanced';
-    const perf = await getDevicePerf();
-    const qp = resolveQualityParams(quality, perf.tier);
-
     const { systemPrompt, userContent } = buildHistorySummaryPrompt(
       historySummary,
       language,
-      quality,
       options?.reasoning ?? false,
     );
     const { prompt, stop } = buildPrompt(systemPrompt, [
@@ -684,12 +680,12 @@ export function generateHistorySummary(
             prompt,
             stop,
             {
-              temperature: qp.temperature,
-              top_p: qp.top_p,
-              penalty_repeat: qp.penalty_repeat,
-              min_p: qp.min_p,
+              temperature: HISTORY_SUMMARY_LLM_PARAMS.temperature,
+              top_p: HISTORY_SUMMARY_LLM_PARAMS.top_p,
+              penalty_repeat: HISTORY_SUMMARY_LLM_PARAMS.penalty_repeat,
+              min_p: HISTORY_SUMMARY_LLM_PARAMS.min_p,
             },
-            options?.maxTokens ?? qp.historySummaryMaxTokens,
+            options?.maxTokens ?? HISTORY_SUMMARY_LLM_PARAMS.maxTokens,
             options?.onToken,
             options?.onThinking,
             signal,
