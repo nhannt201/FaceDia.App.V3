@@ -249,6 +249,9 @@ const ChatScreen: React.FC = () => {
   );
 
   const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
+  const acneScanData = (route.params as any)?.acneScanData as
+    | { type: string; percent: number }[]
+    | undefined;
   const [inputText, setInputText] = useState('');
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [suggestionsRefreshKey, setSuggestionsRefreshKey] = useState(0);
@@ -359,27 +362,25 @@ const ChatScreen: React.FC = () => {
     return () => clearTimeout(timer);
   }, [isGenerating, suggestions.length, scrollToBottom]);
 
-  // Auto-generate acne info on first load if acneTypes provided
+  // Auto-generate acne info on first load if scan data provided
   useEffect(() => {
-    if (
-      acneTypes &&
-      acneTypes.length > 0 &&
-      isModelLoaded &&
-      messages.length === 0
-    ) {
-      generateAcneInfo(acneTypes);
+    if (!isModelLoaded || messages.length > 0) return;
+    if (acneScanData && acneScanData.length > 0) {
+      generateAcneInfo(acneScanData);
+    } else if (acneTypes && acneTypes.length > 0) {
+      generateAcneInfo(acneTypes.map(type => ({ type, percent: 0 })));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isModelLoaded, acneTypes]);
+  }, [isModelLoaded, acneScanData, acneTypes]);
 
   const generateAcneInfo = useCallback(
-    async (types: string[]) => {
+    async (scanData: { type: string; percent: number }[]) => {
       const targetLanguage = language;
       const userMsg: ChatMessage = {
         id: `msg_${Date.now()}_user`,
         role: 'user',
         content: t('chat.askingAbout', {
-          types: types.map(tt => t(`acneTypes.${tt}`)).join(', '),
+          types: scanData.map(item => t(`acneTypes.${item.type}`)).join(', '),
         }),
         timestamp: Date.now(),
       };
@@ -402,9 +403,16 @@ const ChatScreen: React.FC = () => {
           return;
         }
 
-        const translatedTypes = types.map(tt => t(`acneTypes.${tt}`));
+        // Include percent in the list passed to the LLM so it can reference exact numbers
+        const typesWithPercent = scanData
+          .filter(item => item.percent > 0)
+          .map(item => `${t(`acneTypes.${item.type}`)} (${item.percent.toFixed(1)}%)`);
+        const typesForLlm =
+          typesWithPercent.length > 0
+            ? typesWithPercent
+            : scanData.map(item => t(`acneTypes.${item.type}`));
         const { promise } = getAcneInfo(
-          translatedTypes,
+          typesForLlm,
           targetLanguage,
           (cleaned: string) => {
             dispatch(updateLastMessage(cleaned));

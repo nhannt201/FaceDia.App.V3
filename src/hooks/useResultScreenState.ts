@@ -187,9 +187,12 @@ export function useResultScreenState({
     }, []);
 
     const handleAskAI = useCallback(() => {
-        const acneTypes = result?.average.map(item => item.type) ?? [];
+        const acneScanData = result?.average.map(item => ({
+            type: item.type,
+            percent: item.percent,
+        })) ?? [];
         dispatch(clearChat());
-        navigation.navigate(ScreenName.CHAT, { acneTypes });
+        navigation.navigate(ScreenName.CHAT, { acneScanData });
     }, [dispatch, navigation, result?.average]);
 
     useEffect(() => {

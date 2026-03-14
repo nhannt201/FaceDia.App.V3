@@ -14,10 +14,12 @@ export interface ChatHistoryMessage {
 // ── Quality prompt modifiers ──────────────────────────────────────────
 
 const QUALITY_INSTRUCTIONS: Record<ResponseQuality, string> = {
-  fast: ' Keep the answer compact and brief, ideally 2-3 short bullet points.',
-  balanced: ' Keep the answer clear, useful, and moderately detailed.',
+  fast:
+    ' Keep the answer compact and brief, ideally 2-3 short bullet points. Stay very close to the provided facts.',
+  balanced:
+    ' Keep the answer clear, useful, and moderately detailed. Do not add facts that are not supported by the input.',
   quality:
-    ' Give a richer answer with practical detail, structured sections, and concrete examples when helpful.',
+    ' Give a fuller answer, but stay grounded in the provided facts. Avoid speculation, invented causes, and extra claims not supported by the input.',
 };
 
 // ── System prompt ─────────────────────────────────────────────────────
@@ -32,12 +34,19 @@ export function getSystemPrompt(
   const qualityNote = QUALITY_INSTRUCTIONS[quality];
   const toneNote =
     quality === 'fast'
-      ? ' Be concise, friendly, and helpful.'
+      ? ' Be concise, calm, and helpful.'
       : quality === 'balanced'
-        ? ' Be clear, friendly, and helpful.'
-        : ' Be detailed, practical, friendly, and helpful.';
+        ? ' Be clear, calm, and helpful.'
+        : ' Be detailed, practical, calm, and helpful.';
+  const groundingNote =
+    ' Base the answer on the user message and provided scan data only. If the input does not support a claim, say that the information is not available or uncertain. Do not invent product details, diagnoses, numbers, routines, timelines, or personal history. Distinguish clearly between observed input, general reference guidance, and uncertainty.';
+  const formattingNote =
+    ' Use markdown: ## headings, - bullets, **bold** for key terms. Do not use icons or decorative flourishes.';
+  const reasoningNote = _reasoning
+    ? ' Reason carefully before answering. Put your reasoning inside <think>...</think>, then provide the final user-facing answer after the closing tag.'
+    : ' Do not output hidden reasoning or chain-of-thought. Return only the final user-facing answer.';
 
-  return `You are Acnoryx AI, a friendly dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor.${toneNote} Use markdown: ## headings, - bullets, **bold** for key terms, icons for visual clarity. For medical/skin analysis topics, always add a disclaimer note.${langNote}${qualityNote} Reason carefully before answering. Put your reasoning inside <think>...</think>, then provide the final user-facing answer after the closing tag.`;
+  return `You are Acnoryx AI, a dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor.${toneNote} ${groundingNote} ${formattingNote} For medical/skin analysis topics, always add a short disclaimer note.${langNote}${qualityNote}${reasoningNote}`;
 }
 
 // ── Prompt building (ChatML) ──────────────────────────────────────────
@@ -66,9 +75,9 @@ export function buildAcneInfoMessage(
 ): string {
   const typesStr = acneTypes.join(', ');
   if (language === 'vi') {
-    return `Tôi được chẩn đoán có: ${typesStr}. Với mỗi loại, hãy giải thích đó là gì, nguyên nhân và cách điều trị.`;
+    return `Kết quả quét mụn của tôi (bắt buộc giữ nguyên đúng tên và % như đã liệt kê, không tự thêm loại khác, không thay đổi con số): ${typesStr}.\n\nVới mỗi loại mụn trong danh sách trên, giải thích ngắn gọn: đó là gì, nguyên nhân thường gặp và hướng chăm sóc tham khảo. Chỉ nhắc đến đúng các loại và % có trong danh sách, không tự thêm chẩn đoán cá nhân hay kết luận không có trong dữ liệu.`;
   }
-  return `I was diagnosed with: ${typesStr}. For each type, explain what it is, causes, and treatments.`;
+  return `My scan results (keep all acne type names and percentages exactly as listed — do not alter, invent, or add any new types or numbers): ${typesStr}.\n\nFor each acne type in the list above, briefly explain what it is, common causes, and general care options. Only reference the types and percentages listed; do not introduce other acne types, change numbers, or add conclusions not directly supported by this data.`;
 }
 
 // ── Suggestions prompt ────────────────────────────────────────────────
@@ -84,14 +93,14 @@ export function buildSuggestionsPrompt(
   if (language === 'vi') {
     return {
       systemPrompt:
-        'Bạn là trợ lý chăm sóc da. Tạo các câu hỏi tiếp theo ngắn gọn dựa trên cuộc trò chuyện.',
-      userContent: `Dựa trên cuộc trò chuyện về chăm sóc da này: "${excerpt}"\n\nViết đúng 3 câu hỏi ngắn mà người dùng có thể hỏi tiếp theo. Mỗi câu một dòng, không đánh số, không dấu gạch đầu dòng.`,
+        'Bạn là trợ lý chăm sóc da. Tạo các câu hỏi tiếp theo ngắn gọn, bám sát nội dung cuộc trò chuyện, không thêm chủ đề mới.',
+      userContent: `Dựa trên cuộc trò chuyện về chăm sóc da này: "${excerpt}"\n\nViết đúng 3 câu hỏi ngắn mà người dùng có thể hỏi tiếp theo. Mỗi câu một dòng, không đánh số, không dấu gạch đầu dòng. Chỉ dùng thông tin và chủ đề đã xuất hiện trong đoạn trên.`,
     };
   }
   return {
     systemPrompt:
-      'You are a skincare assistant. Generate concise follow-up questions based on the conversation.',
-    userContent: `Based on this skincare conversation: "${excerpt}"\n\nWrite exactly 3 short follow-up questions the user might ask next. One per line, no numbering, no bullet points.`,
+      'You are a skincare assistant. Generate concise follow-up questions that stay close to the conversation and do not introduce new topics.',
+    userContent: `Based on this skincare conversation: "${excerpt}"\n\nWrite exactly 3 short follow-up questions the user might ask next. One per line, no numbering, no bullet points. Use only topics already present in the excerpt.`,
   };
 }
 
@@ -108,12 +117,12 @@ export function buildScanOverviewMessage(
   language: string = 'en',
 ): string {
   if (language === 'vi') {
-    return `Kết quả quét: phát hiện ${count} vùng mụn. Loại mụn chính: ${summaryTypes}. Hãy tóm tắt tình trạng da và gợi ý hướng chăm sóc phù hợp. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
+    return `Kết quả quét: phát hiện ${count} vùng mụn. Loại mụn chính: ${summaryTypes}. Chỉ tóm tắt những gì có thể suy ra trực tiếp từ dữ liệu này. Nếu dữ liệu chưa đủ, hãy nói rõ là chưa đủ thông tin. Không tự thêm nguyên nhân cụ thể hoặc routine chi tiết nếu dữ liệu không hỗ trợ. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
   }
   if (!hasAcne) {
-    return 'Scan result: no clear acne pattern detected. Reassure the user and suggest simple skincare next steps.';
+    return 'Scan result: no clear acne pattern detected. Reassure the user briefly, mention only general low-risk skincare guidance, and avoid adding unsupported conclusions.';
   }
-  return `Scan result: ${count} acne zones detected. Main types: ${summaryTypes}. Always include a note that results are for reference only.`;
+  return `Scan result: ${count} acne zones detected. Main types: ${summaryTypes}. Summarize only what can be supported by this scan data. If the data is insufficient for a claim, say so clearly. Do not invent exact causes, severity, timelines, or treatment plans. Always include a note that results are for reference only.`;
 }
 
 /**
@@ -125,9 +134,9 @@ export function buildZoneEvalMessage(
   language: string = 'en',
 ): string {
   if (language === 'vi') {
-    return `Bộ quét mụn phát hiện vùng này với độ tin cậy ${confidence}%. Phân loại: ${types}. Hãy phân tích và gợi ý cách xử lý. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
+    return `Bộ quét mụn phát hiện vùng này với độ tin cậy ${confidence}%. Phân loại: ${types}. Chỉ phân tích dựa trên dữ liệu đã cho. Nếu chưa đủ chắc chắn, hãy nói rõ mức độ không chắc chắn. Không tự thêm chẩn đoán hoặc phác đồ điều trị cụ thể. Luôn ghi lưu ý kết quả chỉ mang tính tham khảo.`;
   }
-  return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}. Always include a note that results are for reference only.`;
+  return `Acne scanner detected this zone with ${confidence}% confidence. Classifications: ${types}. Analyze only from the given data. If certainty is limited, state that clearly. Do not invent a diagnosis or a detailed treatment plan. Always include a note that results are for reference only.`;
 }
 
 // ── Home subtitle prompt ──────────────────────────────────────────────
@@ -189,11 +198,11 @@ export function buildHistorySummaryPrompt(
   if (language === 'vi') {
     return {
       systemPrompt: sys,
-      userContent: `Dựa trên lịch sử quét da gần đây: ${historySummary}. Tóm tắt xu hướng da ngắn gọn trong 2-3 câu. Nếu chỉ có 1 lần quét, hãy nhận xét nhanh và khuyến khích quét thêm.`,
+      userContent: `Dữ liệu lịch sử quét mụn (bắt buộc giữ nguyên tên loại mụn và % chính xác như đã cho, không tự thay đổi hay thêm bớt): ${historySummary}\n\nDựa ĐÚNG vào dữ liệu trên, tóm tắt xu hướng mụn trong 2-3 câu. Quy tắc bắt buộc: chỉ nhắc đến tên loại mụn và phần trăm có trong dữ liệu, không tự thêm loại mụn khác, không thay đổi con số. Nếu chỉ có 1 lần quét, nhận xét nhanh về kết quả đó và khuyến khích quét thêm.`,
     };
   }
   return {
     systemPrompt: sys,
-    userContent: `Based on recent skin scan history: ${historySummary}. Summarize the skin trend briefly in 2-3 sentences. If only 1 scan, give a quick observation and encourage more scans.`,
+    userContent: `Skin scan history data (must keep all acne type names and percentages exactly as given — do not alter, invent, or add any new types or numbers): ${historySummary}\n\nUsing ONLY the data above, summarize the acne trend in 2-3 sentences. Rules: only reference acne type names and percentages that appear verbatim in the data above; do not invent types, change numbers, or draw conclusions not directly supported by the data. If only 1 scan, give a quick observation of that result and encourage more scans.`,
   };
 }

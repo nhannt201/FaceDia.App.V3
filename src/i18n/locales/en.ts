@@ -1,7 +1,7 @@
 export default {
   app: {
     name: 'Acnoryx',
-    tagline: 'AI-powered acne scanner — privacy-first.',
+    tagline: 'AI for acne care — private and on-device.',
     version: '1.0.0',
   },
   disclaimer: {
@@ -191,7 +191,7 @@ export default {
     medicalDisclaimer: 'Medical Disclaimer',
     introduction: 'Introduction',
     introText:
-      'Acnoryx is an acne scanner powered by on-device AI. After the required AI assets are installed, the main features can continue working offline on supported devices.',
+      'Acnoryx is on-device AI for acne care. After the required AI assets are installed, the main features can continue working offline on supported devices.',
     clearData: 'Clear All Data',
     clearDataConfirm:
       'This will delete all scan history and saved images. This action cannot be undone.',

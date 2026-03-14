@@ -3,21 +3,21 @@ GOOGLE PLAY STORE LISTING — ENGLISH
 ============================================================
 
 APP NAME (max 30 chars):
-Acnoryx - Private Acne Scan
+Acnoryx - AI for Acne Care
 
 SHORT DESCRIPTION (80 char max):
-Spot acne fast, keep photos private, and chat with AI offline after setup.
+AI for acne care with private skin scans and offline guidance.
 
 FULL DESCRIPTION:
-Acnoryx helps you check acne-prone skin in a faster, more private way. Snap a photo or choose one from your gallery, and the app highlights acne spots, summarizes the scan, and helps you understand what showed up without sending your images away.
+Acnoryx brings on-device AI for acne care in a faster, more private way. Snap a photo or choose one from your gallery, and the app highlights acne spots, summarizes the scan, and helps you understand what showed up without sending your images away.
 
-Everything is built around on-device AI and privacy-first skincare support. Your photos and scan results stay on your phone. Once AI assets are installed, the main scan flow and AI assistant can keep working offline, so you can check your skin anytime.
+Everything is built around private, on-device acne care support. Your photos and scan results stay on your phone. Once AI assets are installed, the main scan flow and Acne Assistant can keep working offline, so you can check your skin anytime.
 
 KEY FEATURES:
 • Find Acne Spots Fast — The scan points out where acne-related areas appear on the face image.
 • Understand the Result Better — View a clean acne-type breakdown across 9 supported categories.
 • Get a Useful AI Summary — Read an on-device AI summary that turns raw scan output into something easier to follow.
-• Ask the Built-In AI Assistant — Continue with offline skincare Q&A about acne types, causes, routines, and care tips.
+• Ask the Acne Assistant — Continue with offline skincare Q&A about acne types, causes, routines, and care tips.
 • Keep Your Skin History — Compare newer and older scans to spot changes over time.
 • Stay Private by Default — Photos and scan results stay on your phone instead of being uploaded for analysis.
 • Use It Offline — After the required AI data is installed, core AI features are designed to work offline.
@@ -28,7 +28,7 @@ HOW IT WORKS:
 2. Take a photo or choose one from your gallery.
 3. On-device AI detects acne spots and analyzes the scan.
 4. Review detected positions, acne-type breakdowns, and the AI summary.
-5. Continue with the offline AI assistant for follow-up skincare guidance.
+5. Continue with the offline Acne Assistant for follow-up skincare guidance.
 
 SUPPORTED ACNE TYPES:
 • Blackhead • Whitehead • Papule • Pustule
