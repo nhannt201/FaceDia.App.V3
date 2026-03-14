@@ -141,6 +141,13 @@ const ChatScreen: React.FC = () => {
       flatListRef.current?.scrollToEnd({ animated });
     });
   }, []);
+  const handleMessageListContentSizeChange = useCallback(() => {
+    if (messages.length === 0) {
+      return;
+    }
+
+    scrollToBottom(!isGenerating);
+  }, [isGenerating, messages.length, scrollToBottom]);
 
   const fallbackQuestions = useMemo<string[]>(
     () => t('chat.quickSuggestions', { returnObjects: true }) as any,
@@ -161,7 +168,7 @@ const ChatScreen: React.FC = () => {
           setDynamicQuestions(qs);
         }
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       cancelled = true;
       gen.cancel();
@@ -635,10 +642,13 @@ const ChatScreen: React.FC = () => {
   const wrapperProps =
     Platform.OS === 'ios'
       ? {
-        behavior: 'padding' as const,
-        keyboardVerticalOffset: insets.top + 56,
-      }
-      : {};
+          behavior: 'padding' as const,
+          keyboardVerticalOffset: insets.top + 56,
+        }
+      : {
+          behavior: 'height' as const,
+          keyboardVerticalOffset: 0,
+        };
 
   return (
     <KeyboardAvoidingView
@@ -696,16 +706,16 @@ const ChatScreen: React.FC = () => {
                 style={
                   chipAnims[i]
                     ? {
-                      opacity: chipAnims[i],
-                      transform: [
-                        {
-                          translateY: chipAnims[i].interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [8, 0],
-                          }),
-                        },
-                      ],
-                    }
+                        opacity: chipAnims[i],
+                        transform: [
+                          {
+                            translateY: chipAnims[i].interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [8, 0],
+                            }),
+                          },
+                        ],
+                      }
                     : undefined
                 }>
                 <TouchableOpacity
@@ -740,6 +750,7 @@ const ChatScreen: React.FC = () => {
           data={messages}
           renderItem={renderMessage}
           keyExtractor={item => item.id}
+          onContentSizeChange={handleMessageListContentSizeChange}
           contentContainerStyle={styles.messageList}
           ListFooterComponent={
             suggestions.length > 0 && !isGenerating ? (
