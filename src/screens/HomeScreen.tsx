@@ -225,8 +225,12 @@ const HomeScreen = () => {
     );
 
     const loadHistory = useCallback(async () => {
-        const items = await scanStorage.getHistory();
-        dispatch(setHistory(items));
+        try {
+            const items = await scanStorage.getHistory();
+            dispatch(setHistory(items));
+        } catch {
+            dispatch(setHistory([]));
+        }
     }, [dispatch]);
 
     useFocusEffect(
@@ -361,7 +365,7 @@ const HomeScreen = () => {
                                                 styles.summaryThinkingBadge,
                                                 { color: colors.textHint },
                                             ]}>
-                                            {language === 'vi' ? 'Đang suy luận...' : 'Thinking...'}
+                                            {t('common.aiThinking')}
                                         </Text>
                                     ) : null}
                                     {renderSummaryMarkdown(

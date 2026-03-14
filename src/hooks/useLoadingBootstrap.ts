@@ -94,6 +94,12 @@ export function useLoadingBootstrap() {
     );
     const hasNavigatedRef = useRef(false);
 
+    // Keep a ref to the latest t() so retry() always uses current translations
+    // without needing t as a useCallback dependency (which would cause the startup
+    // useEffect cleanup to fire mid-bootstrap and cancel navigation).
+    const tRef = useRef(t);
+    useEffect(() => { tRef.current = t; });
+
     const animateProgress = useCallback(
         (to: number, duration = 400) => {
             Animated.timing(progressAnim, {
@@ -150,6 +156,13 @@ export function useLoadingBootstrap() {
     }, [navigation]);
 
     const retry = useCallback(async () => {
+        // Capture the latest translation function at call time.
+        // Using tRef instead of a closure over t ensures this callback
+        // does not re-create when i18n language changes, which would
+        // otherwise cause the startup useEffect cleanup to increment
+        // activeRunRef and silently block navigation.
+        // eslint-disable-next-line @typescript-eslint/no-shadow
+        const t = tRef.current;
         const runId = activeRunRef.current + 1;
         activeRunRef.current = runId;
         setHasError(false);
@@ -159,6 +172,10 @@ export function useLoadingBootstrap() {
         setStatusDetailText('');
         setStatusPercent(0);
         hasNavigatedRef.current = false;
+        // Reset model availability so the UI never shows stale "ready" state
+        // from a previous run (important after the user clears app data).
+        dispatch(setModelAvailable(false));
+        dispatch(setModelLoaded(false));
 
         if (navigationTimeoutRef.current) {
             clearTimeout(navigationTimeoutRef.current);
@@ -552,7 +569,8 @@ export function useLoadingBootstrap() {
         dispatch,
         navigateToMain,
         progressAnim,
-        t,
+        // t is intentionally omitted: accessed via tRef.current inside retry()
+        // so that retry() remains stable across i18n language changes.
         updateStatus,
     ]);
 

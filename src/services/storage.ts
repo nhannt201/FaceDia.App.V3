@@ -10,9 +10,12 @@ export const scanStorage = {
   async saveResult(result: ScanResult): Promise<void> {
     // Save full result
     const resultsRaw = await AsyncStorage.getItem(SCAN_RESULTS_KEY);
-    const results: Record<string, ScanResult> = resultsRaw
-      ? JSON.parse(resultsRaw)
-      : {};
+    let results: Record<string, ScanResult> = {};
+    try {
+      results = resultsRaw ? JSON.parse(resultsRaw) : {};
+    } catch {
+      results = {};
+    }
     results[result.id] = result;
 
     // Prune old results if over limit
@@ -29,7 +32,12 @@ export const scanStorage = {
 
     // Save history item
     const historyRaw = await AsyncStorage.getItem(SCAN_HISTORY_KEY);
-    const history: ScanHistoryItem[] = historyRaw ? JSON.parse(historyRaw) : [];
+    let history: ScanHistoryItem[] = [];
+    try {
+      history = historyRaw ? JSON.parse(historyRaw) : [];
+    } catch {
+      history = [];
+    }
     const historyItem: ScanHistoryItem = {
       id: result.id,
       timestamp: result.timestamp,
@@ -46,31 +54,48 @@ export const scanStorage = {
   },
 
   async getHistory(): Promise<ScanHistoryItem[]> {
-    const raw = await AsyncStorage.getItem(SCAN_HISTORY_KEY);
-    return raw ? JSON.parse(raw) : [];
+    try {
+      const raw = await AsyncStorage.getItem(SCAN_HISTORY_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
   },
 
   async getResult(id: string): Promise<ScanResult | null> {
-    const raw = await AsyncStorage.getItem(SCAN_RESULTS_KEY);
-    if (!raw) return null;
-    const results = JSON.parse(raw);
-    return results[id] || null;
+    try {
+      const raw = await AsyncStorage.getItem(SCAN_RESULTS_KEY);
+      if (!raw) return null;
+      const results = JSON.parse(raw);
+      return results[id] || null;
+    } catch {
+      return null;
+    }
   },
 
   async deleteResult(id: string): Promise<void> {
     // Remove from results
     const resultsRaw = await AsyncStorage.getItem(SCAN_RESULTS_KEY);
     if (resultsRaw) {
-      const results = JSON.parse(resultsRaw);
-      delete results[id];
-      await AsyncStorage.setItem(SCAN_RESULTS_KEY, JSON.stringify(results));
+      try {
+        const results = JSON.parse(resultsRaw);
+        delete results[id];
+        await AsyncStorage.setItem(SCAN_RESULTS_KEY, JSON.stringify(results));
+      } catch {
+        // Corrupted results store; remove entirely to prevent repeated failures.
+        await AsyncStorage.removeItem(SCAN_RESULTS_KEY);
+      }
     }
     // Remove from history
     const historyRaw = await AsyncStorage.getItem(SCAN_HISTORY_KEY);
     if (historyRaw) {
-      const history: ScanHistoryItem[] = JSON.parse(historyRaw);
-      const filtered = history.filter(item => item.id !== id);
-      await AsyncStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(filtered));
+      try {
+        const history: ScanHistoryItem[] = JSON.parse(historyRaw);
+        const filtered = history.filter(item => item.id !== id);
+        await AsyncStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(filtered));
+      } catch {
+        await AsyncStorage.removeItem(SCAN_HISTORY_KEY);
+      }
     }
   },
 
