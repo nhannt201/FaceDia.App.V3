@@ -10,7 +10,7 @@ import {
 } from '@/store/slices/settingsSlice';
 import { AppDispatch, RootState } from '@/store/store';
 import { scanStorage } from '@/services/storage';
-import { ThemeMode } from '@/types';
+import { SensitivityPreset, ThemeMode } from '@/types';
 
 export type PermStatus = 'granted' | 'denied' | 'not_asked';
 
@@ -36,10 +36,14 @@ export function useSettingsScreenState() {
     const sensitivityPresets = useMemo(
         () =>
             [
+                { key: 'ultraSensitive', value: 0.01 },
                 { key: 'sensitive', value: 0.05 },
                 { key: 'balanced', value: 0.15 },
                 { key: 'accurate', value: 0.3 },
-            ] as const,
+            ] as const satisfies readonly {
+                key: SensitivityPreset;
+                value: number;
+            }[],
         [],
     );
 

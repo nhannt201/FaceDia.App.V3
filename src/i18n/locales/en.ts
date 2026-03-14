@@ -138,10 +138,12 @@ export default {
     vietnamese: 'Vietnamese',
     sensitivity: 'Detection Sensitivity',
     sensitivityDesc:
-      'Adjust how strictly the scanner detects acne. Sensitive catches more, Accurate shows only confident results.',
+      'Adjust how strictly the scanner detects acne. Ultra Sensitive catches more but may add noise, Accurate shows only confident results.',
+    presetUltraSensitive: 'Ultra Sensitive',
     presetSensitive: 'Sensitive',
     presetBalanced: 'Balanced',
     presetAccurate: 'Accurate',
+    presetUltraSensitiveDesc: 'Catch very small signals, with more noise risk (1%)',
     presetSensitiveDesc: 'Catch more potential issues (5%)',
     presetBalancedDesc: 'Best overall accuracy (15%)',
     presetAccurateDesc: 'Fewer but more precise results (30%)',

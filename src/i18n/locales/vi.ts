@@ -138,10 +138,13 @@ export default {
     vietnamese: 'Tiếng Việt',
     sensitivity: 'Độ nhạy phát hiện',
     sensitivityDesc:
-      'Điều chỉnh mức phát hiện mụn. Nhạy bắt nhiều hơn, Chính xác chỉ hiển kết quả tin cậy.',
+      'Điều chỉnh mức phát hiện mụn. Cực nhạy bắt nhiều hơn nhưng dễ nhiễu hơn, Chính xác chỉ hiển thị kết quả tin cậy.',
+    presetUltraSensitive: 'Cực nhạy',
     presetSensitive: 'Nhạy',
     presetBalanced: 'Cân bằng',
     presetAccurate: 'Chính xác',
+    presetUltraSensitiveDesc:
+      'Bắt rất nhiều dấu hiệu nhỏ, dễ có nhiễu hơn (1%)',
     presetSensitiveDesc: 'Bắt nhiều vấn đề tiềm ẩn hơn (5%)',
     presetBalancedDesc: 'Độ chính xác tổng thể tốt nhất (15%)',
     presetAccurateDesc: 'Ít hơn nhưng chính xác hơn (30%)',

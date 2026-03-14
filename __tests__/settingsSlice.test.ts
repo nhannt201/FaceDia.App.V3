@@ -61,6 +61,11 @@ describe('settingsSlice', () => {
     expect(state.sensitivity).toBe(0.2);
   });
 
+  it('setSensitivity supports ultra sensitive preset threshold', () => {
+    const state = settingsReducer(initialState, setSensitivity(0.02));
+    expect(state.sensitivity).toBe(0.02);
+  });
+
   it('setReasoningEnabled changes reasoningEnabled', () => {
     const state = settingsReducer(initialState, setReasoningEnabled(true));
     expect(state.reasoningEnabled).toBe(true);
