@@ -101,15 +101,15 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     min_p: 0.12,
   },
   balanced: {
-    temperature: 0.58,
-    top_p: 0.85,
+    temperature: 0.6,
+    top_p: 0.9,
     chatMaxTokens: 960,
     subtitleMaxTokens: 120,
     historySummaryMaxTokens: 380,
     resultAnalysisMaxTokens: 1024,
     suggestionsMaxTokens: 140,
     dynamicQuestionsMaxTokens: 160,
-    penalty_repeat: 1.14,
+    penalty_repeat: 1.1,
     min_p: 0.07,
   },
   quality: {

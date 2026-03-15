@@ -45,16 +45,21 @@ export default {
     debugPayloadMissing:
       'Payload AI của bản debug đang thiếu hoặc chưa đầy đủ. Hãy chạy lại yarn android và chờ bước push model mã hóa hoàn tất.',
     waitingFacts: [
-      'Quét mụn AI bảo mật, xử lý ngay trên thiết bị của bạn.',
-      'Trợ lý AI da liễu cục bộ đang được chuẩn bị để dùng ngoại tuyến.',
-      'Ảnh da và nội dung chat được ưu tiên giữ riêng tư trên máy.',
-      'Mô hình quét mụn đang được khôi phục để quét ngay trên thiết bị.',
-      'Acnoryx có thể quét mụn cục bộ sau khi hoàn tất dữ liệu AI cần thiết.',
-      'Trợ lý AI offline giúp bạn hỏi nhanh về chăm sóc da cơ bản.',
-      'Quét mụn tại chỗ giúp phản hồi nhanh hơn khi mạng yếu hoặc không có mạng.',
-      'Dữ liệu AI có thể được khôi phục tự động nếu bạn từng xóa dữ liệu ứng dụng.',
-      'Mô hình chat cục bộ đang được chuẩn bị để trao đổi riêng tư hơn về da.',
-      'Chúng tôi đang nạp đủ mô hình để quét da và hỗ trợ chat AI ngay trên máy.',
+      'Đang chuẩn bị mọi thứ cho bạn...',
+      'Trợ lý da liễu sắp sẵn sàng rồi!',
+      'Đang thiết lập AI chăm sóc da riêng cho bạn...',
+      'Chờ chút nhé — đang khởi động bộ quét mụn.',
+      'Sắp xong rồi! Đang tải công cụ phân tích da.',
+      'Đợi tí nha — trợ lý AI đang khởi động.',
+      'Chuẩn bị giúp bạn hiểu làn da rõ hơn...',
+      'Đang tải trợ lý riêng về chăm sóc da...',
+      'Công cụ chăm sóc mụn đang trên đường đến!',
+      'Chờ chút xíu — đang chuẩn bị cho bạn nè.',
+      'Một chút nữa thôi là trợ lý da sẵn sàng.',
+      'Cái gì tốt cũng cần chút thời gian — AI đang tải.',
+      'Đang mang trợ lý chăm sóc da đến cho bạn...',
+      'Chuyên gia da riêng của bạn đang sẵn sàng!',
+      'Sắp xong — sẵn sàng đồng hành cùng làn da bạn.',
     ],
   },
   home: {
@@ -72,6 +77,14 @@ export default {
     historyTitle: 'Lịch sử quét',
     historySummaryTitle: 'Tóm tắt xu hướng da',
     historySummaryRefreshing: 'Đang làm mới tóm tắt...',
+    insightOneClean:
+      'Lần quét gần nhất chưa ghi nhận mụn rõ ràng. Hãy theo dõi thêm các lần quét sau để bắt đầu thấy xu hướng da.',
+    insightOneAcne:
+      'Lần quét gần nhất nổi bật với {{type}} khoảng {{percent}}%. Hãy theo dõi thêm các lần quét sau để bắt đầu thấy xu hướng da rõ hơn.',
+    insightMultiClean:
+      'Lần quét mới nhất chưa ghi nhận mụn rõ ràng. Hiện đã có {{count}} lần quét gần đây để bạn tiếp tục theo dõi xu hướng da.',
+    insightMultiAcne:
+      'Lần quét mới nhất nổi bật với {{type}} khoảng {{percent}}%. Hiện đã có {{count}} lần quét gần đây để theo dõi xu hướng da.',
     noHistory: 'Chưa có lần quét nào. Nhấn "Quét ngay" để bắt đầu nhé!',
     scanClean: 'Da sạch — không phát hiện mụn',
     deleteConfirm: 'Bạn có chắc chắn muốn xóa lần quét này không?',
@@ -149,6 +162,7 @@ export default {
     presetBalancedDesc: 'Độ chính xác tổng thể tốt nhất (15%)',
     presetAccurateDesc: 'Ít hơn nhưng chính xác hơn (30%)',
     chatModel: 'Mô hình AI Chat',
+    chatModelVersion: 'Mô hình chat',
     chatModelDesc:
       'Mô hình lớn hơn thông minh hơn nhưng cần nhiều bộ nhớ hơn. Mô hình này chỉ dùng cho trợ lý chat.',
     aiEval: 'Phân tích vùng mụn bằng AI',

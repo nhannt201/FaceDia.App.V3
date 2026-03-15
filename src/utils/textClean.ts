@@ -8,9 +8,16 @@
  */
 export function cleanResponse(text: string): string {
   let cleaned = text;
-  // Remove thinking tags
+  // Remove thinking tags (paired)
   cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/g, '');
+  // Remove unclosed <think> at end
   cleaned = cleaned.replace(/<think>[\s\S]*/g, '');
+  // Handle bare </think> without opening tag: strip everything before it
+  if (cleaned.includes('</think>')) {
+    cleaned = cleaned.substring(
+      cleaned.lastIndexOf('</think>') + '</think>'.length,
+    );
+  }
   // Collapse 3+ newlines to 2
   cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
   // Remove whitespace-only lines

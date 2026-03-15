@@ -5,9 +5,20 @@ import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { ScreenName } from '@/navigation/ScreenName';
 import {
+    initChat,
     isModelAvailable as checkModelFile,
+    generateHomeSubtitle,
+    generateDynamicQuestions,
+    generateHistorySummary,
 } from '@/services/chatService';
+import {
+    setCachedSubtitle,
+    setCachedDynamicQuestions,
+    setCachedHistorySummary,
+} from '@/services/prefetchCache';
+import { scanStorage } from '@/services/storage';
 import { setModelAvailable, setModelLoaded } from '@/store/slices/chatSlice';
+import { setHistory } from '@/store/slices/scanSlice';
 import { setResponseQuality } from '@/store/slices/settingsSlice';
 import {
     AppDispatch,
@@ -17,7 +28,7 @@ import {
 } from '@/store/store';
 import { getDevicePerf } from '@/utils/devicePerf';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
-import type { ResponseQuality } from '@/types';
+import type { ResponseQuality, ScanHistoryItem } from '@/types';
 
 const { AssetPackModule } = NativeModules;
 
@@ -355,6 +366,47 @@ export function useLoadingBootstrap() {
 
                 try {
                     await AssetPackModule.fetchModels();
+
+                    // Verify packs are truly ready (Google Play may still
+                    // be downloading in the background after fetchModels resolves,
+                    // especially after the user clears app data).
+                    let verifyStatus = await queryModelsStatus();
+                    const allPacksReady = () =>
+                        packsToDownload.every(pack =>
+                            pack === 'scan'
+                                ? verifyStatus.scanPackReady
+                                : verifyStatus.chatPackReady,
+                        );
+
+                    if (!allPacksReady()) {
+                        updateStatus(t('loading.downloadingPacks'));
+                        const maxWaitMs = 10 * 60 * 1000;
+                        const start = Date.now();
+                        while (
+                            runId === activeRunRef.current &&
+                            !allPacksReady() &&
+                            Date.now() - start < maxWaitMs
+                        ) {
+                            await new Promise(r => setTimeout(r, 2000));
+                            if (runId !== activeRunRef.current) break;
+                            verifyStatus = await queryModelsStatus();
+                            // Update individual pack progress for those now ready
+                            packsToDownload.forEach(pack => {
+                                const ready =
+                                    pack === 'scan'
+                                        ? verifyStatus.scanPackReady
+                                        : verifyStatus.chatPackReady;
+                                if (ready && packProgress[pack].progress < 1) {
+                                    packProgress[pack] = {
+                                        ...packProgress[pack],
+                                        progress: 1,
+                                    };
+                                }
+                            });
+                            updateCombinedDownloadProgress();
+                        }
+                    }
+
                     packsToDownload.forEach(pack => {
                         packProgress[pack] = {
                             ...packProgress[pack],
@@ -544,6 +596,57 @@ export function useLoadingBootstrap() {
 
             if (!hasSavedResponseQuality) {
                 await autoSelectQuality();
+            }
+
+            // ── Pre-fetch: load chat model into memory and fire LLM ──
+            // requests early so results are ready when the user enters
+            // Home / Chat screens.
+            const currentState = store.getState() as RootState;
+            const lang = currentState.settings.language;
+
+            try {
+                updateStatus(t('loading.loadingChatModel'));
+                const chatReady = await initChat(chatModel, { profile: 'chat' });
+                dispatch(setModelLoaded(chatReady));
+
+                if (chatReady && runId === activeRunRef.current) {
+                    // Load scan history into Redux early
+                    const historyItems = await scanStorage.getHistory();
+                    dispatch(setHistory(historyItems));
+
+                    // Priority 1: always pre-generate the Home greeting subtitle.
+                    generateHomeSubtitle(lang)
+                        .promise.then(text => setCachedSubtitle(text))
+                        .catch(() => {});
+
+                    // Priority 2a: recent history exists → pre-generate Home trend summary card.
+                    // Priority 2b: no history yet → pre-generate Chat dynamic questions instead.
+                    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+                    const recentItems = (historyItems as ScanHistoryItem[]).filter(
+                        item => item.timestamp >= thirtyDaysAgo,
+                    );
+                    if (recentItems.length > 0) {
+                        const summaryItems = recentItems.slice(0, 10);
+                        const summaryInput =
+                            `${summaryItems.length} ${lang === 'vi' ? 'lần quét trong 30 ngày' : 'scans in 30 days'}. ` +
+                            summaryItems
+                                .map(
+                                    (item, i) =>
+                                        `${lang === 'vi' ? 'Lần' : 'Scan'} ${i + 1}: ${t(`acneTypes.${item.topAcneType}`)} ${item.topAcnePercent}%`,
+                                )
+                                .join('. ') +
+                            '.';
+                        generateHistorySummary(summaryInput, lang)
+                            .promise.then(text => setCachedHistorySummary(text))
+                            .catch(() => {});
+                    } else {
+                        generateDynamicQuestions(lang)
+                            .promise.then(qs => setCachedDynamicQuestions(qs))
+                            .catch(() => {});
+                    }
+                }
+            } catch {
+                // Non-fatal: model will be loaded later by the screens
             }
 
             updateOverallProgress(STAGE_PROGRESS.ready);

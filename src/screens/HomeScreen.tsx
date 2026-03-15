@@ -136,31 +136,6 @@ const HomeScreen = () => {
                     return;
                 }
 
-                if (/^>\s?/.test(trimmed)) {
-                    const content = trimmed.replace(/^>\s?/, '');
-                    elements.push(
-                        <View
-                            key={`blockquote-${index}`}
-                            style={[
-                                styles.summaryBlockquote,
-                                {
-                                    borderLeftColor: colors.primary,
-                                    backgroundColor: colors.primaryLight,
-                                },
-                            ]}>
-                            <Text
-                                style={[
-                                    styles.summaryText,
-                                    thinkingTextStyle,
-                                    { color: textColor },
-                                ]}>
-                                {renderInlineMarkdown(content, textColor)}
-                            </Text>
-                        </View>,
-                    );
-                    return;
-                }
-
                 if (/^[-•*]\s/.test(trimmed)) {
                     const content = trimmed.replace(/^[-•*]\s/, '');
                     elements.push(

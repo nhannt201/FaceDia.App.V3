@@ -28,6 +28,7 @@ import {
   SettingsAISection,
   DisclaimerBanner,
 } from '@/components';
+import { AI_VERSIONS } from '@/configs/version';
 import { useSettingsScreenState } from '@/hooks/useSettingsScreenState';
 const appVersion: string = require('../../package.json').version;
 
@@ -194,7 +195,7 @@ const SettingsScreen = () => {
                 {t('settings.detectionModel')}
               </Text>
               <Text style={[styles.versionValue, { color: colors.primary }]}>
-                v0.0.1
+                {AI_VERSIONS.scan}
               </Text>
             </View>
             <View style={styles.versionRow}>
@@ -202,7 +203,7 @@ const SettingsScreen = () => {
                 {t('settings.classificationModel')}
               </Text>
               <Text style={[styles.versionValue, { color: colors.primary }]}>
-                v0.0.1
+                {AI_VERSIONS.scan}
               </Text>
             </View>
             <Text style={styles.sensitivityDesc}>

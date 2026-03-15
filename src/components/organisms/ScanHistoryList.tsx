@@ -1,12 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { CheckCircle } from 'lucide-react-native';
+import { CheckCircle, ChevronDown } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
 import { ScanHistoryItem } from '@/types';
 import { useTranslation } from 'react-i18next';
+
+const ITEMS_PER_PAGE = 20;
 
 interface ScanHistoryListProps {
   items: ScanHistoryItem[];
@@ -48,6 +50,17 @@ const ScanHistoryList = ({
   const { t } = useTranslation();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
+
+  const visibleItems = useMemo(
+    () => items.slice(0, visibleCount),
+    [items, visibleCount],
+  );
+  const hasMore = items.length > visibleCount;
+
+  const handleShowMore = useCallback(() => {
+    setVisibleCount(prev => prev + ITEMS_PER_PAGE);
+  }, []);
 
   if (items.length === 0) {
     return (
@@ -60,7 +73,7 @@ const ScanHistoryList = ({
 
   return (
     <View>
-      {items.map(item => {
+      {visibleItems.map(item => {
         const isClean = item.totalDetections === 0;
         const dotColor = isClean
           ? colors.primary
@@ -123,6 +136,17 @@ const ScanHistoryList = ({
           </TouchableOpacity>
         );
       })}
+      {hasMore && (
+        <TouchableOpacity
+          style={styles.showMoreBtn}
+          onPress={handleShowMore}
+          activeOpacity={0.7}>
+          <ChevronDown size={16} color={colors.primary} strokeWidth={2} />
+          <Text style={[styles.showMoreText, { color: colors.primary }]}>
+            {t('home.scans', { count: items.length - visibleCount })}
+          </Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -204,6 +228,17 @@ const createStyles = (colors: ColorPalette) =>
       color: colors.textSecondary,
       textAlign: 'center',
       paddingHorizontal: Spacing.xl,
+    },
+    showMoreBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: Spacing.md,
+      gap: 6,
+    },
+    showMoreText: {
+      ...Typography.captionMedium,
+      fontWeight: '600',
     },
   });
 

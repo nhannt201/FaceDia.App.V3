@@ -109,11 +109,24 @@ export async function initChat(
     await pendingInit.promise;
   }
 
-  if (
-    context &&
-    (currentModelSize !== size || currentRuntimeProfile !== profile)
-  ) {
-    await releaseChat();
+  if (context) {
+    if (currentModelSize === size && currentRuntimeProfile !== profile) {
+      // Same model — only profile changed (e.g. 'chat' ↔ 'analysis').
+      // Profile only determines n_batch which is fixed when initLlama() was
+      // called; releasing the context to "switch" profile is unnecessary AND
+      // dangerous: if background LLM jobs (subtitle / dynamic-questions) are
+      // still in flight the native lm_ggml_threadpool_free() tries to
+      // pthread_join already-active worker threads and calls abort() → SIGABRT.
+      currentRuntimeProfile = profile;
+      return true;
+    }
+    if (currentModelSize !== size) {
+      // Different model: must reload. Cancel all pending / running LLM jobs
+      // first to avoid use-after-free in the native llama context destructor.
+      llmQueue.cancelAll();
+      await new Promise<void>(r => setTimeout(r, 300));
+      await releaseChat();
+    }
   }
 
   const modelPath = await getModelPath(size);
@@ -214,6 +227,8 @@ async function completeRaw(
 
   // Stream filter: strip thinking tags, collect thinking content separately.
   // Tags can arrive split across chunks or mixed with regular text, so parse incrementally.
+  // Start false — the loop handles bare </think> (model omits opening tag) by routing
+  // everything before the close tag into thinking content.
   let inThinkingBlock = false;
   let accumulated = '';
   let thinkingAccumulated = '';
@@ -269,6 +284,14 @@ async function completeRaw(
         continue;
       }
 
+      // Bare </think> before any <think>: the model emitted thinking without the opening tag.
+      // Route everything before </think> to thinking content, then continue as visible text.
+      if (closeIdx !== -1 && (openIdx === -1 || closeIdx < openIdx)) {
+        pushThinkingText(parseBuffer.slice(0, closeIdx));
+        parseBuffer = parseBuffer.slice(closeIdx + '</think>'.length);
+        continue;
+      }
+
       if (openIdx === -1) {
         const safeLen = Math.max(0, parseBuffer.length - '<think>'.length);
         if (safeLen === 0) break;
@@ -295,6 +318,13 @@ async function completeRaw(
     parseBuffer = '';
   };
 
+  // Stop native completion immediately when the abort signal fires so the
+  // llmQueue can start the next higher-priority job without waiting out
+  // the current generation token budget.
+  const abortListener = () => context?.stopCompletion();
+  signal?.addEventListener('abort', abortListener);
+
+  try {
   const result = await context.completion(
     {
       prompt,
@@ -314,8 +344,18 @@ async function completeRaw(
 
   const text = cleanResponse(result.text);
 
-  // Retry once for empty responses (no language/relevance checks)
-  if (text.length < 10 && !signal?.aborted && !loopDetected) {
+  // Detect generic deflections: model refuses/ignores the question instead of answering.
+  // A response counts as a deflection when it is short AND starts with a refusal opener.
+  const looksLikeDeflection = (t: string): boolean => {
+    const s = t.trimStart().toLowerCase();
+    return (
+      t.length < 150 &&
+      /^(xin lỗi|tôi không thể|tôi không biết|i('m| am) (sorry|unable|not able)|i cannot|i don't (have|think)|as an ai)/i.test(s)
+    );
+  };
+
+  // Retry once for empty or deflecting responses
+  if ((text.length < 10 || looksLikeDeflection(text)) && !signal?.aborted && !loopDetected) {
     accumulated = '';
     thinkingAccumulated = '';
     parseBuffer = '';
@@ -339,6 +379,9 @@ async function completeRaw(
   }
 
   return cleanResponse(accumulated || text);
+  } finally {
+    signal?.removeEventListener('abort', abortListener);
+  }
 }
 
 async function completePromptRaw(
@@ -365,6 +408,7 @@ async function completePromptRaw(
   const LOOP_SEARCH_LEN = 600;
   let loopDetected = false;
 
+  // Start false — the loop handles bare </think> (model omits opening tag).
   let inThinkingBlock = false;
   let accumulated = '';
   let thinkingAccumulated = '';
@@ -419,6 +463,14 @@ async function completePromptRaw(
         continue;
       }
 
+      // Bare </think> before any <think>: the model emitted thinking without the opening tag.
+      // Route everything before </think> to thinking content, then continue as visible text.
+      if (closeIdx !== -1 && (openIdx === -1 || closeIdx < openIdx)) {
+        pushThinkingText(parseBuffer.slice(0, closeIdx));
+        parseBuffer = parseBuffer.slice(closeIdx + '</think>'.length);
+        continue;
+      }
+
       if (openIdx === -1) {
         const safeLen = Math.max(0, parseBuffer.length - '<think>'.length);
         if (safeLen === 0) break;
@@ -464,17 +516,24 @@ async function completePromptRaw(
     return cleanResponse(result.text);
   };
 
-  const text = await runOnce(qp.temperature);
+  const abortListener = () => context?.stopCompletion();
+  signal?.addEventListener('abort', abortListener);
 
-  if (text.length < 10 && !signal?.aborted && !loopDetected) {
-    accumulated = '';
-    thinkingAccumulated = '';
-    parseBuffer = '';
-    inThinkingBlock = false;
-    return runOnce(qp.temperature + 0.1);
+  try {
+    const text = await runOnce(qp.temperature);
+
+    if (text.length < 10 && !signal?.aborted && !loopDetected) {
+      accumulated = '';
+      thinkingAccumulated = '';
+      parseBuffer = '';
+      inThinkingBlock = false;
+      return runOnce(qp.temperature + 0.1);
+    }
+
+    return cleanResponse(accumulated || text);
+  } finally {
+    signal?.removeEventListener('abort', abortListener);
   }
-
-  return cleanResponse(accumulated || text);
 }
 
 // ── Queued public API ─────────────────────────────────────────────────
@@ -492,6 +551,7 @@ export function sendMessage(
   const jobId = `chat_${Date.now()}`;
   return llmQueue.enqueue(jobId, signal =>
     completeRaw(history, language, onToken, options, signal),
+  'interactive',
   );
 }
 
@@ -552,13 +612,14 @@ export function generateSuggestions(
       const lines = text
         .split('\n')
         .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
+        .map((l: string) => l.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/^#+\s*/, '').replace(/`([^`]+)`/g, '$1'))
         .filter((l: string) => l.length > 5 && l.length < 100);
 
       return lines.slice(0, 3);
     } catch {
       return [];
     }
-  });
+  }, 'background');
 }
 
 /**
@@ -604,7 +665,7 @@ export function generateHomeSubtitle(
     } catch {
       return '';
     }
-  });
+  }, 'background');
 }
 
 /**
@@ -644,12 +705,13 @@ export function generateDynamicQuestions(
       const lines = text
         .split('\n')
         .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
+        .map((l: string) => l.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/^#+\s*/, '').replace(/`([^`]+)`/g, '$1'))
         .filter((l: string) => l.length > 5 && l.length < 100);
       return lines.slice(0, 4);
     } catch {
       return [];
     }
-  });
+  }, 'background');
 }
 
 /**
@@ -695,5 +757,5 @@ export function generateHistorySummary(
     } catch {
       return '';
     }
-  });
+  }, 'background');
 }

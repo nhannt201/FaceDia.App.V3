@@ -45,16 +45,21 @@ export default {
     debugPayloadMissing:
       'Debug AI payload is missing or incomplete. Run yarn android again and wait for the encrypted model payload push to finish.',
     waitingFacts: [
-      'Private AI acne scanning runs directly on your device.',
-      'Your offline dermatology assistant is being prepared locally.',
-      'Skin photos and AI chat stay privacy-first on device whenever possible.',
-      'The acne scan engine is being restored for on-device use.',
-      'Acnoryx can scan acne locally once the AI data finishes loading.',
-      'Offline AI support helps core features stay useful with limited network access.',
-      'Local chat assistance is being prepared so answers can stay on device.',
-      'The app can recover missing AI data after app storage is cleared.',
-      'On-device scan and chat models are loading to keep the experience private.',
-      'We are preparing both scan and chat AI so the app is ready for offline use.',
+      'Getting everything ready for you...',
+      'Your skin assistant is almost ready!',
+      'Setting up your personal skincare AI...',
+      'Just a moment — preparing your acne scanner.',
+      'Almost there! Loading your skin analysis tools.',
+      'Hold tight — your AI assistant is warming up.',
+      'Preparing to help you understand your skin better.',
+      'Loading your private skincare companion...',
+      'Your acne care tools are on the way!',
+      'Hang in there — we\'re setting things up for you.',
+      'One moment while we get your skin advisor ready.',
+      'Good things take a moment — your AI is loading.',
+      'Bringing your skincare assistant to life...',
+      'Your personal skin expert is loading up!',
+      'Nearly ready to help with your skincare journey.',
     ],
   },
   home: {
@@ -72,6 +77,14 @@ export default {
     historyTitle: 'Scan History',
     historySummaryTitle: 'Skin Trend Summary',
     historySummaryRefreshing: 'Refreshing summary...',
+    insightOneClean:
+      'Your latest scan did not show a clear acne pattern. Keep tracking the next scans to start seeing a skin trend.',
+    insightOneAcne:
+      'Your latest scan is led by {{type}} at about {{percent}}%. Keep tracking the next scans to start seeing a clearer skin trend.',
+    insightMultiClean:
+      'The newest scan does not show a clear acne pattern. You now have {{count}} recent scans to keep tracking your skin trend.',
+    insightMultiAcne:
+      'The newest scan is led by {{type}} at about {{percent}}%. You now have {{count}} recent scans to track your skin trend.',
     noHistory: 'No scans yet. Tap "Start Scan" to begin.',
     scanClean: 'Clear skin — no acne detected',
     deleteConfirm: 'Are you sure you want to delete this scan?',
@@ -148,6 +161,7 @@ export default {
     presetBalancedDesc: 'Best overall accuracy (15%)',
     presetAccurateDesc: 'Fewer but more precise results (30%)',
     chatModel: 'AI Chat Model',
+    chatModelVersion: 'Chat Model',
     chatModelDesc:
       'Larger models are smarter but require more storage and memory. This model is used for the chat assistant only.',
     aiEval: 'AI Zone Analysis',

@@ -1,9 +1,11 @@
 /**
- * Sequential LLM execution queue.
+ * LLM execution queue with priority support.
  *
- * Only one LLM job runs at a time. New jobs wait in a FIFO queue.
- * Each job can be cancelled, which sets an abort flag and calls
- * the provided cancel callback (e.g. stopCompletion).
+ * Only one LLM completion runs at a time (llama.cpp single-context limitation).
+ * Jobs have a priority level: 'interactive' jobs preempt 'background' jobs
+ * by cancelling the running background job and jumping to the front.
+ * This ensures user-facing actions (chat) are never blocked by background
+ * generation (subtitle, suggestions).
  */
 
 /**
@@ -17,8 +19,11 @@ class AbortError extends Error {
   }
 }
 
+export type JobPriority = 'interactive' | 'background';
+
 export interface LlmJob<T = string> {
   id: string;
+  priority: JobPriority;
   execute: (signal: AbortSignal) => Promise<T>;
   resolve: (value: T) => void;
   reject: (reason: unknown) => void;
@@ -39,6 +44,7 @@ class LlmQueue {
   enqueue<T = string>(
     id: string,
     execute: (signal: AbortSignal) => Promise<T>,
+    priority: JobPriority = 'background',
   ): { promise: Promise<T>; cancel: () => void } {
     const abortController = new AbortController();
     let resolve!: (value: T) => void;
@@ -51,13 +57,24 @@ class LlmQueue {
 
     const job: LlmJob<T> = {
       id,
+      priority,
       execute: execute as (signal: AbortSignal) => Promise<unknown>,
       resolve: resolve as (value: unknown) => void,
       reject,
       abortController,
     } as unknown as LlmJob<T>;
 
-    this.queue.push(job as unknown as LlmJob);
+    // Interactive jobs go to front of queue; background jobs go to back
+    if (priority === 'interactive') {
+      this.queue.unshift(job as unknown as LlmJob);
+      // If a background job is running, cancel it so the interactive job starts sooner
+      if (this.running?.priority === 'background') {
+        this.running.abortController.abort();
+      }
+    } else {
+      this.queue.push(job as unknown as LlmJob);
+    }
+
     this.notify();
     this.processNext();
 
@@ -93,6 +110,23 @@ class LlmQueue {
       job.reject(new AbortError('Queue cleared'));
     }
     this.queue = [];
+    this.notify();
+  }
+
+  /** Cancel all background jobs (pending and running). */
+  cancelBackground(): void {
+    if (this.running?.priority === 'background') {
+      this.running.abortController.abort();
+    }
+    const remaining: LlmJob[] = [];
+    for (const job of this.queue) {
+      if (job.priority === 'background') {
+        job.reject(new AbortError('Background job cancelled'));
+      } else {
+        remaining.push(job);
+      }
+    }
+    this.queue = remaining;
     this.notify();
   }
 

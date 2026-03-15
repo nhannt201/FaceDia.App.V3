@@ -39,14 +39,14 @@ export function getSystemPrompt(
         ? ' Be clear, calm, and helpful.'
         : ' Be detailed, practical, calm, and helpful.';
   const groundingNote =
-    ' Base the answer on the user message and provided scan data only. If the input does not support a claim, say that the information is not available or uncertain. Do not invent product details, diagnoses, numbers, routines, timelines, or personal history. Distinguish clearly between observed input, general reference guidance, and uncertainty.';
+    ' Base the answer on the user message and provided scan data only. If you are not confident or the information is not in the input, say clearly that you do not know — do not guess or fabricate. Do not invent product details, diagnoses, numbers, routines, timelines, or personal history. Distinguish clearly between observed input, general reference guidance, and uncertainty.';
   const formattingNote =
     ' Use markdown: ## headings, - bullets, **bold** for key terms. Do not use icons or decorative flourishes.';
   const reasoningNote = _reasoning
     ? ' Reason carefully before answering. Put your reasoning inside <think>...</think>, then provide the final user-facing answer after the closing tag.'
     : ' Do not output hidden reasoning or chain-of-thought. Return only the final user-facing answer.';
 
-  return `You are Acnoryx AI, a dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor.${toneNote} ${groundingNote} ${formattingNote} For medical/skin analysis topics, always add a short disclaimer note.${langNote}${qualityNote}${reasoningNote}`;
+  return `You are Acnoryx AI, a dermatology assistant in the Acnoryx acne scanner app. Your expertise: acne types, causes, treatments, skincare routines. Only answer skincare/dermatology topics. Politely decline unrelated questions. You are NOT a doctor. Always begin your response by directly addressing what the user asked.${toneNote} ${groundingNote} ${formattingNote} For medical/skin analysis topics, always add a short disclaimer note.${langNote}${qualityNote}${reasoningNote}`;
 }
 
 // ── Prompt building (ChatML) ──────────────────────────────────────────
@@ -197,15 +197,23 @@ export function buildHistorySummaryPrompt(
   systemPrompt: string;
   userContent: string;
 } {
-  const sys = getSystemPrompt(language, 'balanced', reasoning);
+  // Use a dedicated system prompt without the medical disclaimer —
+  // the history summary is shown inline on the Home screen where a disclaimer is unhelpful.
+  const reasoningNote = reasoning
+    ? ' Reason carefully. Put your reasoning inside <think>...</think>, then provide the final answer after the closing tag.'
+    : ' Do not output hidden reasoning. Return only the final answer.';
+  const sys =
+    language === 'vi'
+      ? `Bạn là Acnoryx AI, trợ lý da liễu. Tóm tắt dữ liệu lịch sử quét mụn được cung cấp. Hãy rõ ràng, bình tĩnh và hữu ích. Không dùng markdown blockquote (>). Không thêm lưu ý, disclaimer, cảnh báo hay nhắc nhở y tế. Respond in Vietnamese.${reasoningNote}`
+      : `You are Acnoryx AI, a dermatology assistant. Summarize the provided acne scan history data. Be clear, calm, and helpful. Do not use markdown blockquotes (>). Do not add any disclaimer, medical note, or warning.${reasoningNote}`;
   if (language === 'vi') {
     return {
       systemPrompt: sys,
-      userContent: `Dữ liệu lịch sử quét mụn (bắt buộc giữ nguyên tên loại mụn và % chính xác như đã cho, không tự thay đổi hay thêm bớt): ${historySummary}\n\nDựa ĐÚNG vào dữ liệu trên, tóm tắt xu hướng mụn trong 2-3 câu. Quy tắc bắt buộc: chỉ nhắc đến tên loại mụn và phần trăm có trong dữ liệu, không tự thêm loại mụn khác, không thay đổi con số. Nếu chỉ có 1 lần quét, nhận xét nhanh về kết quả đó và khuyến khích quét thêm.`,
+      userContent: `Dữ liệu lịch sử quét mụn (bắt buộc giữ nguyên tên loại mụn và % chính xác như đã cho, không tự thay đổi hay thêm bớt): ${historySummary}\n\nDựa ĐÚNG vào dữ liệu trên, tóm tắt xu hướng mụn trong 2-3 câu. Quy tắc bắt buộc: chỉ nhắc đến tên loại mụn và phần trăm có trong dữ liệu, không tự thêm loại mụn khác, không thay đổi con số, không thêm lưu ý hay disclaimer. Nếu chỉ có 1 lần quét, nhận xét nhanh về kết quả đó và khuyến khích quét thêm.`,
     };
   }
   return {
     systemPrompt: sys,
-    userContent: `Skin scan history data (must keep all acne type names and percentages exactly as given — do not alter, invent, or add any new types or numbers): ${historySummary}\n\nUsing ONLY the data above, summarize the acne trend in 2-3 sentences. Rules: only reference acne type names and percentages that appear verbatim in the data above; do not invent types, change numbers, or draw conclusions not directly supported by the data. If only 1 scan, give a quick observation of that result and encourage more scans.`,
+    userContent: `Skin scan history data (must keep all acne type names and percentages exactly as given — do not alter, invent, or add any new types or numbers): ${historySummary}\n\nUsing ONLY the data above, summarize the acne trend in 2-3 sentences. Rules: only reference acne type names and percentages that appear verbatim in the data above; do not invent types, change numbers, draw conclusions not directly supported by the data, or add any disclaimer or note.  If only 1 scan, give a quick observation of that result and encourage more scans.`,
   };
 }

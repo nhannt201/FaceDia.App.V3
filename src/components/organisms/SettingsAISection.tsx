@@ -22,6 +22,7 @@ import {
 } from '@/store/slices/settingsSlice';
 import { ResponseQuality } from '@/types';
 import { getDevicePerf, type DevicePerfConfig } from '@/utils/devicePerf';
+import { AI_VERSIONS } from '@/configs/version';
 
 const qualityKeys: ResponseQuality[] = ['fast', 'balanced', 'quality'];
 
@@ -82,6 +83,13 @@ const SettingsAISection = () => {
         label={t('settings.reasoning')}
         value={reasoningEnabled ? t('settings.on') : t('settings.off')}
         onPress={() => dispatch(setReasoningEnabled(!reasoningEnabled))}
+      />
+
+      {/* Chat Model Version (read-only) */}
+      <SettingsRow
+        label={t('settings.chatModelVersion')}
+        value={AI_VERSIONS.chat}
+        noBorder
       />
 
       {/* Response Quality Picker */}

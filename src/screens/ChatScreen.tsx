@@ -14,6 +14,7 @@ import {
   FlatList,
   TouchableOpacity,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   Animated,
 } from 'react-native';
@@ -48,6 +49,7 @@ import {
   stopGeneration,
   llmQueue,
 } from '@/services/chatService';
+import { consumeCachedDynamicQuestions } from '@/services/prefetchCache';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import { useTypewriter } from '@/utils/useTypewriter';
 
@@ -290,6 +292,14 @@ const ChatScreen: React.FC = () => {
   // Generate dynamic questions when model is ready and the screen becomes active.
   useEffect(() => {
     if (!isModelLoaded || messages.length > 0) return;
+
+    // Check if loading screen pre-fetched questions
+    const cached = consumeCachedDynamicQuestions();
+    if (cached && cached.length > 0) {
+      setDynamicQuestions(cached);
+      return;
+    }
+
     let cancelled = false;
     setDynamicQuestions([]);
     const gen = generateDynamicQuestions(language, {
@@ -749,20 +759,44 @@ const ChatScreen: React.FC = () => {
     );
   };
 
+  // On Android API 35+ (edge-to-edge), windowSoftInputMode="adjustResize" is
+  // deprecated and the OS no longer shrinks the viewport when the keyboard appears.
+  // We track keyboard height manually and apply it as marginBottom so the layout
+  // correctly lifts above the keyboard without any stale-height artifacts.
+  const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', e => {
+      setAndroidKeyboardHeight(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setAndroidKeyboardHeight(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  // iOS: KAV padding behavior handles everything.
+  // Android: no KAV behavior (adjustResize is unreliable); marginBottom does the work.
   const wrapperProps =
     Platform.OS === 'ios'
       ? {
         behavior: 'padding' as const,
         keyboardVerticalOffset: insets.top + 56,
       }
-      : {
-        behavior: 'height' as const,
-        keyboardVerticalOffset: 0,
-      };
+      : {};
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[
+        styles.container,
+        { backgroundColor: colors.background },
+        Platform.OS === 'android' && androidKeyboardHeight > 0
+          ? { marginBottom: androidKeyboardHeight }
+          : null,
+      ]}
       {...wrapperProps}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
