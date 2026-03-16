@@ -161,7 +161,7 @@ android {
         }
     }
 
-    assetPacks = [":ml_scan_pack", ":ml_chat_pack"]
+    assetPacks = [":ml_scan_pack", ":ml_chat_pack", ":ml_chat_air_pack", ":ml_chat_q8_pack"]
 }
 
 // ── ML Model Encryption ────────────────────────────────────────────
@@ -333,6 +333,52 @@ task encryptChatModel {
     }
 }
 
+// ── Encrypt Air (IQ4_XS) chat model for PAD air pack ─────────────
+task encryptChatAirModel {
+    description = 'Compress + encrypt Air GGUF model into chunked PAD asset format.'
+    group = 'ml'
+
+    doLast {
+        if (modelCertHash.isEmpty()) {
+            throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
+        }
+        // Source: ml_chat_air_pack/models/acnoryx-air.gguf
+        // To prepare: copy acnoryx-air-0.8b-it_iq4_xs.gguf as models/acnoryx-air.gguf
+        def plainFile = file("../ml_chat_air_pack/models/acnoryx-air.gguf")
+        def outputDir = file("../ml_chat_air_pack/src/main/assets/chat-air")
+        if (!plainFile.exists()) {
+            println "⏭ Skipping air model: acnoryx-air.gguf not found in ml_chat_air_pack/models"
+            return
+        }
+        clearEncryptedPayloadFiles(outputDir)
+        def compressedFile = compressModelFileZstd(plainFile)
+        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-air-data", modelCertHash)
+    }
+}
+
+// ── Encrypt Q8 chat model for PAD q8 pack ────────────────────────
+task encryptChatQ8Model {
+    description = 'Compress + encrypt Q8_0 GGUF model into chunked PAD asset format.'
+    group = 'ml'
+
+    doLast {
+        if (modelCertHash.isEmpty()) {
+            throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
+        }
+        // Source: ml_chat_q8_pack/models/acnoryx-q8.gguf
+        // To prepare: copy acnoryx-0.8b-q8_0.gguf as models/acnoryx-q8.gguf
+        def plainFile = file("../ml_chat_q8_pack/models/acnoryx-q8.gguf")
+        def outputDir = file("../ml_chat_q8_pack/src/main/assets/chat-q8")
+        if (!plainFile.exists()) {
+            println "⏭ Skipping q8 model: acnoryx-q8.gguf not found in ml_chat_q8_pack/models"
+            return
+        }
+        clearEncryptedPayloadFiles(outputDir)
+        def compressedFile = compressModelFileZstd(plainFile)
+        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-q8-data", modelCertHash)
+    }
+}
+
 // ── Debug: copy plain scan models from ml_scan_pack/models/ into app assets ─
 // app/src/main/assets/models/ is gitignored and populated here at build time.
 // Release builds never run this task; a clean task removes any stale debug
@@ -374,6 +420,8 @@ tasks.configureEach { task ->
     if (task.name ==~ /merge.*ReleaseAssets/ || task.name ==~ /bundle.*Release.*/) {
         task.dependsOn encryptScanPackModels
         task.dependsOn encryptChatModel
+        task.dependsOn encryptChatAirModel
+        task.dependsOn encryptChatQ8Model
         task.dependsOn cleanDebugScanModels
     }
     // Hook copy task into debug builds so app assets are always fresh.
@@ -398,15 +446,21 @@ task pushChatModelForDebug {
 
     dependsOn encryptScanPackModels
     dependsOn encryptChatModel
+    dependsOn encryptChatAirModel
+    dependsOn encryptChatQ8Model
 
     doLast {
         def execOps = project.services.get(org.gradle.process.ExecOperations)
         def tempRoot = '/data/local/tmp/acnoryx-debug-payload'
         def internalRoot = 'files/debug_payload'
+
+        // All packs (scan + all chat variants)
         def payloadRoots = [
             file('../ml_scan_pack/src/main/assets/detection'),
             file('../ml_scan_pack/src/main/assets/classification'),
             file('../ml_chat_pack/src/main/assets/chat'),
+            file('../ml_chat_air_pack/src/main/assets/chat-air'),
+            file('../ml_chat_q8_pack/src/main/assets/chat-q8'),
         ]
 
         payloadRoots.each { payloadDir ->

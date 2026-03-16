@@ -27,8 +27,9 @@ import {
     store,
 } from '@/store/store';
 import { getDevicePerf } from '@/utils/devicePerf';
+import { getFallbackChatModel, isChatModelAllowed } from '@/utils/devicePerf';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
-import type { ResponseQuality, ScanHistoryItem } from '@/types';
+import type { ResponseQuality, ScanHistoryItem, ChatModelSize } from '@/types';
 
 const { AssetPackModule } = NativeModules;
 
@@ -226,8 +227,19 @@ export function useLoadingBootstrap() {
         try {
             const savedSettings = await loadPersistedSettings();
             const state = store.getState() as RootState;
-            const chatModel = state.settings.chatModel;
+            const perf = await getDevicePerf();
+            const savedChatModel = state.settings.chatModel;
+            const chatModel = isChatModelAllowed(savedChatModel, perf)
+                ? savedChatModel
+                : getFallbackChatModel();
             const hasSavedResponseQuality = savedSettings?.responseQuality != null;
+
+            if (chatModel !== savedChatModel) {
+                store.dispatch({
+                    type: 'settings/setChatModel',
+                    payload: chatModel,
+                });
+            }
 
             updateStatus(t('loading.verifyingAiFiles'));
             updateOverallProgress(STAGE_PROGRESS.verify);
@@ -562,26 +574,45 @@ export function useLoadingBootstrap() {
             updateStatus(t('loading.checkingChatModel'));
             updateOverallProgress(STAGE_PROGRESS.chatVerify);
 
-            try {
-                let chatAvailable = await checkModelFile(chatModel);
+            // Always verify the default (install-time) model is ready.
+            // Non-default variants (air / q8) are only used if already on-disk;
+            // they are never downloaded here — that is handled from Settings.
+            const DEFAULT_CHAT_MODEL: ChatModelSize = 'acnoryx_08b';
+            let resolvedChatModel: ChatModelSize = DEFAULT_CHAT_MODEL;
 
-                if (!chatAvailable && !__DEV__) {
+            try {
+                let defaultAvailable = await checkModelFile(DEFAULT_CHAT_MODEL);
+
+                if (!defaultAvailable && !__DEV__) {
                     updateStatus(t('loading.restoringAiData'));
                     status = await fetchRequiredPacks(await queryModelsStatus());
                     await prepareChatModelFile();
-                    chatAvailable = await checkModelFile(chatModel);
+                    defaultAvailable = await checkModelFile(DEFAULT_CHAT_MODEL);
                 }
 
-                dispatch(setModelAvailable(chatAvailable));
-                dispatch(setModelLoaded(chatAvailable));
-                if (!chatAvailable && __DEV__) {
+                dispatch(setModelAvailable(defaultAvailable));
+                dispatch(setModelLoaded(defaultAvailable));
+                if (!defaultAvailable && __DEV__) {
                     throw createLoadingError(
                         'DEBUG_PAYLOAD_MISSING',
                         'Debug chat payload did not produce a readable model file',
                     );
                 }
-                if (!chatAvailable && !__DEV__) {
+                if (!defaultAvailable && !__DEV__) {
                     throw new Error('Chat model not available');
+                }
+
+                // If user selected a non-default variant and it is already on
+                // disk, use it; otherwise silently fall back to the default.
+                // NOTE: we intentionally do NOT overwrite the Redux/persisted
+                // chatModel when falling back — the user's preference is kept
+                // so they see their choice in Settings and it loads correctly
+                // next time the file is available.
+                if (chatModel !== DEFAULT_CHAT_MODEL) {
+                    const variantAvailable = await checkModelFile(chatModel);
+                    if (variantAvailable) {
+                        resolvedChatModel = chatModel;
+                    }
                 }
             } catch {
                 dispatch(setModelAvailable(false));
@@ -606,7 +637,7 @@ export function useLoadingBootstrap() {
 
             try {
                 updateStatus(t('loading.loadingChatModel'));
-                const chatReady = await initChat(chatModel, { profile: 'chat' });
+                const chatReady = await initChat(resolvedChatModel, { profile: 'chat' });
                 dispatch(setModelLoaded(chatReady));
 
                 if (chatReady && runId === activeRunRef.current) {
@@ -617,7 +648,7 @@ export function useLoadingBootstrap() {
                     // Priority 1: always pre-generate the Home greeting subtitle.
                     generateHomeSubtitle(lang)
                         .promise.then(text => setCachedSubtitle(text))
-                        .catch(() => {});
+                        .catch(() => { });
 
                     // Priority 2a: recent history exists → pre-generate Home trend summary card.
                     // Priority 2b: no history yet → pre-generate Chat dynamic questions instead.
@@ -638,11 +669,11 @@ export function useLoadingBootstrap() {
                             '.';
                         generateHistorySummary(summaryInput, lang)
                             .promise.then(text => setCachedHistorySummary(text))
-                            .catch(() => {});
+                            .catch(() => { });
                     } else {
                         generateDynamicQuestions(lang)
                             .promise.then(qs => setCachedDynamicQuestions(qs))
-                            .catch(() => {});
+                            .catch(() => { });
                     }
                 }
             } catch {

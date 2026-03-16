@@ -1,0 +1,14 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "ml_chat_q8_pack"
+    dynamicDelivery {
+        deliveryType = "on-demand"
+    }
+}
+// Q8_0 GGUF source lives in ml_chat_q8_pack/models/acnoryx-q8.gguf (not bundled).
+// Chunk-encrypted part files (chat-q8-data-01.bin, ...) are written to
+// src/main/assets/chat-q8/ by the encryptChatQ8Model Gradle task.
+//
+// To set up: copy acnoryx-0.8b-q8_0.gguf as models/acnoryx-q8.gguf
+// then run: ./gradlew encryptChatQ8Model

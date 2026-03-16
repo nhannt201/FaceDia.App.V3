@@ -6,6 +6,7 @@
  * n_threads so the LLM runs well on low-end to high-end phones.
  */
 import { NativeModules, Platform } from 'react-native';
+import type { ChatModelSize } from '@/types';
 
 interface MemoryInfo {
   totalMemMB: number;
@@ -27,6 +28,8 @@ export interface DevicePerfConfig {
   /** Which ResponseQuality presets are allowed */
   allowedQualities: readonly string[];
 }
+
+export const HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB = 8192;
 
 const DeviceInfoModule = NativeModules.DeviceInfoModule as
   | { getMemoryInfo: () => Promise<MemoryInfo> }
@@ -155,4 +158,19 @@ export function getCachedDevicePerf(): DevicePerfConfig | null {
  */
 export function resetDevicePerfCache(): void {
   cachedConfig = null;
+}
+
+export function isChatModelAllowed(
+  model: ChatModelSize,
+  perf: Pick<DevicePerfConfig, 'totalMemMB'> | null,
+): boolean {
+  if (model !== 'acnoryx_08b_q8') {
+    return true;
+  }
+
+  return (perf?.totalMemMB ?? 0) >= HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB;
+}
+
+export function getFallbackChatModel(): ChatModelSize {
+  return 'acnoryx_08b';
 }

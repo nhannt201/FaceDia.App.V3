@@ -5,27 +5,54 @@
  * Delivered via Play Asset Delivery (ml_chat_pack), decrypted to filesDir on first launch.
  * All callers share these tuning values.
  */
-import type { ResponseQuality } from '@/types';
+import type { ResponseQuality, ChatModelSize } from '@/types';
 import type { DeviceTier } from '@/utils/devicePerf';
 
 // ── Model definition ──────────────────────────────────────────────────
 
 export interface ModelDef {
-  id: 'acnoryx_08b';
+  id: ChatModelSize;
   displayName: string;
   filename: string;
   format: 'gguf';
   nCtx: number;
+  /** Approximate on-disk size in MB (used for Settings UI hint). */
+  sizeMB: number;
 }
 
-/** On-device chat model metadata used by runtime loading and prompt building. */
-export const MODEL_CONFIG: ModelDef = {
-  id: 'acnoryx_08b',
-  displayName: 'Acnoryx 0.8B',
-  filename: 'acnoryx-chat.gguf',
-  format: 'gguf',
-  nCtx: 2048,
+/** All supported chat model variants. */
+export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
+  // Q2_K — smallest, fastest; slight quality drop
+  acnoryx_08b_air: {
+    id: 'acnoryx_08b_air',
+    displayName: 'Acnoryx Air',
+    filename: 'acnoryx-air.gguf',
+    format: 'gguf',
+    nCtx: 2048,
+    sizeMB: 430,
+  },
+  // Q4_K_M — default, balanced
+  acnoryx_08b: {
+    id: 'acnoryx_08b',
+    displayName: 'Acnoryx Standard',
+    filename: 'acnoryx-chat.gguf',
+    format: 'gguf',
+    nCtx: 2048,
+    sizeMB: 530,
+  },
+  // Q8_0 — best quality; larger file and higher RAM usage
+  acnoryx_08b_q8: {
+    id: 'acnoryx_08b_q8',
+    displayName: 'Acnoryx Max',
+    filename: 'acnoryx-q8.gguf',
+    format: 'gguf',
+    nCtx: 2048,
+    sizeMB: 870,
+  },
 };
+
+/** Default model shipped with the app (Play Store install-time delivery). */
+export const MODEL_CONFIG: ModelDef = MODEL_CONFIGS.acnoryx_08b;
 
 // ── Runtime profiles ──────────────────────────────────────────────────
 
@@ -94,7 +121,7 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     chatMaxTokens: 600,
     subtitleMaxTokens: 80,
     historySummaryMaxTokens: 240,
-    resultAnalysisMaxTokens: 720,
+    resultAnalysisMaxTokens: 960,
     suggestionsMaxTokens: 100,
     dynamicQuestionsMaxTokens: 120,
     penalty_repeat: 1.18,
@@ -106,7 +133,7 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     chatMaxTokens: 960,
     subtitleMaxTokens: 120,
     historySummaryMaxTokens: 380,
-    resultAnalysisMaxTokens: 1024,
+    resultAnalysisMaxTokens: 1344,
     suggestionsMaxTokens: 140,
     dynamicQuestionsMaxTokens: 160,
     penalty_repeat: 1.1,
@@ -118,7 +145,7 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     chatMaxTokens: 1800,
     subtitleMaxTokens: 180,
     historySummaryMaxTokens: 560,
-    resultAnalysisMaxTokens: 1400,
+    resultAnalysisMaxTokens: 1664,
     suggestionsMaxTokens: 200,
     dynamicQuestionsMaxTokens: 240,
     penalty_repeat: 1.1,

@@ -76,12 +76,19 @@ yarn-error.log
 !.yarn/sdks
 !.yarn/versions
 
-# Scan models — populated at debug build time by copyDebugScanModels Gradle task
+# Scan models ï¿½ populated at debug build time by copyDebugScanModels Gradle task
 android/app/src/main/assets/models/
 
 # Chat model source + encrypted output (large binary, not committed)
 android/ml_chat_pack/models/
 android/ml_chat_pack/src/main/assets/chat/
+
+android/ml_chat_q8_pack/models/
+android/ml_chat_q8_pack/src/main/assets/chat-q8/
+
+android/ml_chat_air_pack/models/
+android/ml_chat_air_pack/src/main/assets/chat-air/
+
 android/ml_scan_pack/models/
 android/ml_scan_pack/src/main/assets/detection/
 android/ml_scan_pack/src/main/assets/classification/

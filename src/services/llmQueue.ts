@@ -113,6 +113,24 @@ class LlmQueue {
     this.notify();
   }
 
+  /**
+   * Returns a promise that resolves once no job is actively running.
+   * If idle already, resolves immediately. Falls back after timeoutMs.
+   */
+  waitForIdle(timeoutMs: number = 3000): Promise<void> {
+    if (!this.running) return Promise.resolve();
+    return new Promise<void>(resolve => {
+      const timer = setTimeout(() => { unsub(); resolve(); }, timeoutMs);
+      const unsub = this.onChange(({ running }) => {
+        if (running === null) {
+          clearTimeout(timer);
+          unsub();
+          resolve();
+        }
+      });
+    });
+  }
+
   /** Cancel all background jobs (pending and running). */
   cancelBackground(): void {
     if (this.running?.priority === 'background') {

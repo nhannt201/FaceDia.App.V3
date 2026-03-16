@@ -5,4 +5,6 @@ rootProject.name = 'Acnoryx'
 include ':app'
 include ':ml_scan_pack'
 include ':ml_chat_pack'
+include ':ml_chat_air_pack'
+include ':ml_chat_q8_pack'
 includeBuild('../node_modules/@react-native/gradle-plugin')

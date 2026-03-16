@@ -46,6 +46,7 @@ import {
   sendMessage,
   generateSuggestions,
   generateDynamicQuestions,
+  getLoadedModelSize,
   stopGeneration,
   llmQueue,
 } from '@/services/chatService';
@@ -406,7 +407,7 @@ const ChatScreen: React.FC = () => {
       dispatch(setGenerating(true));
 
       try {
-        const ready = await initChat(chatModel);
+        const ready = await initChat(getLoadedModelSize() ?? chatModel);
         if (!ready) {
           dispatch(updateLastMessage(t('chat.generationFailed')));
           dispatch(setGenerating(false));
@@ -493,7 +494,7 @@ const ChatScreen: React.FC = () => {
       dispatch(setGenerating(true));
 
       try {
-        const ready = await initChat(chatModel);
+        const ready = await initChat(getLoadedModelSize() ?? chatModel);
         if (!ready) {
           dispatch(updateLastMessage(t('chat.generationFailed')));
           dispatch(setGenerating(false));

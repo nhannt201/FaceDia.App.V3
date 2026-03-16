@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
     generateHistorySummary,
     generateHomeSubtitle,
+    getLoadedModelSize,
     initChat,
 } from '@/services/chatService';
 import {
@@ -83,18 +84,18 @@ const buildFallbackHistorySummary = (
         return isClean
             ? t('home.insightOneClean')
             : t('home.insightOneAcne', {
-                  type: latestLabel.toLowerCase(),
-                  percent: latest.topAcnePercent.toFixed(1),
-              });
+                type: latestLabel.toLowerCase(),
+                percent: latest.topAcnePercent.toFixed(1),
+            });
     }
 
     return isClean
         ? t('home.insightMultiClean', { count: recent.length })
         : t('home.insightMultiAcne', {
-              type: latestLabel.toLowerCase(),
-              percent: latest.topAcnePercent.toFixed(1),
-              count: recent.length,
-          });
+            type: latestLabel.toLowerCase(),
+            percent: latest.topAcnePercent.toFixed(1),
+            count: recent.length,
+        });
 };
 
 const stripReasoningLeak = (text: string, language: string): string => {
@@ -176,7 +177,7 @@ export function useHomeInsights({
 
         let cancelled = false;
         const run = async () => {
-            const ready = await initChat(chatModel, { profile: 'analysis' });
+            const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
             if (!ready || cancelled) {
                 return;
             }
@@ -230,7 +231,7 @@ export function useHomeInsights({
 
         let cancelled = false;
         const run = async () => {
-            const ready = await initChat(chatModel, { profile: 'analysis' });
+            const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
             if (!ready || cancelled) {
                 setHistorySummaryLoading(false);
                 return;

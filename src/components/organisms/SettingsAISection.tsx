@@ -1,14 +1,18 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+﻿import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
+  NativeEventEmitter,
+  NativeModules,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronDown, ChevronUp, Check, Lock } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Check, Lock, Download } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
@@ -19,16 +23,42 @@ import {
   setAiEvalEnabled,
   setReasoningEnabled,
   setResponseQuality,
+  setChatModel,
 } from '@/store/slices/settingsSlice';
-import { ResponseQuality } from '@/types';
-import { getDevicePerf, type DevicePerfConfig } from '@/utils/devicePerf';
-import { AI_VERSIONS } from '@/configs/version';
+import { setModelAvailable, setModelLoaded } from '@/store/slices/chatSlice';
+import { ResponseQuality, ChatModelSize } from '@/types';
+import {
+  getChatVariantStatuses,
+  downloadAndPrepareChatVariant,
+} from '@/services/modelManager';
+import {
+  getDevicePerf,
+  isChatModelAllowed,
+  type DevicePerfConfig,
+} from '@/utils/devicePerf';
+import { ScreenName } from '@/navigation/ScreenName';
+
+const { AssetPackModule } = NativeModules;
 
 const qualityKeys: ResponseQuality[] = ['fast', 'balanced', 'quality'];
+// Ordered small â†’ large
+const modelSizeOrder: ChatModelSize[] = ['acnoryx_08b_air', 'acnoryx_08b', 'acnoryx_08b_q8'];// Desc i18n key per variant (avoids brittle string manipulation)
+const MODEL_LABEL_I18N: Record<ChatModelSize, string> = {
+  acnoryx_08b_air: 'settings.modelAir',
+  acnoryx_08b: 'settings.modelStandard',
+  acnoryx_08b_q8: 'settings.modelMax',
+};
+const MODEL_DESC_I18N: Record<ChatModelSize, string> = {
+  acnoryx_08b_air: 'settings.modelAirDesc',
+  acnoryx_08b: 'settings.modelStandardDesc',
+  acnoryx_08b_q8: 'settings.modelMaxDesc',
+};
+
 
 const SettingsAISection = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
+  const navigation = useNavigation<any>();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -41,16 +71,57 @@ const SettingsAISection = () => {
   const reasoningEnabled = useSelector(
     (state: RootState) => state.settings.reasoningEnabled,
   );
+  const chatModel = useSelector(
+    (state: RootState) => state.settings.chatModel,
+  );
 
   const [qualityPickerOpen, setQualityPickerOpen] = useState(false);
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [perf, setPerf] = useState<DevicePerfConfig | null>(null);
+  const [variantStatuses, setVariantStatuses] = useState<
+    Partial<Record<ChatModelSize, boolean>>
+  >({});
+  const [downloadingSize, setDownloadingSize] = useState<ChatModelSize | null>(null);
+  const [downloadPhase, setDownloadPhase] = useState<'download' | 'decrypt' | null>(null);
+  const [downloadProgress, setDownloadProgress] = useState(0);
+  const cancelDownloadRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     getDevicePerf().then(setPerf);
   }, []);
 
-  const allowed = perf?.allowedQualities ?? qualityKeys;
+  const loadVariantStatuses = useCallback(async () => {
+    try {
+      const statuses = await getChatVariantStatuses();
+      setVariantStatuses(statuses);
+    } catch { }
+  }, []);
 
+  useEffect(() => {
+    loadVariantStatuses();
+  }, [loadVariantStatuses]);
+
+  // Listen to AssetPackProgress during variant download for the download phase
+  useEffect(() => {
+    if (!downloadingSize) return;
+    const emitter = new NativeEventEmitter(AssetPackModule);
+    const sub = emitter.addListener(
+      'AssetPackProgress',
+      (event: { packName?: string; progress?: number }) => {
+        const packName = event.packName ?? '';
+        const isOurPack =
+          (downloadingSize === 'acnoryx_08b_air' && packName.includes('air')) ||
+          (downloadingSize === 'acnoryx_08b_q8' && packName.includes('q8'));
+        if (isOurPack && typeof event.progress === 'number') {
+          setDownloadPhase('download');
+          setDownloadProgress(event.progress);
+        }
+      },
+    );
+    return () => sub.remove();
+  }, [downloadingSize]);
+
+  const allowed = perf?.allowedQualities ?? qualityKeys;
   const currentQualityKey =
     responseQuality.charAt(0).toUpperCase() + responseQuality.slice(1);
 
@@ -58,17 +129,101 @@ const SettingsAISection = () => {
     (p: DevicePerfConfig | null) => {
       if (!p) return '...';
       switch (p.tier) {
-        case 'low':
-          return t('settings.deviceTierLow');
-        case 'mid':
-          return t('settings.deviceTierMid');
-        case 'high':
-          return t('settings.deviceTierHigh');
-        case 'ultra':
-          return t('settings.deviceTierUltra');
+        case 'low': return t('settings.deviceTierLow');
+        case 'mid': return t('settings.deviceTierMid');
+        case 'high': return t('settings.deviceTierHigh');
+        case 'ultra': return t('settings.deviceTierUltra');
       }
     },
     [t],
+  );
+
+  const modelSummaryLabel = useCallback(
+    (size: ChatModelSize) => t(MODEL_LABEL_I18N[size] as any),
+    [t],
+  );
+
+  const modelDescriptionLabel = useCallback(
+    (size: ChatModelSize) => t(MODEL_DESC_I18N[size] as any),
+    [t],
+  );
+
+  const isModelOptionAllowed = useCallback(
+    (size: ChatModelSize) => {
+      if (size !== 'acnoryx_08b_q8') {
+        return true;
+      }
+
+      return isChatModelAllowed(size, perf);
+    },
+    [perf],
+  );
+
+  const applyModelChange = useCallback(
+    (size: ChatModelSize) => {
+      if (size === chatModel) {
+        return;
+      }
+
+      dispatch(setChatModel(size));
+      dispatch(setModelAvailable(false));
+      dispatch(setModelLoaded(false));
+      navigation.reset({
+        index: 0,
+        routes: [{ name: ScreenName.LOADING }],
+      });
+    },
+    [chatModel, dispatch, navigation],
+  );
+
+  const handleModelSelect = useCallback(
+    async (size: ChatModelSize) => {
+      if (downloadingSize) return; // block while downloading
+      if (!isModelOptionAllowed(size)) return;
+      setModelPickerOpen(false);
+      if (size === chatModel) return;
+
+      // In dev mode, all variants are pushed via adb — no download needed.
+      const isInstalled = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_08b');
+
+      if (!isInstalled) {
+        // Start background download
+        setDownloadingSize(size);
+        setDownloadPhase('download');
+        setDownloadProgress(0);
+
+        const { promise, cancel } = downloadAndPrepareChatVariant(size, p => {
+          setDownloadPhase(p.phase);
+          setDownloadProgress(p.progress);
+        });
+        cancelDownloadRef.current = cancel;
+        let shouldApplyModel = false;
+
+        try {
+          const path = await promise;
+          if (path) {
+            setVariantStatuses(prev => ({ ...prev, [size]: true }));
+            shouldApplyModel = true;
+          } else {
+            Alert.alert(t('common.error'), t('settings.modelDownloadFailed'));
+          }
+        } catch {
+          Alert.alert(t('common.error'), t('settings.modelDownloadFailed'));
+        } finally {
+          setDownloadingSize(null);
+          setDownloadPhase(null);
+          setDownloadProgress(0);
+          cancelDownloadRef.current = null;
+        }
+
+        if (shouldApplyModel) {
+          applyModelChange(size);
+        }
+      } else {
+        applyModelChange(size);
+      }
+    },
+    [downloadingSize, isModelOptionAllowed, variantStatuses, chatModel, t, applyModelChange],
   );
 
   return (
@@ -85,14 +240,105 @@ const SettingsAISection = () => {
         onPress={() => dispatch(setReasoningEnabled(!reasoningEnabled))}
       />
 
-      {/* Chat Model Version (read-only) */}
-      <SettingsRow
-        label={t('settings.chatModelVersion')}
-        value={AI_VERSIONS.chat}
-        noBorder
-      />
+      {/* â”€â”€ Chat Model Quality Picker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      <View style={styles.row}>
+        <TouchableOpacity
+          style={styles.dropdownTrigger}
+          onPress={() => !downloadingSize && setModelPickerOpen(!modelPickerOpen)}
+          activeOpacity={downloadingSize ? 1 : 0.7}>
+          <View style={styles.flex1}>
+            <Text style={styles.label}>{t('settings.chatModelQuality')}</Text>
+            <Text style={[styles.dropdownValue, { color: colors.primary }]}>
+              {modelSummaryLabel(chatModel)}
+            </Text>
+            <Text style={styles.dropdownHint}>
+              {modelDescriptionLabel(chatModel)}
+            </Text>
+          </View>
+          {downloadingSize ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : modelPickerOpen ? (
+            <ChevronUp size={20} color={colors.textHint} strokeWidth={2} />
+          ) : (
+            <ChevronDown size={20} color={colors.textHint} strokeWidth={2} />
+          )}
+        </TouchableOpacity>
 
-      {/* Response Quality Picker */}
+        {modelPickerOpen && (
+          <View style={styles.list}>
+            {modelSizeOrder.map(size => {
+              const isActive = chatModel === size;
+              const installed = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_08b');
+              const isDownloading = downloadingSize === size;
+              const isAllowedModel = isModelOptionAllowed(size);
+              return (
+                <TouchableOpacity
+                  key={size}
+                  onPress={() => handleModelSelect(size)}
+                  disabled={!!downloadingSize || !isAllowedModel}
+                  style={[
+                    styles.option,
+                    isActive && {
+                      backgroundColor: colors.primaryLight,
+                      borderColor: colors.primary,
+                    },
+                    !isAllowedModel && styles.optionDisabled,
+                    !!downloadingSize && !isDownloading && styles.optionDisabled,
+                  ]}>
+                  <View style={styles.optionInfo}>
+                    <View style={styles.flex1}>
+                      <View style={styles.optionLabelRow}>
+                        <Text
+                          style={[
+                            styles.optionLabel,
+                            {
+                              color: isActive
+                                ? colors.primary
+                                : colors.textPrimary,
+                            },
+                          ]}>
+                          {modelSummaryLabel(size)}
+                        </Text>
+                        {!isAllowedModel && (
+                          <Lock
+                            size={13}
+                            color={colors.textHint}
+                            strokeWidth={2}
+                            style={{ marginLeft: 4 }}
+                          />
+                        )}
+                      </View>
+                      <Text
+                        style={[
+                          styles.optionDesc,
+                          {
+                            color: !isAllowedModel
+                              ? colors.textHint
+                              : isActive
+                                ? colors.primary
+                                : colors.textHint,
+                          },
+                        ]}>
+                        {!isAllowedModel
+                          ? t('settings.modelNeedMoreRAM')
+                          : modelDescriptionLabel(size)}
+                      </Text>
+                    </View>
+                    {isActive && installed && (
+                      <Check size={18} color={colors.primary} strokeWidth={2.5} />
+                    )}
+                    {!isAllowedModel && !isDownloading ? null : !installed && !isDownloading && (
+                      <Download size={16} color={colors.textHint} strokeWidth={2} />
+                    )}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      {/* ─── Response Quality Picker ─────────────────────────────────── */}
       <View style={styles.row}>
         <TouchableOpacity
           style={styles.dropdownTrigger}
@@ -175,11 +421,7 @@ const SettingsAISection = () => {
                       </Text>
                     </View>
                     {isActive && isAllowed && (
-                      <Check
-                        size={18}
-                        color={colors.primary}
-                        strokeWidth={2.5}
-                      />
+                      <Check size={18} color={colors.primary} strokeWidth={2.5} />
                     )}
                   </View>
                 </TouchableOpacity>
@@ -187,7 +429,6 @@ const SettingsAISection = () => {
             })}
           </View>
         )}
-        <Text style={styles.desc}>{t('settings.responseQualityDesc')}</Text>
       </View>
 
       {/* Device Performance (read-only) */}
@@ -237,6 +478,11 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.caption,
       marginTop: 2,
     },
+    dropdownHint: {
+      ...Typography.small,
+      color: colors.textHint,
+      marginTop: 2,
+    },
     list: {
       marginTop: Spacing.sm,
       gap: Spacing.xs,
@@ -270,6 +516,22 @@ const createStyles = (colors: ColorPalette) =>
     optionDesc: {
       ...Typography.small,
       marginTop: 2,
+    },
+    optionStatusLabel: {
+      ...Typography.small,
+      marginTop: 2,
+      fontStyle: 'italic',
+    },
+    progressBar: {
+      height: 3,
+      borderRadius: 2,
+      backgroundColor: '#e0e0e0',
+      marginTop: 4,
+      overflow: 'hidden',
+    },
+    progressFill: {
+      height: '100%',
+      borderRadius: 2,
     },
     desc: {
       ...Typography.small,

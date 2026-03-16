@@ -1,0 +1,14 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "ml_chat_air_pack"
+    dynamicDelivery {
+        deliveryType = "on-demand"
+    }
+}
+// Air (IQ4_XS) GGUF source lives in ml_chat_air_pack/models/acnoryx-air.gguf (not bundled).
+// Chunk-encrypted part files (chat-air-data-01.bin, ...) are written to
+// src/main/assets/chat-air/ by the encryptChatAirModel Gradle task.
+//
+// To set up: copy acnoryx-air-0.8b-it_iq4_xs.gguf as models/acnoryx-air.gguf
+// then run: ./gradlew encryptChatAirModel

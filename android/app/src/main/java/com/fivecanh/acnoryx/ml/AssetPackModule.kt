@@ -12,6 +12,17 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
+ * Per-variant config: which PAD pack, which asset subdirectory,
+ * which encryption payload stem, and which filename in filesDir.
+ */
+private data class ChatVariantConfig(
+    val packName: String,
+    val assetSubDir: String,
+    val payloadStem: String,
+    val modelFilename: String
+)
+
+/**
  * React Native bridge for Google Play Asset Delivery.
  *
  * Debug builds  → scan models from app assets, chat model from filesDir (downloaded).
@@ -24,14 +35,27 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         private const val TAG = "AssetPackModule"
         const val SCAN_PACK = "ml_scan_pack"
         const val CHAT_PACK = "ml_chat_pack"
+        const val CHAT_AIR_PACK = "ml_chat_air_pack"
+        const val CHAT_Q8_PACK = "ml_chat_q8_pack"
         const val CHAT_MODEL_FILENAME = "acnoryx-chat.gguf"
+        const val CHAT_AIR_MODEL_FILENAME = "acnoryx-air.gguf"
+        const val CHAT_Q8_MODEL_FILENAME = "acnoryx-q8.gguf"
         private const val DET_FILENAME = "model.onnx"
         private const val CLS_FILENAME = "model.tflite"
         private const val MODEL_COMPRESSION = "zstd"
         private const val DEBUG_PAYLOAD_DIR = "debug_payload"
         private const val CHAT_PAYLOAD_STEM = "chat-data"
+        private const val CHAT_AIR_PAYLOAD_STEM = "chat-air-data"
+        private const val CHAT_Q8_PAYLOAD_STEM = "chat-q8-data"
         private const val SCAN_DET_PAYLOAD_STEM = "scan-data-a"
         private const val SCAN_CLS_PAYLOAD_STEM = "scan-data-b"
+
+        // Maps JS sizeId → download/decrypt config for each chat model variant
+        private val CHAT_VARIANTS = mapOf(
+            "acnoryx_08b" to ChatVariantConfig(CHAT_PACK, "chat", CHAT_PAYLOAD_STEM, CHAT_MODEL_FILENAME),
+            "acnoryx_08b_air" to ChatVariantConfig(CHAT_AIR_PACK, "chat-air", CHAT_AIR_PAYLOAD_STEM, CHAT_AIR_MODEL_FILENAME),
+            "acnoryx_08b_q8" to ChatVariantConfig(CHAT_Q8_PACK, "chat-q8", CHAT_Q8_PAYLOAD_STEM, CHAT_Q8_MODEL_FILENAME)
+        )
     }
 
     private var assetPackManager: AssetPackManager? = null
@@ -174,6 +198,9 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                 result.putBoolean("scanReady", hasDebugScanPayload && detUpToDate && clsUpToDate)
                 result.putBoolean("chatPackReady", hasDebugChatPayload)
                 result.putBoolean("chatReady", if (hasDebugChatPayload) chatUpToDate else chatFile.exists())
+                // Also report non-default variant file presence (relevant once user downloaded them)
+                result.putBoolean("chatAirReady", File(filesDir, CHAT_AIR_MODEL_FILENAME).exists())
+                result.putBoolean("chatQ8Ready", File(filesDir, CHAT_Q8_MODEL_FILENAME).exists())
                 if (chatFile.exists()) {
                     result.putString("chatModelPath", chatFile.absolutePath)
                 }
@@ -196,6 +223,8 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                 result.putBoolean("chatPackReady", chatLoc != null)
                 // chatReady only when the decrypted file exists in filesDir.
                 result.putBoolean("chatReady", chatFile.exists())
+                result.putBoolean("chatAirReady", File(filesDir, CHAT_AIR_MODEL_FILENAME).exists())
+                result.putBoolean("chatQ8Ready", File(filesDir, CHAT_Q8_MODEL_FILENAME).exists())
 
                 if (scanLoc?.assetsPath() != null) {
                     result.putString("scanBasePath", scanLoc.assetsPath())
@@ -395,6 +424,214 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
             promise.resolve(if (chatFile.exists()) chatFile.absolutePath else null)
         } catch (e: Exception) {
             promise.reject("ERROR", e.message, e)
+        }
+    }
+
+    /**
+     * Returns the filesDir path for a specific model size, or null if not yet decrypted.
+     * sizeId: "acnoryx_08b" | "acnoryx_08b_air" | "acnoryx_08b_q8"
+     */
+    @ReactMethod
+    fun getChatModelPathForSize(sizeId: String, promise: Promise) {
+        try {
+            val cfg = CHAT_VARIANTS[sizeId]
+            if (cfg == null) {
+                promise.reject("INVALID_SIZE", "Unknown model size: $sizeId")
+                return
+            }
+            val file = File(reactApplicationContext.filesDir, cfg.modelFilename)
+            promise.resolve(if (file.exists()) file.absolutePath else null)
+        } catch (e: Exception) {
+            promise.reject("ERROR", e.message, e)
+        }
+    }
+
+    /**
+     * Returns download/install status for all 3 model variants.
+     * Result: { acnoryx_08b: boolean, acnoryx_08b_air: boolean, acnoryx_08b_q8: boolean }
+     */
+    @ReactMethod
+    fun getChatVariantStatuses(promise: Promise) {
+        try {
+            val filesDir = reactApplicationContext.filesDir
+            val result = Arguments.createMap()
+            CHAT_VARIANTS.forEach { (sizeId, cfg) ->
+                result.putBoolean(sizeId, File(filesDir, cfg.modelFilename).exists())
+            }
+            promise.resolve(result)
+        } catch (e: Exception) {
+            promise.reject("ERROR", e.message, e)
+        }
+    }
+
+    /**
+     * Download (via PAD) and decrypt a non-default chat model variant into filesDir.
+     *
+     * In DEBUG: looks for debug_payload/{assetSubDir}/{payloadStem}-XX.bin files
+     *           pushed via pushChatModelForDebug (or a variant-specific push task).
+     *           If no encrypted debug payload is present, resolves null (non-fatal).
+     *
+     * In Release: fetches ml_chat_air_pack or ml_chat_q8_pack on-demand via PAD,
+     *             emits AssetPackProgress during download,
+     *             emits ChatVariantDownloadProgress during decrypt,
+     *             resolves with absolute path when done.
+     *
+     * sizeId must be "acnoryx_08b_air" or "acnoryx_08b_q8".
+     */
+    @ReactMethod
+    fun downloadAndPrepareChatVariant(sizeId: String, promise: Promise) {
+        val cfg = CHAT_VARIANTS[sizeId]
+        if (cfg == null || sizeId == "acnoryx_08b") {
+            promise.reject("INVALID_SIZE", "Use prepareChatModel() for the default model")
+            return
+        }
+        val destFile = File(reactApplicationContext.filesDir, cfg.modelFilename)
+
+        if (BuildConfig.DEBUG) {
+            val debugEncFiles = getDebugEncryptedPartFiles(cfg.assetSubDir, cfg.payloadStem)
+            if (debugEncFiles.isNotEmpty()) {
+                ioExecutor.execute {
+                    try {
+                        Log.i(TAG, "Decrypting debug variant $sizeId from ${debugEncFiles.size} part(s)")
+                        ModelSecurity.decryptEncryptedFilesToFile(
+                            context = reactApplicationContext,
+                            encFiles = debugEncFiles,
+                            destFile = destFile,
+                            compression = MODEL_COMPRESSION,
+                        ) { progress ->
+                            val params = Arguments.createMap()
+                            params.putString("sizeId", sizeId)
+                            params.putString("phase", "decrypt")
+                            params.putDouble("progress", progress.toDouble())
+                            sendEvent("ChatVariantDownloadProgress", params)
+                        }
+                        promise.resolve(destFile.absolutePath)
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "Debug variant decrypt failed: $sizeId", t)
+                        promise.reject("DECRYPT_ERROR", t.message, t)
+                    }
+                }
+                return
+            }
+            // No debug payload for this variant — not available in debug
+            promise.resolve(if (destFile.exists()) destFile.absolutePath else null)
+            return
+        }
+
+        // Release: PAD on-demand fetch then decrypt
+        val manager = getManager()
+        val packName = cfg.packName
+
+        if (manager.getPackLocation(packName) != null) {
+            // Pack already on-device, just decrypt
+            decryptChatVariantFile(cfg, destFile, sizeId, promise)
+            return
+        }
+
+        // Fetch the on-demand pack
+        var resolved = false
+
+        fun rejectOnce(code: String, msg: String, t: Throwable? = null) {
+            if (resolved) return
+            resolved = true
+            unregisterActiveListener(manager)
+            if (t != null) promise.reject(code, msg, t) else promise.reject(code, msg)
+        }
+
+        fun onPackReady() {
+            if (resolved) return
+            resolved = true
+            unregisterActiveListener(manager)
+            decryptChatVariantFile(cfg, destFile, sizeId, promise)
+        }
+
+        val listener = AssetPackStateUpdateListener { state ->
+            if (state.name() != packName || resolved) return@AssetPackStateUpdateListener
+            emitAssetPackProgress(state)
+            when (state.status()) {
+                AssetPackStatus.COMPLETED -> onPackReady()
+                AssetPackStatus.FAILED -> rejectOnce("FETCH_FAILED", "Asset pack $packName failed")
+                AssetPackStatus.CANCELED -> rejectOnce("FETCH_CANCELED", "Download was canceled")
+                AssetPackStatus.WAITING_FOR_WIFI -> rejectOnce("WAITING_FOR_WIFI", "Waiting for Wi-Fi")
+                AssetPackStatus.REQUIRES_USER_CONFIRMATION ->
+                    rejectOnce("REQUIRES_USER_CONFIRMATION", "User confirmation required")
+                else -> {}
+            }
+        }
+
+        unregisterActiveListener(manager)
+        activeListener = listener
+        manager.registerListener(listener)
+
+        manager.fetch(listOf(packName))
+            .addOnSuccessListener { fetchedStates ->
+                fetchedStates.packStates()[packName]?.let { state ->
+                    emitAssetPackProgress(state)
+                    if (state.status() == AssetPackStatus.COMPLETED) onPackReady()
+                }
+            }
+            .addOnFailureListener { e ->
+                val errorCode = (e as? AssetPackException)?.errorCode
+                val code = when (errorCode) {
+                    AssetPackErrorCode.PACK_UNAVAILABLE -> "PACK_UNAVAILABLE"
+                    AssetPackErrorCode.NETWORK_ERROR -> "NETWORK_ERROR"
+                    AssetPackErrorCode.INSUFFICIENT_STORAGE -> "INSUFFICIENT_STORAGE"
+                    AssetPackErrorCode.ACCESS_DENIED -> "ACCESS_DENIED"
+                    AssetPackErrorCode.APP_NOT_OWNED -> "APP_NOT_OWNED"
+                    AssetPackErrorCode.API_NOT_AVAILABLE -> "PLAY_STORE_UNAVAILABLE"
+                    else -> "FETCH_ERROR"
+                }
+                rejectOnce(code, e.message ?: "Failed to download model pack", e)
+            }
+    }
+
+    /** Decrypt an already-downloaded variant pack into filesDir. */
+    private fun decryptChatVariantFile(
+        cfg: ChatVariantConfig,
+        destFile: File,
+        sizeId: String,
+        promise: Promise
+    ) {
+        ioExecutor.execute {
+            try {
+                val basePath = getManager().getPackLocation(cfg.packName)?.assetsPath()
+                val assetDir = if (basePath != null) File("$basePath/${cfg.assetSubDir}") else null
+                val encFiles = if (assetDir != null) {
+                    getEncryptedPayloadFiles(assetDir, cfg.payloadStem)
+                } else emptyList()
+
+                if (encFiles.isEmpty()) {
+                    promise.reject("NOT_READY", "Encrypted model not found in pack ${cfg.packName}")
+                    return@execute
+                }
+
+                val newestEnc = encFiles.maxOf { it.lastModified() }
+                if (destFile.exists() && destFile.lastModified() >= newestEnc) {
+                    Log.d(TAG, "Variant $sizeId up-to-date: ${destFile.absolutePath}")
+                    promise.resolve(destFile.absolutePath)
+                    return@execute
+                }
+
+                Log.i(TAG, "Decrypting variant $sizeId from ${encFiles.size} part(s)")
+                ModelSecurity.decryptEncryptedFilesToFile(
+                    context = reactApplicationContext,
+                    encFiles = encFiles,
+                    destFile = destFile,
+                    compression = MODEL_COMPRESSION,
+                ) { progress ->
+                    val params = Arguments.createMap()
+                    params.putString("sizeId", sizeId)
+                    params.putString("phase", "decrypt")
+                    params.putDouble("progress", progress.toDouble())
+                    sendEvent("ChatVariantDownloadProgress", params)
+                }
+
+                Log.i(TAG, "Variant $sizeId ready: ${destFile.absolutePath}")
+                promise.resolve(destFile.absolutePath)
+            } catch (t: Throwable) {
+                Log.e(TAG, "decryptChatVariantFile failed: $sizeId", t)
+                promise.reject("DECRYPT_ERROR", t.message, t)
+            }
         }
     }
 

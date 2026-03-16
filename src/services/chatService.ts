@@ -31,10 +31,10 @@ import { getDevicePerf, type DevicePerfConfig } from '@/utils/devicePerf';
 import { cleanResponse } from '@/utils/textClean';
 
 // Re-exports for convenience
-export { MODEL_CONFIG } from '@/configs/llm';
+export { MODEL_CONFIG, MODEL_CONFIGS } from '@/configs/llm';
 export type { ChatRuntimeProfile } from '@/configs/llm';
 export type { ChatHistoryMessage } from '@/configs/prompts';
-export { isModelAvailable, deleteModel } from '@/services/modelManager';
+export { isModelAvailable, deleteModel, downloadAndPrepareChatVariant, getChatVariantStatuses } from '@/services/modelManager';
 export { llmQueue } from '@/services/llmQueue';
 
 // ── Init options ──────────────────────────────────────────────────────
@@ -122,9 +122,11 @@ export async function initChat(
     }
     if (currentModelSize !== size) {
       // Different model: must reload. Cancel all pending / running LLM jobs
-      // first to avoid use-after-free in the native llama context destructor.
-      llmQueue.cancelAll();
-      await new Promise<void>(r => setTimeout(r, 300));
+      // and wait for the native completion to actually finish before releasing
+      // the context — otherwise lm_ggml_threadpool_free tries to pthread_join
+      // still-running worker threads and calls abort() → SIGABRT.
+      llmQueue.cancelAll(); // abort signal fires → stopCompletion() via listener
+      await llmQueue.waitForIdle(4000); // wait for native thread to wind down
       await releaseChat();
     }
   }
@@ -325,46 +327,11 @@ async function completeRaw(
   signal?.addEventListener('abort', abortListener);
 
   try {
-  const result = await context.completion(
-    {
-      prompt,
-      n_predict: nPredict,
-      temperature: qp.temperature,
-      top_p: qp.top_p,
-      penalty_repeat: qp.penalty_repeat,
-      min_p: qp.min_p,
-      stop,
-    },
-    (data: { token: string }) => {
-      filteredOnToken(data.token);
-    },
-  );
-
-  flushRemainingBuffer();
-
-  const text = cleanResponse(result.text);
-
-  // Detect generic deflections: model refuses/ignores the question instead of answering.
-  // A response counts as a deflection when it is short AND starts with a refusal opener.
-  const looksLikeDeflection = (t: string): boolean => {
-    const s = t.trimStart().toLowerCase();
-    return (
-      t.length < 150 &&
-      /^(xin lỗi|tôi không thể|tôi không biết|i('m| am) (sorry|unable|not able)|i cannot|i don't (have|think)|as an ai)/i.test(s)
-    );
-  };
-
-  // Retry once for empty or deflecting responses
-  if ((text.length < 10 || looksLikeDeflection(text)) && !signal?.aborted && !loopDetected) {
-    accumulated = '';
-    thinkingAccumulated = '';
-    parseBuffer = '';
-    inThinkingBlock = false;
-    const retryResult = await context.completion(
+    const result = await context.completion(
       {
         prompt,
         n_predict: nPredict,
-        temperature: qp.temperature + 0.1,
+        temperature: qp.temperature,
         top_p: qp.top_p,
         penalty_repeat: qp.penalty_repeat,
         min_p: qp.min_p,
@@ -374,11 +341,46 @@ async function completeRaw(
         filteredOnToken(data.token);
       },
     );
-    flushRemainingBuffer();
-    return cleanResponse(retryResult.text);
-  }
 
-  return cleanResponse(accumulated || text);
+    flushRemainingBuffer();
+
+    const text = cleanResponse(result.text);
+
+    // Detect generic deflections: model refuses/ignores the question instead of answering.
+    // A response counts as a deflection when it is short AND starts with a refusal opener.
+    const looksLikeDeflection = (t: string): boolean => {
+      const s = t.trimStart().toLowerCase();
+      return (
+        t.length < 150 &&
+        /^(xin lỗi|tôi không thể|tôi không biết|i('m| am) (sorry|unable|not able)|i cannot|i don't (have|think)|as an ai)/i.test(s)
+      );
+    };
+
+    // Retry once for empty or deflecting responses
+    if ((text.length < 10 || looksLikeDeflection(text)) && !signal?.aborted && !loopDetected) {
+      accumulated = '';
+      thinkingAccumulated = '';
+      parseBuffer = '';
+      inThinkingBlock = false;
+      const retryResult = await context.completion(
+        {
+          prompt,
+          n_predict: nPredict,
+          temperature: qp.temperature + 0.1,
+          top_p: qp.top_p,
+          penalty_repeat: qp.penalty_repeat,
+          min_p: qp.min_p,
+          stop,
+        },
+        (data: { token: string }) => {
+          filteredOnToken(data.token);
+        },
+      );
+      flushRemainingBuffer();
+      return cleanResponse(retryResult.text);
+    }
+
+    return cleanResponse(accumulated || text);
   } finally {
     signal?.removeEventListener('abort', abortListener);
   }
@@ -551,7 +553,7 @@ export function sendMessage(
   const jobId = `chat_${Date.now()}`;
   return llmQueue.enqueue(jobId, signal =>
     completeRaw(history, language, onToken, options, signal),
-  'interactive',
+    'interactive',
   );
 }
 

@@ -13,7 +13,7 @@ import { resolveQualityParams } from '@/configs/llm';
 import { clearChat } from '@/store/slices/chatSlice';
 import { AppDispatch, RootState } from '@/store/store';
 import { DetectionDetail, ScanResult } from '@/types';
-import { initChat, llmQueue, sendMessage } from '@/services/chatService';
+import { initChat, getLoadedModelSize, llmQueue, sendMessage } from '@/services/chatService';
 import {
     buildScanOverviewMessage,
     buildZoneEvalMessage,
@@ -233,7 +233,7 @@ export function useResultScreenState({
         );
 
         const runOverview = async () => {
-            const ready = await initChat(chatModel, { profile: 'analysis' });
+            const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
             if (!ready || overviewAbortRef.current) {
                 if (!overviewAbortRef.current) {
                     setAiOverviewLoading(false);
@@ -329,7 +329,7 @@ export function useResultScreenState({
         const userContent = buildZoneEvalMessage(types, confidence, language);
 
         const runAiEval = async () => {
-            const ready = await initChat(chatModel, { profile: 'analysis' });
+            const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
             if (!ready || evalAbortRef.current) {
                 if (!evalAbortRef.current) {
                     setAiEvalLoading(false);

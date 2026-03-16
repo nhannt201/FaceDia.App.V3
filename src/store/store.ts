@@ -71,6 +71,11 @@ export async function loadPersistedSettings(): Promise<Record<
         type: 'settings/setResponseQuality',
         payload: saved.responseQuality,
       });
+    if (saved.chatModel)
+      store.dispatch({
+        type: 'settings/setChatModel',
+        payload: saved.chatModel,
+      });
   }
 
   return saved;
