@@ -29,6 +29,7 @@ export interface DevicePerfConfig {
   allowedQualities: readonly string[];
 }
 
+export const STANDARD_CHAT_MODEL_MIN_RAM_MB = 4096;
 export const HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB = 8192;
 
 const DeviceInfoModule = NativeModules.DeviceInfoModule as
@@ -164,13 +165,27 @@ export function isChatModelAllowed(
   model: ChatModelSize,
   perf: Pick<DevicePerfConfig, 'totalMemMB'> | null,
 ): boolean {
-  if (model !== 'acnoryx_08b_q8') {
-    return true;
+  const totalMB = perf?.totalMemMB ?? 0;
+  if (model === 'acnoryx_08b_q8') {
+    return totalMB >= HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB;
   }
-
-  return (perf?.totalMemMB ?? 0) >= HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB;
+  if (model === 'acnoryx_08b') {
+    return totalMB >= STANDARD_CHAT_MODEL_MIN_RAM_MB;
+  }
+  return true; // acnoryx_08b_air is always allowed
 }
 
-export function getFallbackChatModel(): ChatModelSize {
+export function getFallbackChatModel(perf?: DevicePerfConfig | null): ChatModelSize {
+  if (perf != null && !isChatModelAllowed('acnoryx_08b', perf)) {
+    return 'acnoryx_08b_air';
+  }
   return 'acnoryx_08b';
+}
+
+export function getDefaultChatModel(perf: DevicePerfConfig | null): ChatModelSize {
+  if (!perf) return 'acnoryx_08b';
+  if (perf.tier === 'low') return 'acnoryx_08b_air';
+  if (perf.tier === 'mid') return 'acnoryx_08b';
+  // high / ultra — use max if RAM allows
+  return isChatModelAllowed('acnoryx_08b_q8', perf) ? 'acnoryx_08b_q8' : 'acnoryx_08b';
 }

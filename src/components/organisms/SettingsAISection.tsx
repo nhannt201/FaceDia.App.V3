@@ -9,6 +9,7 @@ import {
   NativeEventEmitter,
   NativeModules,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
@@ -53,6 +54,8 @@ const MODEL_DESC_I18N: Record<ChatModelSize, string> = {
   acnoryx_08b: 'settings.modelStandardDesc',
   acnoryx_08b_q8: 'settings.modelMaxDesc',
 };
+
+const DOWNLOADING_VARIANT_KEY = '@acnoryx_downloading_variant';
 
 
 const SettingsAISection = () => {
@@ -101,7 +104,36 @@ const SettingsAISection = () => {
     loadVariantStatuses();
   }, [loadVariantStatuses]);
 
-  // Listen to AssetPackProgress during variant download for the download phase
+  // Resume an interrupted download that was in progress before the app restarted
+  useEffect(() => {
+    AsyncStorage.getItem(DOWNLOADING_VARIANT_KEY).then(saved => {
+      if (!saved) return;
+      const size = saved as ChatModelSize;
+      setDownloadingSize(size);
+      setDownloadPhase('download');
+      setDownloadProgress(0);
+      const { promise, cancel } = downloadAndPrepareChatVariant(size, p => {
+        setDownloadPhase(p.phase);
+        setDownloadProgress(p.progress);
+      });
+      cancelDownloadRef.current = cancel;
+      promise
+        .then(path => {
+          if (path) {
+            setVariantStatuses(prev => ({ ...prev, [size]: true }));
+            applyModelChange(size);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          AsyncStorage.removeItem(DOWNLOADING_VARIANT_KEY);
+          setDownloadingSize(null);
+          setDownloadPhase(null);
+          setDownloadProgress(0);
+          cancelDownloadRef.current = null;
+        });
+    }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!downloadingSize) return;
     const emitter = new NativeEventEmitter(AssetPackModule);
@@ -149,13 +181,7 @@ const SettingsAISection = () => {
   );
 
   const isModelOptionAllowed = useCallback(
-    (size: ChatModelSize) => {
-      if (size !== 'acnoryx_08b_q8') {
-        return true;
-      }
-
-      return isChatModelAllowed(size, perf);
-    },
+    (size: ChatModelSize) => isChatModelAllowed(size, perf),
     [perf],
   );
 
@@ -191,6 +217,7 @@ const SettingsAISection = () => {
         setDownloadingSize(size);
         setDownloadPhase('download');
         setDownloadProgress(0);
+        await AsyncStorage.setItem(DOWNLOADING_VARIANT_KEY, size);
 
         const { promise, cancel } = downloadAndPrepareChatVariant(size, p => {
           setDownloadPhase(p.phase);
@@ -210,6 +237,7 @@ const SettingsAISection = () => {
         } catch {
           Alert.alert(t('common.error'), t('settings.modelDownloadFailed'));
         } finally {
+          await AsyncStorage.removeItem(DOWNLOADING_VARIANT_KEY);
           setDownloadingSize(null);
           setDownloadPhase(null);
           setDownloadProgress(0);
@@ -336,9 +364,30 @@ const SettingsAISection = () => {
             })}
           </View>
         )}
+        {downloadingSize && (
+          <View style={styles.downloadProgressWrapper}>
+            <Text style={styles.downloadProgressLabel}>
+              {downloadPhase === 'decrypt'
+                ? t('settings.modelDecrypting')
+                : t('settings.modelDownloading')}
+              {' '}{Math.round(downloadProgress * 100)}%
+            </Text>
+            <View style={styles.progressBar}>
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: `${Math.round(downloadProgress * 100)}%` as any,
+                    backgroundColor: colors.primary,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        )}
       </View>
 
-      {/* ─── Response Quality Picker ─────────────────────────────────── */}
+      {/* ─── Response Quality Picker ────────────────────────────────────────── */}
       <View style={styles.row}>
         <TouchableOpacity
           style={styles.dropdownTrigger}
@@ -512,6 +561,14 @@ const createStyles = (colors: ColorPalette) =>
     progressFill: {
       height: '100%',
       borderRadius: 2,
+    },
+    downloadProgressWrapper: {
+      marginTop: Spacing.sm,
+    },
+    downloadProgressLabel: {
+      ...Typography.small,
+      color: colors.textSecondary,
+      marginBottom: 4,
     },
     desc: {
       ...Typography.small,

@@ -3,6 +3,17 @@
  */
 
 /**
+ * Remove common Markdown formatting characters from a plain-text string.
+ * Used to sanitize LLM-generated text before rendering in chips/buttons.
+ */
+export function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, '$1') // **bold**
+    .replace(/\*([^*]+)\*/g, '$1')      // *italic*
+    .replace(/`([^`]+)`/g, '$1');       // `code`
+}
+
+/**
  * Clean up excessive whitespace and formatting artifacts from model output.
  * Removes thinking tags, collapses blank lines, trims edges.
  */

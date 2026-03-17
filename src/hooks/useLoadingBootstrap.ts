@@ -27,7 +27,7 @@ import {
     store,
 } from '@/store/store';
 import { getDevicePerf } from '@/utils/devicePerf';
-import { getFallbackChatModel, isChatModelAllowed } from '@/utils/devicePerf';
+import { getFallbackChatModel, getDefaultChatModel, isChatModelAllowed } from '@/utils/devicePerf';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import type { ResponseQuality, ScanHistoryItem, ChatModelSize } from '@/types';
 
@@ -229,9 +229,12 @@ export function useLoadingBootstrap() {
             const state = store.getState() as RootState;
             const perf = await getDevicePerf();
             const savedChatModel = state.settings.chatModel;
-            const chatModel = isChatModelAllowed(savedChatModel, perf)
-                ? savedChatModel
-                : getFallbackChatModel();
+            const hasSavedChatModel = savedSettings?.chatModel != null;
+            const chatModel = !hasSavedChatModel
+                ? getDefaultChatModel(perf)
+                : isChatModelAllowed(savedChatModel, perf)
+                    ? savedChatModel
+                    : getFallbackChatModel(perf);
             const hasSavedResponseQuality = savedSettings?.responseQuality != null;
 
             if (chatModel !== savedChatModel) {

@@ -213,16 +213,15 @@ export default {
     deviceTierUltra: 'Very High (12+ GB RAM)',
     about: 'About',
     legal: 'Legal',
-    version: 'Version',
     privacy: 'Privacy Policy',
     privacyText:
-      'Skin photos, scan results, and AI chat content are processed on your device. The app does not upload that content to our servers for analysis.',
+      'Your skin photos, scan results, and AI conversations stay on your device. We do not send that personal skin data to our servers for analysis.',
     terms: 'Terms of Service',
     opensInBrowser: 'Opens on web',
     linkOpenFailed: 'Could not open the link. Please try again later.',
     introduction: 'Introduction',
     introText:
-      'Acnoryx is on-device AI for acne care. After the required AI assets are installed, the main features can continue working offline on supported devices.',
+      'Acnoryx is AI for acne care that stays private and runs right on your device.',
     clearData: 'Clear All Data',
     clearDataConfirm:
       'This will delete all scan history and saved images. This action cannot be undone.',
@@ -237,10 +236,10 @@ export default {
     permNotAsked: 'Not Requested',
     dataPrivacy: 'Data Privacy',
     storedData: 'Stored Data',
-    storedDataDesc: 'Scan history and results (stored in app-private storage).',
+    storedDataDesc: 'Scan history and results stored securely in the app\'s private storage.',
     noServerComm: 'No Skin Content Uploads',
     noServerCommDesc:
-      'Skin photos, scan results, and AI chat content are not uploaded to our servers for analysis.',
+      'Skin photos, scan results, and AI chat content stay on your device and are not uploaded to our servers for analysis.',
     theme: 'Theme',
     themeLight: 'Light',
     themeDark: 'Dark',

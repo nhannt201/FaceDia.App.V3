@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
-import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
@@ -83,11 +82,7 @@ const SettingsScreen = () => {
             label={t('settings.theme')}
             value={themeModeLabels[themeMode]}
             onPress={handleThemeToggle}
-          />
-          <SettingsRow
-            label={t('settings.clearData')}
-            onPress={handleClearData}
-            danger
+            noBorder
           />
         </Card>
 
@@ -295,52 +290,28 @@ const SettingsScreen = () => {
         <Card style={styles.card}>
           <SettingsRow
             label={t('settings.about')}
+            value={`v${appVersion}`}
             onPress={() => setShowAbout(!showAbout)}
           />
           {showAbout && (
             <View style={styles.aboutContent}>
-              {/* App Info */}
-              <View style={styles.appInfoHeader}>
-                <LottieView
-                  source={require('@/assets/animations/logo.json')}
-                  autoPlay
-                  loop
-                  style={styles.appLogo}
-                />
-                <Text style={styles.appName}>{t('app.name')}</Text>
-                <Text style={styles.appTagline}>{t('app.tagline')}</Text>
-              </View>
-
-              {/* Version */}
-              <View style={styles.aboutRow}>
-                <Text style={styles.aboutLabel}>{t('settings.version')}</Text>
-                <Text style={styles.aboutValue}>{appVersion}</Text>
-              </View>
-
-              {/* Introduction */}
               <View style={styles.aboutSection}>
-                <Text style={styles.aboutSectionTitle}>
-                  {t('settings.introduction')}
-                </Text>
-                <Text style={styles.aboutText}>{t('settings.introText')}</Text>
-              </View>
-
-              {/* Privacy */}
-              <View style={styles.aboutSection}>
-                <Text style={styles.aboutSectionTitle}>
-                  {t('settings.privacy')}
-                </Text>
                 <Text style={styles.aboutText}>
-                  {t('settings.privacyText')}
+                  {t('settings.introText')}
                 </Text>
               </View>
-
-              {/* Footer */}
-              <Text style={styles.copyright}>
-                © {new Date().getFullYear()} 5CANH APPS
-              </Text>
             </View>
           )}
+        </Card>
+
+        {/* Danger Zone */}
+        <Card style={styles.card}>
+          <SettingsRow
+            label={t('settings.clearData')}
+            onPress={handleClearData}
+            danger
+            noBorder
+          />
         </Card>
       </ScrollView>
     </View>
@@ -376,60 +347,13 @@ const createStyles = (colors: ColorPalette) =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.divider,
     },
-    appInfoHeader: {
-      alignItems: 'center',
-      paddingVertical: Spacing.lg,
-    },
-    appLogo: {
-      width: 96,
-      height: 96,
-      borderRadius: 24,
-      marginBottom: Spacing.sm,
-    },
-    appName: {
-      ...Typography.h3,
-      color: colors.primary,
-    },
-    appTagline: {
-      ...Typography.caption,
-      color: colors.textSecondary,
-      marginTop: 4,
-    },
-    aboutRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingVertical: Spacing.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.divider,
-    },
-    aboutLabel: {
-      ...Typography.bodyMedium,
-      color: colors.textPrimary,
-    },
-    aboutValue: {
-      ...Typography.body,
-      color: colors.textSecondary,
-    },
     aboutSection: {
-      paddingVertical: Spacing.md,
-    },
-    aboutSectionTitle: {
-      ...Typography.captionMedium,
-      color: colors.textPrimary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-      marginBottom: Spacing.sm,
+      paddingVertical: Spacing.xs,
     },
     aboutText: {
       ...Typography.body,
       color: colors.textSecondary,
       lineHeight: 22,
-    },
-    copyright: {
-      ...Typography.small,
-      color: colors.textHint,
-      textAlign: 'center',
-      marginTop: Spacing.lg,
     },
     sectionHeader: {
       paddingHorizontal: Spacing.lg,
@@ -546,20 +470,6 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.small,
       color: colors.textHint,
       marginTop: Spacing.sm,
-    },
-    versionRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: Spacing.xs,
-    },
-    versionLabel: {
-      ...Typography.body,
-      color: colors.textSecondary,
-    },
-    versionValue: {
-      ...Typography.captionMedium,
-      fontWeight: '700',
     },
     modelList: {
       marginTop: Spacing.sm,

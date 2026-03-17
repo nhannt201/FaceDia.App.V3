@@ -52,6 +52,7 @@ import {
 } from '@/services/chatService';
 import { getCachedDynamicQuestions, setCachedDynamicQuestions } from '@/services/prefetchCache';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
+import { stripMarkdown } from '@/utils/textClean';
 import { useTypewriter } from '@/utils/useTypewriter';
 
 // Animated typing dots shown while bot generates a response
@@ -380,7 +381,10 @@ const ChatScreen: React.FC = () => {
   );
 
   const quickSuggestions = useMemo(
-    () => (dynamicQuestions.length > 0 ? dynamicQuestions : fallbackQuestions),
+    () =>
+      (dynamicQuestions.length > 0 ? dynamicQuestions : fallbackQuestions).map(
+        stripMarkdown,
+      ),
     [dynamicQuestions, fallbackQuestions],
   );
 

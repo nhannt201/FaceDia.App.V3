@@ -214,16 +214,15 @@ export default {
     deviceTierUltra: 'Rất cao (12 GB+ RAM)',
     about: 'Về ứng dụng',
     legal: 'Pháp lý',
-    version: 'Phiên bản',
     privacy: 'Chính sách bảo mật',
     privacyText:
-      'Ảnh da, kết quả quét và nội dung chat AI được xử lý trên thiết bị. Ứng dụng không tải các nội dung này lên máy chủ của chúng tôi để phân tích.',
+      'Ảnh da, kết quả quét và nội dung trò chuyện với AI đều được xử lý ngay trên thiết bị của bạn. Ứng dụng không gửi những dữ liệu da liễu cá nhân này lên máy chủ để phân tích.',
     terms: 'Điều khoản dịch vụ',
     opensInBrowser: 'Mở trên web',
     linkOpenFailed: 'Không mở được liên kết. Vui lòng thử lại sau.',
     introduction: 'Giới thiệu',
     introText:
-      'Acnoryx là AI cho da mụn, xử lý ngay trên thiết bị. Sau khi cài xong dữ liệu AI cần thiết, các tính năng chính có thể tiếp tục hoạt động ngoại tuyến trên thiết bị phù hợp.',
+      'Acnoryx là AI cho da mụn, riêng tư và bảo mật, chạy ngay trên thiết bị của bạn.',
     clearData: 'Xóa toàn bộ dữ liệu',
     clearDataConfirm:
       'Thao tác này sẽ xóa toàn bộ lịch sử quét và ảnh đã lưu. Không thể hoàn tác.',
@@ -239,10 +238,10 @@ export default {
     dataPrivacy: 'Quyền riêng tư dữ liệu',
     storedData: 'Dữ liệu lưu trữ',
     storedDataDesc:
-      'Lịch sử quét và kết quả (lưu trong bộ nhớ riêng ứng dụng).',
+      'Lịch sử quét và kết quả được lưu an toàn trong bộ nhớ riêng của ứng dụng.',
     noServerComm: 'Không tải nội dung da lên máy chủ',
     noServerCommDesc:
-      'Ảnh da, kết quả quét và nội dung chat AI không được tải lên máy chủ của chúng tôi để phân tích.',
+      'Ảnh da, kết quả quét và nội dung chat AI được giữ trên thiết bị và không tải lên máy chủ của chúng tôi để phân tích.',
     theme: 'Giao diện',
     themeLight: 'Sáng',
     themeDark: 'Tối',

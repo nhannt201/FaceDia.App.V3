@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     Alert,
+    AppState,
     Linking,
     RefreshControl,
     ScrollView,
@@ -216,6 +217,26 @@ const HomeScreen = () => {
             setFocusRefreshKey(key => key + 1);
         }, [loadHistory]),
     );
+
+    // Re-trigger greeting generation when app comes back from background.
+    useEffect(() => {
+        const sub = AppState.addEventListener('change', nextState => {
+            if (nextState === 'active') {
+                setFocusRefreshKey(key => key + 1);
+            }
+        });
+        return () => sub.remove();
+    }, []);
+
+    // Re-trigger greeting refresh when pressing the already-active Home tab.
+    useEffect(() => {
+        // tabPress is a tab-specific event — not in StackNavigationProp types
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const unsubscribe = (navigation as any).addListener('tabPress', () => {
+            setFocusRefreshKey(key => key + 1);
+        });
+        return unsubscribe;
+    }, [navigation]);
 
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
