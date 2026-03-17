@@ -607,14 +607,20 @@ export function useLoadingBootstrap() {
 
                 // If user selected a non-default variant and it is already on
                 // disk, use it; otherwise silently fall back to the default.
-                // NOTE: we intentionally do NOT overwrite the Redux/persisted
-                // chatModel when falling back — the user's preference is kept
-                // so they see their choice in Settings and it loads correctly
-                // next time the file is available.
+                // For returning users who explicitly chose a variant, keep their
+                // preference in Redux so Settings still shows their choice.
+                // For NEW users whose variant was auto-selected (no saved
+                // preference), update Redux to match the actual loaded model
+                // so Settings accurately reflects what's running.
                 if (chatModel !== DEFAULT_CHAT_MODEL) {
                     const variantAvailable = await checkModelFile(chatModel);
                     if (variantAvailable) {
                         resolvedChatModel = chatModel;
+                    } else if (!hasSavedChatModel) {
+                        store.dispatch({
+                            type: 'settings/setChatModel',
+                            payload: DEFAULT_CHAT_MODEL,
+                        });
                     }
                 }
             } catch {

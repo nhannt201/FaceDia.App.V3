@@ -655,7 +655,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         val chatFile = File(reactApplicationContext.filesDir, CHAT_MODEL_FILENAME)
 
         if (BuildConfig.DEBUG) {
-            val debugEncFiles = getDebugEncryptedPartFiles("chat", CHAT_PAYLOAD_STEM)
+            val debugEncFiles = getDebugEncryptedPartFiles("chat-standard", CHAT_PAYLOAD_STEM)
             if (debugEncFiles.isNotEmpty()) {
                 ioExecutor.execute {
                     try {
@@ -687,7 +687,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         ioExecutor.execute {
             try {
                 val basePath = getManager().getPackLocation(CHAT_PACK)?.assetsPath()
-                val chatDir = if (basePath != null) File("$basePath/chat") else null
+                val chatDir = if (basePath != null) File("$basePath/chat-standard") else null
                 val encFiles = if (chatDir != null) {
                     getEncryptedPayloadFiles(chatDir, CHAT_PAYLOAD_STEM)
                 } else {
