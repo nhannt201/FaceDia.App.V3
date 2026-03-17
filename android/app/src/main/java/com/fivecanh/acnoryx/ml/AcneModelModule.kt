@@ -70,7 +70,7 @@ class AcneModelModule(reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
-    fun runInference(imageUri: String, promise: Promise) {
+    fun runInference(imageUri: String, confThreshold: Double, iouThreshold: Double, promise: Promise) {
         executor.execute {
             try {
                 if (!isLoaded || detector == null || classifier == null) {
@@ -81,10 +81,14 @@ class AcneModelModule(reactContext: ReactApplicationContext) :
                 val bitmap = loadBitmap(imageUri)
                     ?: throw IllegalArgumentException("Cannot load image from: $imageUri")
 
-                Log.d("AcneModelModule", "Bitmap loaded: ${bitmap.width}x${bitmap.height}")
+                Log.d("AcneModelModule", "Bitmap loaded: ${bitmap.width}x${bitmap.height}, conf=$confThreshold, iou=$iouThreshold")
 
-                // Stage 1: YOLO detection
-                val detections = detector!!.detect(bitmap)
+                // Stage 1: YOLO detection with user-configured thresholds
+                val detections = detector!!.detect(
+                    bitmap,
+                    confThreshold = confThreshold.toFloat(),
+                    iouThreshold = iouThreshold.toFloat(),
+                )
                 Log.d("AcneModelModule", "Detections: ${detections.size}")
 
                 // Stage 2: Classification for each detected region

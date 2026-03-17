@@ -80,14 +80,14 @@ yarn-error.log
 android/app/src/main/assets/models/
 
 # Chat model source + encrypted output (large binary, not committed)
-android/ml_chat_pack/models/
-android/ml_chat_pack/src/main/assets/chat/
+android/ml_chat_standard_pack/models/
+android/ml_chat_standard_pack/src/main/assets/chat-standard/
 
-android/ml_chat_q8_pack/models/
-android/ml_chat_q8_pack/src/main/assets/chat-q8/
+android/ml_chat_max_pack/models/
+android/ml_chat_max_pack/src/main/assets/chat-max/
 
-android/ml_chat_air_pack/models/
-android/ml_chat_air_pack/src/main/assets/chat-air/
+android/ml_chat_fast_pack/models/
+android/ml_chat_fast_pack/src/main/assets/chat-fast/
 
 android/ml_scan_pack/models/
 android/ml_scan_pack/src/main/assets/detection/

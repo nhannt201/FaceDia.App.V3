@@ -1,0 +1,12 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "ml_chat_standard_pack"
+    dynamicDelivery {
+        deliveryType = "on-demand"
+    }
+}
+// Standard GGUF source lives in ml_chat_standard_pack/models/ (not bundled).
+// The chunk-encrypted part files
+// chat-standard-data-01.bin, chat-standard-data-02.bin, ... are written to
+// src/main/assets/chat-standard/ by the encryptChatModel Gradle task.

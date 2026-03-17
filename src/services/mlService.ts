@@ -15,18 +15,28 @@ import { ClassificationResult, DetectionDetail, BoundingBox } from '@/types';
 const { AcneModelModule } = NativeModules;
 
 const CLASSIFICATION_LABEL_DISPLAY: Record<string, string> = {
+  comedone: 'Comedone',
   blackhead: 'Blackhead',
   whitehead: 'Whitehead',
-  papule: 'Papule',
-  pustule: 'Pustule',
   nodule: 'Nodule',
+  pustule: 'Pustule',
   cyst: 'Cystic Acne',
-  darkSpot: 'Dark Spot',
-  milia: 'Milia',
-  scar: 'Acne Scar',
+  skinTag: 'Skin Tag',
+  acne: 'Acne Vulgaris',
 };
 
-const DEFAULT_MIN_CLASSIFICATION_SCORE = 0.05;
+const DEFAULT_MIN_CLASSIFICATION_SCORE = 0.18;
+
+/**
+ * Map detection confidence threshold to an appropriate NMS IoU threshold.
+ * Lower confidence → more candidates → slightly more aggressive NMS to reduce duplicates.
+ */
+function getIouThreshold(confThreshold: number): number {
+  if (confThreshold <= 0.12) return 0.40;
+  if (confThreshold <= 0.20) return 0.43;
+  if (confThreshold <= 0.30) return 0.45;
+  return 0.50;
+}
 
 let modelsLoaded = false;
 
@@ -102,7 +112,8 @@ export async function runInference(
   }
 
   // Native module returns JSON string with {details, average}
-  const resultJson: string = await AcneModelModule.runInference(imageUri);
+  const iouThreshold = getIouThreshold(sensitivity);
+  const resultJson: string = await AcneModelModule.runInference(imageUri, sensitivity, iouThreshold);
   const raw = JSON.parse(resultJson) as {
     details: Array<{
       box: { x: number; y: number; w: number; h: number; conf: number };

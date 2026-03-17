@@ -4,7 +4,7 @@
  *
  * Chat model path is resolved via AssetPackModule native bridge.
  * The default model (acnoryx_08b) is delivered via Play Asset Delivery
- * (ml_chat_pack) and decrypted into filesDir by prepareChatModel().
+ * (ml_chat_standard_pack) and decrypted into filesDir by prepareChatModel().
  * Non-default variants (air, q8) are downloaded on-demand when the user
  * selects them in Settings via downloadAndPrepareChatVariant(sizeId).
  */

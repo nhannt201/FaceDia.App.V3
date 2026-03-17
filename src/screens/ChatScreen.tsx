@@ -50,7 +50,7 @@ import {
   stopGeneration,
   llmQueue,
 } from '@/services/chatService';
-import { consumeCachedDynamicQuestions } from '@/services/prefetchCache';
+import { getCachedDynamicQuestions, setCachedDynamicQuestions } from '@/services/prefetchCache';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import { useTypewriter } from '@/utils/useTypewriter';
 
@@ -258,9 +258,32 @@ const ChatScreen: React.FC = () => {
   const [inputText, setInputText] = useState('');
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [suggestionsRefreshKey, setSuggestionsRefreshKey] = useState(0);
+  // On Android API 35+ (edge-to-edge) the OS no longer shrinks the viewport
+  // when the keyboard appears. Track height manually and apply as marginBottom.
+  const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
   const flatListRef = useRef<FlatList>(null);
   const suppressNextContentSizeAutoScrollRef = useRef(false);
   const previousReasoningEnabledRef = useRef(reasoningEnabled);
+  const isFocusedRef = useRef(false);
+  const messagesLengthRef = useRef(messages.length);
+  const isModelLoadedRef = useRef(isModelLoaded);
+  const questionsRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  messagesLengthRef.current = messages.length;
+  isModelLoadedRef.current = isModelLoaded;
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', e => {
+      setAndroidKeyboardHeight(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setAndroidKeyboardHeight(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const scrollToBottom = useCallback((animated = false) => {
     requestAnimationFrame(() => {
@@ -290,19 +313,21 @@ const ChatScreen: React.FC = () => {
     [t],
   );
 
-  // Generate dynamic questions when model is ready and the screen becomes active.
+  // Generate dynamic questions when model is ready; show cached immediately,
+  // then always refresh in background and save result to cache.
+  // After each successful generation, a 6s timeout schedules the next one —
+  // this is intentionally chain-based (not interval-based) so a generation is
+  // never cancelled mid-flight by a timer tick.
   useEffect(() => {
     if (!isModelLoaded || messages.length > 0) return;
 
-    // Check if loading screen pre-fetched questions
-    const cached = consumeCachedDynamicQuestions();
+    // Show cached questions immediately to avoid blank flash during refresh
+    const cached = getCachedDynamicQuestions();
     if (cached && cached.length > 0) {
       setDynamicQuestions(cached);
-      return;
     }
 
     let cancelled = false;
-    setDynamicQuestions([]);
     const gen = generateDynamicQuestions(language, {
       responseQuality,
     });
@@ -310,12 +335,25 @@ const ChatScreen: React.FC = () => {
       .then(qs => {
         if (!cancelled && qs.length > 0) {
           setDynamicQuestions(qs);
+          setCachedDynamicQuestions(qs);
+          // Schedule next refresh AFTER this one completes so we never cancel
+          // an in-flight generation.
+          questionsRefreshTimerRef.current = setTimeout(() => {
+            questionsRefreshTimerRef.current = null;
+            if (isFocusedRef.current && messagesLengthRef.current === 0 && isModelLoadedRef.current) {
+              setSuggestionsRefreshKey(key => key + 1);
+            }
+          }, 6000);
         }
       })
       .catch(() => { });
     return () => {
       cancelled = true;
       gen.cancel();
+      if (questionsRefreshTimerRef.current) {
+        clearTimeout(questionsRefreshTimerRef.current);
+        questionsRefreshTimerRef.current = null;
+      }
     };
   }, [
     isModelLoaded,
@@ -327,10 +365,18 @@ const ChatScreen: React.FC = () => {
 
   useFocusEffect(
     useCallback(() => {
-      if (messages.length === 0) {
+      isFocusedRef.current = true;
+      if (messagesLengthRef.current === 0) {
         setSuggestionsRefreshKey(key => key + 1);
       }
-    }, [messages.length]),
+      return () => {
+        isFocusedRef.current = false;
+        if (questionsRefreshTimerRef.current) {
+          clearTimeout(questionsRefreshTimerRef.current);
+          questionsRefreshTimerRef.current = null;
+        }
+      };
+    }, []),
   );
 
   const quickSuggestions = useMemo(
@@ -759,25 +805,6 @@ const ChatScreen: React.FC = () => {
       </View>
     );
   };
-
-  // On Android API 35+ (edge-to-edge), windowSoftInputMode="adjustResize" is
-  // deprecated and the OS no longer shrinks the viewport when the keyboard appears.
-  // We track keyboard height manually and apply it as marginBottom so the layout
-  // correctly lifts above the keyboard without any stale-height artifacts.
-  const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const show = Keyboard.addListener('keyboardDidShow', e => {
-      setAndroidKeyboardHeight(e.endCoordinates.height);
-    });
-    const hide = Keyboard.addListener('keyboardDidHide', () => {
-      setAndroidKeyboardHeight(0);
-    });
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
 
   // iOS: KAV padding behavior handles everything.
   // Android: no KAV behavior (adjustResize is unreliable); marginBottom does the work.

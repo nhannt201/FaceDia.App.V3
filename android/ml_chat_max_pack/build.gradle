@@ -1,0 +1,14 @@
+apply plugin: 'com.android.asset-pack'
+
+assetPack {
+    packName = "ml_chat_max_pack"
+    dynamicDelivery {
+        deliveryType = "on-demand"
+    }
+}
+// Max (Q8_0) GGUF source lives in ml_chat_max_pack/models/acnoryx-max.gguf (not bundled).
+// Chunk-encrypted part files (chat-max-data-01.bin, ...) are written to
+// src/main/assets/chat-max/ by the encryptChatMaxModel Gradle task.
+//
+// To set up: copy acnoryx-0.8b-q8_0.gguf as models/acnoryx-max.gguf
+// then run: ./gradlew encryptChatMaxModel

@@ -667,8 +667,15 @@ export function useLoadingBootstrap() {
                                 )
                                 .join('. ') +
                             '.';
+                        // Signature must cover ALL recent items (not just the first 10)
+                        // to match the signature computed by useHomeInsights.
+                        const historySignature = JSON.stringify(
+                            recentItems.map((item: ScanHistoryItem) => [
+                                item.id, item.timestamp, item.topAcneType, item.topAcnePercent,
+                            ]),
+                        );
                         generateHistorySummary(summaryInput, lang)
-                            .promise.then(text => setCachedHistorySummary(text))
+                            .promise.then(text => setCachedHistorySummary(text, historySignature))
                             .catch(() => { });
                     } else {
                         generateDynamicQuestions(lang)

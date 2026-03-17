@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
     Dimensions,
     GestureResponderEvent,
@@ -22,6 +23,12 @@ import { getCachedDevicePerf } from '@/utils/devicePerf';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import { ScreenName } from '@/navigation/ScreenName';
 import { Spacing } from '@/theme/spacing';
+import {
+    getCachedAiOverview,
+    setCachedAiOverview,
+    getCachedZoneEval,
+    setCachedZoneEval,
+} from '@/services/prefetchCache';
 
 const LOUPE_RADIUS = 60;
 
@@ -73,6 +80,16 @@ export function useResultScreenState({
     const imageContainerRef = useRef<View>(null);
     const imageOriginRef = useRef({ x: 0, y: 0 });
 
+    // Cancel background LLM jobs when the user navigates away from this screen
+    // so the newly-focused screen (e.g. Home) can start its own jobs immediately.
+    useFocusEffect(
+        useCallback(() => {
+            return () => {
+                llmQueue.cancelBackground();
+            };
+        }, []),
+    );
+
     const screenWidth = Dimensions.get('window').width - Spacing.lg * 2;
     const analysisMaxTokens = resolveQualityParams(
         responseQuality,
@@ -101,6 +118,11 @@ export function useResultScreenState({
 
         return { scale, offsetX, offsetY };
     }, [imageDisplayHeight, imageLayout, screenWidth]);
+
+    const zoneIndex = useMemo(() => {
+        if (!selectedDetection || !result?.details) return -1;
+        return result.details.indexOf(selectedDetection);
+    }, [selectedDetection, result?.details]);
 
     const findNearby = useCallback(
         (touchX: number, touchY: number) => {
@@ -210,13 +232,27 @@ export function useResultScreenState({
             return;
         }
 
-        if (selectedDetection || overviewCompleteRef.current) {
+        if (selectedDetection) {
+            return;
+        }
+
+        // Show cached overview for this result immediately if available
+        const cachedOverview = result ? getCachedAiOverview(result.id) : null;
+        if (cachedOverview && hasMeaningfulAiText(cachedOverview)) {
+            setAiOverviewText(cachedOverview);
+            setAiOverviewLoading(false);
+        }
+
+        if (overviewCompleteRef.current) {
+            // Already refreshed this session — cached content is current
             return;
         }
 
         overviewAbortRef.current = false;
-        setAiOverviewText('');
-        setAiOverviewLoading(true);
+        if (!cachedOverview) {
+            setAiOverviewText('');
+            setAiOverviewLoading(true);
+        }
 
         const summaryTypes = result.average
             .slice(0, 4)
@@ -248,7 +284,12 @@ export function useResultScreenState({
                 attempt++
             ) {
                 let latestVisibleText = '';
-                setAiOverviewText('');
+                // Only clear the displayed text on a retry (attempt > 0), or on the
+                // first attempt when no cached content was shown. This prevents the
+                // cache from flashing blank before streaming begins.
+                if (attempt > 0 || !cachedOverview) {
+                    setAiOverviewText('');
+                }
 
                 const { promise } = sendMessage(
                     [{ role: 'user', content: overviewPrompt }],
@@ -270,6 +311,7 @@ export function useResultScreenState({
 
                 if (hasMeaningfulAiText(latestVisibleText)) {
                     success = true;
+                    if (result) setCachedAiOverview(result.id, latestVisibleText);
                     break;
                 }
             }
@@ -313,8 +355,18 @@ export function useResultScreenState({
         }
 
         evalAbortRef.current = false;
-        setAiEvalText('');
-        setAiEvalLoading(true);
+
+        // Show cached zone eval for this result + zone immediately
+        const cachedEval = result && zoneIndex >= 0
+            ? getCachedZoneEval(result.id, zoneIndex)
+            : null;
+        if (cachedEval && hasMeaningfulAiText(cachedEval)) {
+            setAiEvalText(cachedEval);
+            setAiEvalLoading(false);
+        } else {
+            setAiEvalText('');
+            setAiEvalLoading(true);
+        }
 
         const types = selectedDetection.classifications
             .map(
@@ -339,7 +391,10 @@ export function useResultScreenState({
 
             for (let attempt = 0; attempt < 2 && !evalAbortRef.current; attempt++) {
                 let latestVisibleText = '';
-                setAiEvalText('');
+                // Only clear on retry or when no cache was shown initially.
+                if (attempt > 0 || !cachedEval) {
+                    setAiEvalText('');
+                }
 
                 const { promise } = sendMessage(
                     [{ role: 'user', content: userContent }],
@@ -360,6 +415,9 @@ export function useResultScreenState({
                 await promise.catch(() => '');
 
                 if (hasMeaningfulAiText(latestVisibleText)) {
+                    if (result && zoneIndex >= 0) {
+                        setCachedZoneEval(result.id, zoneIndex, latestVisibleText);
+                    }
                     break;
                 }
             }
@@ -387,8 +445,10 @@ export function useResultScreenState({
         language,
         reasoningEnabled,
         responseQuality,
+        result,
         selectedDetection,
         t,
+        zoneIndex,
     ]);
 
     useEffect(() => {

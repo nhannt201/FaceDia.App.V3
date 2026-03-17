@@ -36,10 +36,12 @@ export function useSettingsScreenState() {
     const sensitivityPresets = useMemo(
         () =>
             [
-                { key: 'ultraSensitive', value: 0.01 },
-                { key: 'sensitive', value: 0.05 },
-                { key: 'balanced', value: 0.15 },
-                { key: 'accurate', value: 0.3 },
+                // Confidence thresholds calibrated to YOLOv8m 896×896 (mAP50=0.189)
+                // IoU for NMS is derived per-call in mlService.getIouThreshold()
+                { key: 'ultraSensitive', value: 0.10 },
+                { key: 'sensitive', value: 0.18 },
+                { key: 'balanced', value: 0.25 },
+                { key: 'accurate', value: 0.40 },
             ] as const satisfies readonly {
                 key: SensitivityPreset;
                 value: number;
@@ -114,10 +116,7 @@ export function useSettingsScreenState() {
         setCameraStatus(result === 'granted' ? 'granted' : 'denied');
 
         if (result === 'never_ask_again') {
-            Alert.alert(t('settings.permissions'), t('settings.permCamera'), [
-                { text: t('common.cancel'), style: 'cancel' },
-                { text: t('settings.openSettings'), onPress: handleOpenSettings },
-            ]);
+            handleOpenSettings();
         }
     }, [cameraStatus, handleOpenSettings, t]);
 

@@ -430,26 +430,6 @@ const SettingsAISection = () => {
           </View>
         )}
       </View>
-
-      {/* Device Performance (read-only) */}
-      <View style={styles.row}>
-        <View style={styles.deviceRow}>
-          <Text style={styles.label}>{t('settings.deviceTier')}</Text>
-          {perf ? (
-            <Text style={[styles.deviceValue, { color: colors.primary }]}>
-              {tierLabel(perf)}
-            </Text>
-          ) : (
-            <ActivityIndicator size="small" color={colors.primary} />
-          )}
-        </View>
-        {perf && (
-          <Text style={styles.desc}>
-            {Math.round(perf.totalMemMB / 1024)} GB RAM · {perf.cpuCores}{' '}
-            {t('settings.cpuCores')} · {perf.nThreads} {t('settings.aiThreads')}
-          </Text>
-        )}
-      </View>
     </>
   );
 };

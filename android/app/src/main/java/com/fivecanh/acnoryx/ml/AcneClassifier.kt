@@ -21,20 +21,15 @@ class AcneClassifier {
         private const val MIN_SCORE = 0.05f
         private const val EXCLUDED_INDEX = 8 // N_LoChanLong
 
-        // Caffe-style ImageNet mean subtraction (RGB order, 0-255 scale)
-        private const val MEAN_R = 103.939f
-        private const val MEAN_G = 116.779f
-        private const val MEAN_B = 123.68f
-
         val CLASS_NAMES = arrayOf(
-            "blackhead",   // 0: MunCam_MunBaNhon
-            "whitehead",   // 1: MunDauDen -> renamed to match app types
-            "papule",      // 2: MunDauTrang
-            "pustule",     // 3: MunDinhRau_DauDinh
-            "nodule",      // 4: MunMu
-            "cyst",        // 5: MunNotNang_MunBoc
-            "darkSpot",    // 6: MunThit
-            "milia",       // 7: MunTrungCa
+            "comedone",    // 0: MunCam_MunBaNhon (Mụn cám, mụn bã nhờn)
+            "blackhead",   // 1: MunDauDen (Mụn đầu đen)
+            "whitehead",   // 2: MunDauTrang (Mụn đầu trắng)
+            "nodule",      // 3: MunDinhRau_DauDinh (Mụn đinh râu, đầu đinh)
+            "pustule",     // 4: MunMu (Mụn mủ)
+            "cyst",        // 5: MunNotNang_MunBoc (Mụn nốt nang, mụn bọc)
+            "skinTag",     // 6: MunThit (Mụn thịt)
+            "acne",        // 7: MunTrungCa (Mụn trứng cá)
             "pore",        // 8: N_LoChanLong (excluded)
         )
     }
@@ -56,7 +51,7 @@ class AcneClassifier {
     fun classify(bitmap: Bitmap): List<ClassificationItem> {
         val resized = Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true)
 
-        // Preprocess: Caffe-style mean subtraction [1, 128, 128, 3] HWC format
+        // Raw RGB [0-255] input — preprocessing is embedded in the TFLite model
         val inputBuffer = ByteBuffer.allocateDirect(4 * INPUT_SIZE * INPUT_SIZE * 3)
         inputBuffer.order(ByteOrder.nativeOrder())
 
@@ -65,9 +60,9 @@ class AcneClassifier {
         resized.recycle()
 
         for (px in pixels) {
-            inputBuffer.putFloat(Color.red(px) - MEAN_R)
-            inputBuffer.putFloat(Color.green(px) - MEAN_G)
-            inputBuffer.putFloat(Color.blue(px) - MEAN_B)
+            inputBuffer.putFloat(Color.red(px).toFloat())
+            inputBuffer.putFloat(Color.green(px).toFloat())
+            inputBuffer.putFloat(Color.blue(px).toFloat())
         }
         inputBuffer.rewind()
 

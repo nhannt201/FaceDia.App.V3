@@ -2,7 +2,7 @@
  * LLM model definitions and runtime parameters.
  *
  * Single on-device Acnoryx chat model in GGUF format.
- * Delivered via Play Asset Delivery (ml_chat_pack), decrypted to filesDir on first launch.
+ * Delivered via Play Asset Delivery (ml_chat_standard_pack), decrypted to filesDir on first launch.
  * All callers share these tuning values.
  */
 import type { ResponseQuality, ChatModelSize } from '@/types';
@@ -26,27 +26,27 @@ export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
   acnoryx_08b_air: {
     id: 'acnoryx_08b_air',
     displayName: 'Acnoryx Air',
-    filename: 'acnoryx-air.gguf',
+    filename: 'acnoryx-fast.gguf',
     format: 'gguf',
-    nCtx: 2048,
+    nCtx: 4096,
     sizeMB: 430,
   },
   // Q4_K_M — default, balanced
   acnoryx_08b: {
     id: 'acnoryx_08b',
     displayName: 'Acnoryx Standard',
-    filename: 'acnoryx-chat.gguf',
+    filename: 'acnoryx-standard.gguf',
     format: 'gguf',
-    nCtx: 2048,
+    nCtx: 4096,
     sizeMB: 530,
   },
   // Q8_0 — best quality; larger file and higher RAM usage
   acnoryx_08b_q8: {
     id: 'acnoryx_08b_q8',
     displayName: 'Acnoryx Max',
-    filename: 'acnoryx-q8.gguf',
+    filename: 'acnoryx-max.gguf',
     format: 'gguf',
-    nCtx: 2048,
+    nCtx: 4096,
     sizeMB: 870,
   },
 };
@@ -121,7 +121,7 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     chatMaxTokens: 600,
     subtitleMaxTokens: 80,
     historySummaryMaxTokens: 240,
-    resultAnalysisMaxTokens: 960,
+    resultAnalysisMaxTokens: 1600,
     suggestionsMaxTokens: 100,
     dynamicQuestionsMaxTokens: 120,
     penalty_repeat: 1.18,
@@ -133,7 +133,7 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     chatMaxTokens: 960,
     subtitleMaxTokens: 120,
     historySummaryMaxTokens: 380,
-    resultAnalysisMaxTokens: 1344,
+    resultAnalysisMaxTokens: 2400,
     suggestionsMaxTokens: 140,
     dynamicQuestionsMaxTokens: 160,
     penalty_repeat: 1.1,
@@ -145,7 +145,7 @@ export const QUALITY_PARAMS: Record<ResponseQuality, QualityParams> = {
     chatMaxTokens: 1800,
     subtitleMaxTokens: 180,
     historySummaryMaxTokens: 560,
-    resultAnalysisMaxTokens: 1664,
+    resultAnalysisMaxTokens: 3200,
     suggestionsMaxTokens: 200,
     dynamicQuestionsMaxTokens: 240,
     penalty_repeat: 1.1,

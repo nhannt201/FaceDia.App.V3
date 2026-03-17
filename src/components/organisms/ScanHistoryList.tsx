@@ -31,15 +31,14 @@ const formatDate = (timestamp: number, t: any): string => {
 };
 
 const acneTypeColors: Record<string, string> = {
+  comedone: '#D4A574',
   blackhead: '#374151',
   whitehead: '#D1D5DB',
-  papule: '#EF4444',
-  pustule: '#F59E0B',
   nodule: '#92400E',
+  pustule: '#F59E0B',
   cyst: '#7C3AED',
-  darkSpot: '#6B7280',
-  milia: '#60A5FA',
-  scar: '#3B82F6',
+  skinTag: '#F472B6',
+  acne: '#EF4444',
 };
 
 const ScanHistoryList = ({

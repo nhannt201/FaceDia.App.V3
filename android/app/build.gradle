@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 21
+        versionCode 23
         versionName "0.0.1"
 
         multiDexEnabled false
@@ -161,17 +161,17 @@ android {
         }
     }
 
-    assetPacks = [":ml_scan_pack", ":ml_chat_pack", ":ml_chat_air_pack", ":ml_chat_q8_pack"]
+    assetPacks = [":ml_scan_pack", ":ml_chat_standard_pack", ":ml_chat_fast_pack", ":ml_chat_max_pack"]
 }
 
 // ── ML Model Encryption ────────────────────────────────────────────
 // All models are AES-256-GCM encrypted at build time and delivered via
-// Google Play Asset Delivery packs (ml_scan_pack, ml_chat_pack).
+// Google Play Asset Delivery packs (ml_scan_pack, ml_chat_standard_pack).
 //
 // Debug builds: installDebug pushes a release-like encrypted payload into the
 //   app's internal files storage so LoadingScreen can decrypt it locally.
 // Release builds: scan models from ml_scan_pack (.enc), chat model
-//   decrypted from ml_chat_pack into app filesDir on first launch.
+//   decrypted from ml_chat_standard_pack into app filesDir on first launch.
 //
 // Run manually: ./gradlew encryptScanPackModels encryptChatModel
 // Runs automatically before release AAB bundling.
@@ -313,19 +313,19 @@ task encryptChatModel {
             throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
         }
 
-        // Source: ml_chat_pack/models/acnoryx-chat.gguf (plain, not bundled)
-        // Output: ml_chat_pack/src/main/assets/chat/chat-data-01.bin ...
-        def plainFile = file("../ml_chat_pack/models/acnoryx-chat.gguf")
-        def outputDir = file("../ml_chat_pack/src/main/assets/chat")
-        def legacyPlainFile = file("../ml_chat_pack/src/main/assets/chat/acnoryx-chat.gguf")
+        // Source: ml_chat_standard_pack/models/acnoryx-standard.gguf (plain, not bundled)
+        // Output: ml_chat_standard_pack/src/main/assets/chat-standard/chat-standard-data-01.bin ...
+        def plainFile = file("../ml_chat_standard_pack/models/acnoryx-standard.gguf")
+        def outputDir = file("../ml_chat_standard_pack/src/main/assets/chat-standard")
+        def legacyPlainFile = file("../ml_chat_standard_pack/src/main/assets/chat-standard/acnoryx-standard.gguf")
         if (!plainFile.exists()) {
-            println "⏭ Skipping chat model: acnoryx-chat.gguf not found in ml_chat_pack/models"
+            println "⏭ Skipping standard model: acnoryx-standard.gguf not found in ml_chat_standard_pack/models"
             return
         }
 
         clearEncryptedPayloadFiles(outputDir)
         def compressedFile = compressModelFileZstd(plainFile)
-        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-data", modelCertHash)
+        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-standard-data", modelCertHash)
 
         if (legacyPlainFile.exists()) {
             legacyPlainFile.delete()
@@ -342,17 +342,17 @@ task encryptChatAirModel {
         if (modelCertHash.isEmpty()) {
             throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
         }
-        // Source: ml_chat_air_pack/models/acnoryx-air.gguf
-        // To prepare: copy acnoryx-air-0.8b-it_iq4_xs.gguf as models/acnoryx-air.gguf
-        def plainFile = file("../ml_chat_air_pack/models/acnoryx-air.gguf")
-        def outputDir = file("../ml_chat_air_pack/src/main/assets/chat-air")
+        // Source: ml_chat_fast_pack/models/acnoryx-fast.gguf
+        // To prepare: copy acnoryx-air-0.8b-it_iq4_xs.gguf as models/acnoryx-fast.gguf
+        def plainFile = file("../ml_chat_fast_pack/models/acnoryx-fast.gguf")
+        def outputDir = file("../ml_chat_fast_pack/src/main/assets/chat-fast")
         if (!plainFile.exists()) {
-            println "⏭ Skipping air model: acnoryx-air.gguf not found in ml_chat_air_pack/models"
+            println "⏭ Skipping fast model: acnoryx-fast.gguf not found in ml_chat_fast_pack/models"
             return
         }
         clearEncryptedPayloadFiles(outputDir)
         def compressedFile = compressModelFileZstd(plainFile)
-        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-air-data", modelCertHash)
+        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-fast-data", modelCertHash)
     }
 }
 
@@ -365,17 +365,17 @@ task encryptChatQ8Model {
         if (modelCertHash.isEmpty()) {
             throw new IllegalStateException("Model cert hash is empty — check keystore.properties.")
         }
-        // Source: ml_chat_q8_pack/models/acnoryx-q8.gguf
-        // To prepare: copy acnoryx-0.8b-q8_0.gguf as models/acnoryx-q8.gguf
-        def plainFile = file("../ml_chat_q8_pack/models/acnoryx-q8.gguf")
-        def outputDir = file("../ml_chat_q8_pack/src/main/assets/chat-q8")
+        // Source: ml_chat_max_pack/models/acnoryx-max.gguf
+        // To prepare: copy acnoryx-0.8b-q8_0.gguf as models/acnoryx-max.gguf
+        def plainFile = file("../ml_chat_max_pack/models/acnoryx-max.gguf")
+        def outputDir = file("../ml_chat_max_pack/src/main/assets/chat-max")
         if (!plainFile.exists()) {
-            println "⏭ Skipping q8 model: acnoryx-q8.gguf not found in ml_chat_q8_pack/models"
+            println "⏭ Skipping max model: acnoryx-max.gguf not found in ml_chat_max_pack/models"
             return
         }
         clearEncryptedPayloadFiles(outputDir)
         def compressedFile = compressModelFileZstd(plainFile)
-        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-q8-data", modelCertHash)
+        encryptModelFileChunkedParts(compressedFile, outputDir, "chat-max-data", modelCertHash)
     }
 }
 
@@ -458,9 +458,9 @@ task pushChatModelForDebug {
         def payloadRoots = [
             file('../ml_scan_pack/src/main/assets/detection'),
             file('../ml_scan_pack/src/main/assets/classification'),
-            file('../ml_chat_pack/src/main/assets/chat'),
-            file('../ml_chat_air_pack/src/main/assets/chat-air'),
-            file('../ml_chat_q8_pack/src/main/assets/chat-q8'),
+            file('../ml_chat_standard_pack/src/main/assets/chat-standard'),
+            file('../ml_chat_fast_pack/src/main/assets/chat-fast'),
+            file('../ml_chat_max_pack/src/main/assets/chat-max'),
         ]
 
         payloadRoots.each { payloadDir ->

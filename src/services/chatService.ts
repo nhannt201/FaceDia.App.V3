@@ -260,6 +260,21 @@ async function completeRaw(
     if (!text) return;
     thinkingAccumulated += text;
     onThinking?.(cleanResponse(thinkingAccumulated));
+
+    // Detect repetition loops inside <think> blocks — the model can spin forever
+    // in hidden reasoning without ever emitting visible text.
+    if (!loopDetected && thinkingAccumulated.length > LOOP_MIN_LEN) {
+      const tail = thinkingAccumulated.slice(-LOOP_SEARCH_LEN);
+      const window = tail.slice(-LOOP_WINDOW).trim();
+      if (window.length >= Math.floor(LOOP_WINDOW * 0.6)) {
+        const escaped = window.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const matches = tail.match(new RegExp(escaped, 'g'));
+        if (matches && matches.length >= LOOP_MAX_REPEAT) {
+          loopDetected = true;
+          context?.stopCompletion();
+        }
+      }
+    }
   };
 
   const filteredOnToken = (token: string) => {

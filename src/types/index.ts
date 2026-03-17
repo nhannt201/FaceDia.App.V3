@@ -72,7 +72,7 @@ export interface AppSettings {
   language: 'en' | 'vi';
   disclaimerAccepted: boolean;
   themeMode: ThemeMode;
-  sensitivity: number; // 0.01 - 0.50, default 0.05
+  sensitivity: number; // detection confidence threshold: 0.10 | 0.18 | 0.25 | 0.40, default 0.18
   chatModel: ChatModelSize;
   aiEvalEnabled: boolean; // advanced: AI evaluates tapped acne zone in results
   responseQuality: ResponseQuality; // LLM response quality preset

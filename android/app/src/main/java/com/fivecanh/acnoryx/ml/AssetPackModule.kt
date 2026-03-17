@@ -26,7 +26,7 @@ private data class ChatVariantConfig(
  * React Native bridge for Google Play Asset Delivery.
  *
  * Debug builds  → scan models from app assets, chat model from filesDir (downloaded).
- * Release builds → all models from PAD packs (ml_scan_pack + ml_chat_pack).
+ * Release builds → all models from PAD packs (ml_scan_pack + ml_chat_standard_pack).
  */
 class AssetPackModule(reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
@@ -34,27 +34,27 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
     companion object {
         private const val TAG = "AssetPackModule"
         const val SCAN_PACK = "ml_scan_pack"
-        const val CHAT_PACK = "ml_chat_pack"
-        const val CHAT_AIR_PACK = "ml_chat_air_pack"
-        const val CHAT_Q8_PACK = "ml_chat_q8_pack"
-        const val CHAT_MODEL_FILENAME = "acnoryx-chat.gguf"
-        const val CHAT_AIR_MODEL_FILENAME = "acnoryx-air.gguf"
-        const val CHAT_Q8_MODEL_FILENAME = "acnoryx-q8.gguf"
+        const val CHAT_PACK = "ml_chat_standard_pack"
+        const val CHAT_FAST_PACK = "ml_chat_fast_pack"
+        const val CHAT_MAX_PACK = "ml_chat_max_pack"
+        const val CHAT_MODEL_FILENAME = "acnoryx-standard.gguf"
+        const val CHAT_FAST_MODEL_FILENAME = "acnoryx-fast.gguf"
+        const val CHAT_MAX_MODEL_FILENAME = "acnoryx-max.gguf"
         private const val DET_FILENAME = "model.onnx"
         private const val CLS_FILENAME = "model.tflite"
         private const val MODEL_COMPRESSION = "zstd"
         private const val DEBUG_PAYLOAD_DIR = "debug_payload"
-        private const val CHAT_PAYLOAD_STEM = "chat-data"
-        private const val CHAT_AIR_PAYLOAD_STEM = "chat-air-data"
-        private const val CHAT_Q8_PAYLOAD_STEM = "chat-q8-data"
+        private const val CHAT_PAYLOAD_STEM = "chat-standard-data"
+        private const val CHAT_FAST_PAYLOAD_STEM = "chat-fast-data"
+        private const val CHAT_MAX_PAYLOAD_STEM = "chat-max-data"
         private const val SCAN_DET_PAYLOAD_STEM = "scan-data-a"
         private const val SCAN_CLS_PAYLOAD_STEM = "scan-data-b"
 
         // Maps JS sizeId → download/decrypt config for each chat model variant
         private val CHAT_VARIANTS = mapOf(
-            "acnoryx_08b" to ChatVariantConfig(CHAT_PACK, "chat", CHAT_PAYLOAD_STEM, CHAT_MODEL_FILENAME),
-            "acnoryx_08b_air" to ChatVariantConfig(CHAT_AIR_PACK, "chat-air", CHAT_AIR_PAYLOAD_STEM, CHAT_AIR_MODEL_FILENAME),
-            "acnoryx_08b_q8" to ChatVariantConfig(CHAT_Q8_PACK, "chat-q8", CHAT_Q8_PAYLOAD_STEM, CHAT_Q8_MODEL_FILENAME)
+            "acnoryx_08b" to ChatVariantConfig(CHAT_PACK, "chat-standard", CHAT_PAYLOAD_STEM, CHAT_MODEL_FILENAME),
+            "acnoryx_08b_air" to ChatVariantConfig(CHAT_FAST_PACK, "chat-fast", CHAT_FAST_PAYLOAD_STEM, CHAT_FAST_MODEL_FILENAME),
+            "acnoryx_08b_q8" to ChatVariantConfig(CHAT_MAX_PACK, "chat-max", CHAT_MAX_PAYLOAD_STEM, CHAT_MAX_MODEL_FILENAME)
         )
     }
 
@@ -187,7 +187,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
             if (BuildConfig.DEBUG) {
                 val debugDetParts = getDebugEncryptedPartFiles("scan/detection", SCAN_DET_PAYLOAD_STEM)
                 val debugClsParts = getDebugEncryptedPartFiles("scan/classification", SCAN_CLS_PAYLOAD_STEM)
-                val debugChatParts = getDebugEncryptedPartFiles("chat", CHAT_PAYLOAD_STEM)
+                val debugChatParts = getDebugEncryptedPartFiles("chat-standard", CHAT_PAYLOAD_STEM)
                 val hasDebugScanPayload = debugDetParts.isNotEmpty() && debugClsParts.isNotEmpty()
                 val hasDebugChatPayload = debugChatParts.isNotEmpty()
                 val detUpToDate = detFile.exists() && detFile.lastModified() >= getNewestLastModified(debugDetParts)
@@ -199,8 +199,8 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                 result.putBoolean("chatPackReady", hasDebugChatPayload)
                 result.putBoolean("chatReady", if (hasDebugChatPayload) chatUpToDate else chatFile.exists())
                 // Also report non-default variant file presence (relevant once user downloaded them)
-                result.putBoolean("chatAirReady", File(filesDir, CHAT_AIR_MODEL_FILENAME).exists())
-                result.putBoolean("chatQ8Ready", File(filesDir, CHAT_Q8_MODEL_FILENAME).exists())
+                result.putBoolean("chatFastReady", File(filesDir, CHAT_FAST_MODEL_FILENAME).exists())
+                result.putBoolean("chatMaxReady", File(filesDir, CHAT_MAX_MODEL_FILENAME).exists())
                 if (chatFile.exists()) {
                     result.putString("chatModelPath", chatFile.absolutePath)
                 }
@@ -223,8 +223,8 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
                 result.putBoolean("chatPackReady", chatLoc != null)
                 // chatReady only when the decrypted file exists in filesDir.
                 result.putBoolean("chatReady", chatFile.exists())
-                result.putBoolean("chatAirReady", File(filesDir, CHAT_AIR_MODEL_FILENAME).exists())
-                result.putBoolean("chatQ8Ready", File(filesDir, CHAT_Q8_MODEL_FILENAME).exists())
+                result.putBoolean("chatFastReady", File(filesDir, CHAT_FAST_MODEL_FILENAME).exists())
+                result.putBoolean("chatMaxReady", File(filesDir, CHAT_MAX_MODEL_FILENAME).exists())
 
                 if (scanLoc?.assetsPath() != null) {
                     result.putString("scanBasePath", scanLoc.assetsPath())
@@ -471,7 +471,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
      *           pushed via pushChatModelForDebug (or a variant-specific push task).
      *           If no encrypted debug payload is present, resolves null (non-fatal).
      *
-     * In Release: fetches ml_chat_air_pack or ml_chat_q8_pack on-demand via PAD,
+     * In Release: fetches ml_chat_fast_pack or ml_chat_max_pack on-demand via PAD,
      *             emits AssetPackProgress during download,
      *             emits ChatVariantDownloadProgress during decrypt,
      *             resolves with absolute path when done.

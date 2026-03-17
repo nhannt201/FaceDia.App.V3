@@ -26,9 +26,7 @@ import {
   SettingsRow,
   Card,
   SettingsAISection,
-  DisclaimerBanner,
 } from '@/components';
-import { AI_VERSIONS } from '@/configs/version';
 import { useSettingsScreenState } from '@/hooks/useSettingsScreenState';
 const appVersion: string = require('../../package.json').version;
 
@@ -182,34 +180,6 @@ const SettingsScreen = () => {
               {t('settings.sensitivityDesc')}
             </Text>
           </View>
-
-          {/* Detection & Classification Model Versions */}
-          <View style={styles.sensitivityRow}>
-            <View style={styles.sensitivityHeader}>
-              <Text style={styles.sensitivityLabel}>
-                {t('settings.modelVersions')}
-              </Text>
-            </View>
-            <View style={styles.versionRow}>
-              <Text style={styles.versionLabel}>
-                {t('settings.detectionModel')}
-              </Text>
-              <Text style={[styles.versionValue, { color: colors.primary }]}>
-                {AI_VERSIONS.scan}
-              </Text>
-            </View>
-            <View style={styles.versionRow}>
-              <Text style={styles.versionLabel}>
-                {t('settings.classificationModel')}
-              </Text>
-              <Text style={[styles.versionValue, { color: colors.primary }]}>
-                {AI_VERSIONS.scan}
-              </Text>
-            </View>
-            <Text style={styles.sensitivityDesc}>
-              {t('settings.modelVersionsDesc')}
-            </Text>
-          </View>
         </Card>
 
         {/* Chat AI Settings */}
@@ -229,7 +199,9 @@ const SettingsScreen = () => {
             label={t('settings.permCamera')}
             value={permStatusLabel(cameraStatus)}
             onPress={
-              cameraStatus !== 'granted' ? handleRequestCamera : undefined
+              cameraStatus === 'granted'
+                ? handleOpenSettings
+                : handleRequestCamera
             }
             noBorder
             rightElement={
@@ -250,6 +222,7 @@ const SettingsScreen = () => {
           <SettingsRow
             label={t('settings.permGallery')}
             value={permStatusLabel('granted')}
+            onPress={handleOpenSettings}
             noBorder
             rightElement={
               <ImageIcon size={18} color={colors.primary} strokeWidth={1.8} />
@@ -260,10 +233,6 @@ const SettingsScreen = () => {
               {t('settings.permGalleryDesc')}
             </Text>
           </View>
-          <SettingsRow
-            label={t('settings.openSettings')}
-            onPress={handleOpenSettings}
-          />
         </Card>
 
         {/* Data Privacy */}
@@ -302,11 +271,6 @@ const SettingsScreen = () => {
                 {t('settings.storedDataDesc')}
               </Text>
             </View>
-          </View>
-          <View style={[styles.privacyItem, styles.privacyInfoBox]}>
-            <Text style={styles.privacyInfoText}>
-              {t('settings.dataPrivacyInfo')}
-            </Text>
           </View>
         </Card>
 
@@ -371,13 +335,6 @@ const SettingsScreen = () => {
                 </Text>
               </View>
 
-              <View style={styles.aboutSection}>
-                <Text style={styles.aboutSectionTitle}>
-                  {t('settings.medicalDisclaimer')}
-                </Text>
-                <DisclaimerBanner />
-              </View>
-
               {/* Footer */}
               <Text style={styles.copyright}>
                 © {new Date().getFullYear()} 5CANH APPS
@@ -424,9 +381,9 @@ const createStyles = (colors: ColorPalette) =>
       paddingVertical: Spacing.lg,
     },
     appLogo: {
-      width: 64,
-      height: 64,
-      borderRadius: 16,
+      width: 96,
+      height: 96,
+      borderRadius: 24,
       marginBottom: Spacing.sm,
     },
     appName: {

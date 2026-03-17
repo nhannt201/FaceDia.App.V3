@@ -26,8 +26,9 @@ class AcneDetector {
     companion object {
         private const val TAG = "AcneDetector"
         private const val INPUT_SIZE = 896
-        private const val CONF_THRESHOLD = 0.25f
-        private const val IOU_THRESHOLD = 0.45f
+        // Default thresholds — overridden per-call via detect(bitmap, confThreshold, iouThreshold)
+        const val DEFAULT_CONF_THRESHOLD = 0.18f
+        const val DEFAULT_IOU_THRESHOLD = 0.43f
         private const val LETTERBOX_FILL = 114
     }
 
@@ -43,7 +44,11 @@ class AcneDetector {
         inputName = session.inputNames.first()
     }
 
-    fun detect(bitmap: Bitmap): List<Detection> {
+    fun detect(
+        bitmap: Bitmap,
+        confThreshold: Float = DEFAULT_CONF_THRESHOLD,
+        iouThreshold: Float = DEFAULT_IOU_THRESHOLD,
+    ): List<Detection> {
         val origW = bitmap.width
         val origH = bitmap.height
 
@@ -62,7 +67,7 @@ class AcneDetector {
         canvas.drawBitmap(resized, padW.toFloat(), padH.toFloat(), null)
         resized.recycle()
 
-        // Convert to CHW float tensor [1, 3, 640, 640], normalized [0, 1]
+        // Convert to CHW float tensor [1, 3, 896, 896], normalized [0, 1]
         val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
         letterboxed.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
         letterboxed.recycle()
@@ -92,7 +97,7 @@ class AcneDetector {
         val dim1 = rawOutput[0].size
         Log.d(TAG, "Output shape: [$dim0, $dim1]")
         val predictions: Array<FloatArray> = if (dim0 < dim1) {
-            // Shape [5, 8400] -> transpose to [8400, 5]
+            // Shape [5, 16464] -> transpose to [16464, 5]
             Array(dim1) { j -> FloatArray(dim0) { i -> rawOutput[i][j] } }
         } else {
             rawOutput
@@ -102,7 +107,7 @@ class AcneDetector {
         val detections = mutableListOf<Detection>()
         for (pred in predictions) {
             val score = pred[4]
-            if (score < CONF_THRESHOLD) continue
+            if (score < confThreshold) continue
 
             val cx = pred[0]
             val cy = pred[1]
@@ -125,7 +130,7 @@ class AcneDetector {
             }
         }
 
-        return nms(detections, IOU_THRESHOLD)
+        return nms(detections, iouThreshold)
     }
 
     private fun nms(boxes: List<Detection>, iouThreshold: Float): List<Detection> {

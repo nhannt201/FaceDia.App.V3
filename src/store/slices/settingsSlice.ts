@@ -12,7 +12,7 @@ const initialState: AppSettings = {
   language: getDefaultLanguage(),
   disclaimerAccepted: false,
   themeMode: 'system',
-  sensitivity: 0.05,
+  sensitivity: 0.18, // 'sensitive' preset — calibrated to YOLOv8m conf threshold
   chatModel: 'acnoryx_08b',
   aiEvalEnabled: true,
   responseQuality: 'balanced',
