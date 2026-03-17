@@ -1,15 +1,18 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { LogBox } from 'react-native';
+
+// Suppress third-party deprecation warnings that we have no control over.
+LogBox.ignoreLogs([
+  'InteractionManager has been deprecated',
+  'setLayoutAnimationEnabledExperimental is currently a no-op',
+]);
+
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Provider, useSelector } from 'react-redux';
 import {
   NavigationContainer,
   Theme,
   DefaultTheme,
 } from '@react-navigation/native';
-
-// react-navigation still uses the deprecated InteractionManager API internally.
-// Suppress until they migrate to requestIdleCallback.
-LogBox.ignoreLogs(['InteractionManager has been deprecated']);
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
 import { store } from '@/store/store';

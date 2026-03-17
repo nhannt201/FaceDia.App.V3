@@ -2,12 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
     Animated,
     LayoutAnimation,
-    Platform,
     StyleProp,
     StyleSheet,
     Text,
     TouchableOpacity,
-    UIManager,
     View,
     ViewStyle,
 } from 'react-native';
@@ -173,12 +171,6 @@ const ThinkingPanel: React.FC<ThinkingPanelProps> = ({
     const [bodyVisible, setBodyVisible] = useState(isStreaming);
     const prevStreamingRef = useRef(isStreaming);
     const bodyOpacity = useRef(new Animated.Value(isStreaming ? 1 : 0)).current;
-
-    useEffect(() => {
-        if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-            UIManager.setLayoutAnimationEnabledExperimental(true);
-        }
-    }, []);
 
     const animatePanel = () => {
         LayoutAnimation.configureNext({
