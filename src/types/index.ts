@@ -56,11 +56,11 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
-/** acnoryx_08b = Q4_K_M (default, ~530 MB)
- *  acnoryx_08b_air = IQ4_XS (small, ~430 MB)
- *  acnoryx_08b_q8  = Q8_0  (quality, ~870 MB)
+/** acnoryx_standard = Q4_K_M (default)
+ *  acnoryx_fast     = IQ4_XS (small)
+ *  acnoryx_max      = Q8_0  (quality)
  */
-export type ChatModelSize = 'acnoryx_08b' | 'acnoryx_08b_air' | 'acnoryx_08b_q8';
+export type ChatModelSize = 'acnoryx_standard' | 'acnoryx_fast' | 'acnoryx_max';
 export type SensitivityPreset =
   | 'ultraSensitive'
   | 'sensitive'

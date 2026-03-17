@@ -16,43 +16,38 @@ export interface ModelDef {
   filename: string;
   format: 'gguf';
   nCtx: number;
-  /** Approximate on-disk size in MB (used for Settings UI hint). */
-  sizeMB: number;
 }
 
 /** All supported chat model variants. */
 export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
   // Q2_K — smallest, fastest; slight quality drop
-  acnoryx_08b_air: {
-    id: 'acnoryx_08b_air',
-    displayName: 'Acnoryx Air',
+  acnoryx_fast: {
+    id: 'acnoryx_fast',
+    displayName: 'Acnoryx Fast',
     filename: 'acnoryx-fast.gguf',
     format: 'gguf',
     nCtx: 4096,
-    sizeMB: 430,
   },
   // Q4_K_M — default, balanced
-  acnoryx_08b: {
-    id: 'acnoryx_08b',
+  acnoryx_standard: {
+    id: 'acnoryx_standard',
     displayName: 'Acnoryx Standard',
     filename: 'acnoryx-standard.gguf',
     format: 'gguf',
     nCtx: 4096,
-    sizeMB: 530,
   },
   // Q8_0 — best quality; larger file and higher RAM usage
-  acnoryx_08b_q8: {
-    id: 'acnoryx_08b_q8',
+  acnoryx_max: {
+    id: 'acnoryx_max',
     displayName: 'Acnoryx Max',
     filename: 'acnoryx-max.gguf',
     format: 'gguf',
     nCtx: 4096,
-    sizeMB: 870,
   },
 };
 
 /** Default model shipped with the app (Play Store install-time delivery). */
-export const MODEL_CONFIG: ModelDef = MODEL_CONFIGS.acnoryx_08b;
+export const MODEL_CONFIG: ModelDef = MODEL_CONFIGS.acnoryx_standard;
 
 // ── Runtime profiles ──────────────────────────────────────────────────
 
@@ -60,7 +55,7 @@ export type ChatRuntimeProfile = 'chat' | 'analysis';
 
 export const CHAT_BATCH_SIZES: Record<ChatRuntimeProfile, number> = {
   chat: 512,
-  analysis: 256,
+  analysis: 512,
 };
 
 // ── Quality presets ───────────────────────────────────────────────────

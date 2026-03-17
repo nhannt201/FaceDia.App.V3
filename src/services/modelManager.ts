@@ -3,9 +3,9 @@
  * and on-demand variant download.
  *
  * Chat model path is resolved via AssetPackModule native bridge.
- * The default model (acnoryx_08b) is delivered via Play Asset Delivery
+ * The default model (acnoryx_standard) is delivered via Play Asset Delivery
  * (ml_chat_standard_pack) and decrypted into filesDir by prepareChatModel().
- * Non-default variants (air, q8) are downloaded on-demand when the user
+ * Non-default variants (fast, max) are downloaded on-demand when the user
  * selects them in Settings via downloadAndPrepareChatVariant(sizeId).
  */
 import { NativeEventEmitter, NativeModules } from 'react-native';

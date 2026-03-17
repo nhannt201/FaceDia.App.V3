@@ -21,16 +21,16 @@ describe('chatService', () => {
   describe('isModelAvailable', () => {
     it('returns true when model file exists', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      const result = await isModelAvailable('qwen3_06b');
+      const result = await isModelAvailable('acnoryx_standard');
       expect(result).toBe(true);
       expect(RNFS.exists).toHaveBeenCalledWith(
-        expect.stringContaining('Qwen3-0.6B-Q4_K_M.gguf'),
+        expect.stringContaining('acnoryx-standard.gguf'),
       );
     });
 
     it('returns false when model file does not exist', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(false);
-      const result = await isModelAvailable('qwen3_06b');
+      const result = await isModelAvailable('acnoryx_standard');
       expect(result).toBe(false);
     });
   });
@@ -38,19 +38,19 @@ describe('chatService', () => {
   describe('initChat', () => {
     it('returns false if model file does not exist', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(false);
-      const result = await initChat('qwen3_06b');
+      const result = await initChat('acnoryx_standard');
       expect(result).toBe(false);
       expect(initLlama).not.toHaveBeenCalled();
     });
 
     it('returns true when model loads successfully', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      const result = await initChat('qwen3_06b');
+      const result = await initChat('acnoryx_standard');
       expect(result).toBe(true);
       expect(initLlama).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: expect.stringContaining('Qwen3-0.6B-Q4_K_M.gguf'),
-          n_ctx: 1024,
+          model: expect.stringContaining('acnoryx-standard.gguf'),
+          n_ctx: 4096,
           n_batch: 512,
         }),
       );
@@ -58,10 +58,10 @@ describe('chatService', () => {
 
     it('uses smaller batch size for analysis profile', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('qwen3_06b', { profile: 'analysis' });
+      await initChat('acnoryx_standard', { profile: 'analysis' });
       expect(initLlama).toHaveBeenCalledWith(
         expect.objectContaining({
-          n_batch: 256,
+          n_batch: 512,
         }),
       );
     });
@@ -69,7 +69,7 @@ describe('chatService', () => {
     it('returns false if initLlama throws', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
       (initLlama as jest.Mock).mockRejectedValueOnce(new Error('load failed'));
-      const result = await initChat('qwen3_06b');
+      const result = await initChat('acnoryx_standard');
       expect(result).toBe(false);
     });
   });
@@ -81,7 +81,7 @@ describe('chatService', () => {
 
     it('returns true after successful init', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('qwen3_06b');
+      await initChat('acnoryx_standard');
       expect(isChatReady()).toBe(true);
     });
   });
@@ -95,7 +95,7 @@ describe('chatService', () => {
 
     it('generates response with correct prompt', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('qwen3_06b');
+      await initChat('acnoryx_standard');
 
       const result = await getAcneInfo(['papule', 'blackhead'], 'en').promise;
       expect(result).toBe('Mock AI response');
@@ -120,7 +120,7 @@ describe('chatService', () => {
         release: jest.fn(),
       });
 
-      await initChat('qwen3_06b');
+      await initChat('acnoryx_standard');
       await sendMessage([{ role: 'user', content: 'test' }], 'vi').promise;
 
       expect(mockCompletion).toHaveBeenCalledWith(
@@ -135,7 +135,7 @@ describe('chatService', () => {
   describe('releaseChat', () => {
     it('releases context and resets state', async () => {
       (RNFS.exists as jest.Mock).mockResolvedValue(true);
-      await initChat('qwen3_06b');
+      await initChat('acnoryx_standard');
       expect(isChatReady()).toBe(true);
 
       await releaseChat();

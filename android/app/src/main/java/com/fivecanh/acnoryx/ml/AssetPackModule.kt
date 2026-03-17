@@ -52,9 +52,9 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
         // Maps JS sizeId → download/decrypt config for each chat model variant
         private val CHAT_VARIANTS = mapOf(
-            "acnoryx_08b" to ChatVariantConfig(CHAT_PACK, "chat-standard", CHAT_PAYLOAD_STEM, CHAT_MODEL_FILENAME),
-            "acnoryx_08b_air" to ChatVariantConfig(CHAT_FAST_PACK, "chat-fast", CHAT_FAST_PAYLOAD_STEM, CHAT_FAST_MODEL_FILENAME),
-            "acnoryx_08b_q8" to ChatVariantConfig(CHAT_MAX_PACK, "chat-max", CHAT_MAX_PAYLOAD_STEM, CHAT_MAX_MODEL_FILENAME)
+            "acnoryx_standard" to ChatVariantConfig(CHAT_PACK, "chat-standard", CHAT_PAYLOAD_STEM, CHAT_MODEL_FILENAME),
+            "acnoryx_fast" to ChatVariantConfig(CHAT_FAST_PACK, "chat-fast", CHAT_FAST_PAYLOAD_STEM, CHAT_FAST_MODEL_FILENAME),
+            "acnoryx_max" to ChatVariantConfig(CHAT_MAX_PACK, "chat-max", CHAT_MAX_PAYLOAD_STEM, CHAT_MAX_MODEL_FILENAME)
         )
     }
 
@@ -429,7 +429,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
     /**
      * Returns the filesDir path for a specific model size, or null if not yet decrypted.
-     * sizeId: "acnoryx_08b" | "acnoryx_08b_air" | "acnoryx_08b_q8"
+     * sizeId: "acnoryx_standard" | "acnoryx_fast" | "acnoryx_max"
      */
     @ReactMethod
     fun getChatModelPathForSize(sizeId: String, promise: Promise) {
@@ -448,7 +448,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
     /**
      * Returns download/install status for all 3 model variants.
-     * Result: { acnoryx_08b: boolean, acnoryx_08b_air: boolean, acnoryx_08b_q8: boolean }
+     * Result: { acnoryx_standard: boolean, acnoryx_fast: boolean, acnoryx_max: boolean }
      */
     @ReactMethod
     fun getChatVariantStatuses(promise: Promise) {
@@ -476,12 +476,12 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
      *             emits ChatVariantDownloadProgress during decrypt,
      *             resolves with absolute path when done.
      *
-     * sizeId must be "acnoryx_08b_air" or "acnoryx_08b_q8".
+     * sizeId must be "acnoryx_fast" or "acnoryx_max".
      */
     @ReactMethod
     fun downloadAndPrepareChatVariant(sizeId: String, promise: Promise) {
         val cfg = CHAT_VARIANTS[sizeId]
-        if (cfg == null || sizeId == "acnoryx_08b") {
+        if (cfg == null || sizeId == "acnoryx_standard") {
             promise.reject("INVALID_SIZE", "Use prepareChatModel() for the default model")
             return
         }

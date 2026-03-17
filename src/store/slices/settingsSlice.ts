@@ -13,7 +13,7 @@ const initialState: AppSettings = {
   disclaimerAccepted: false,
   themeMode: 'system',
   sensitivity: 0.18, // 'sensitive' preset — calibrated to YOLOv8m conf threshold
-  chatModel: 'acnoryx_08b',
+  chatModel: 'acnoryx_standard',
   aiEvalEnabled: true,
   responseQuality: 'balanced',
   reasoningEnabled: true,

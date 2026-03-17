@@ -578,9 +578,9 @@ export function useLoadingBootstrap() {
             updateOverallProgress(STAGE_PROGRESS.chatVerify);
 
             // Always verify the default (install-time) model is ready.
-            // Non-default variants (air / q8) are only used if already on-disk;
+            // Non-default variants (fast / max) are only used if already on-disk;
             // they are never downloaded here — that is handled from Settings.
-            const DEFAULT_CHAT_MODEL: ChatModelSize = 'acnoryx_08b';
+            const DEFAULT_CHAT_MODEL: ChatModelSize = 'acnoryx_standard';
             let resolvedChatModel: ChatModelSize = DEFAULT_CHAT_MODEL;
 
             try {

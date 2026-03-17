@@ -11,6 +11,7 @@ import chatReducer, {
 describe('chatSlice', () => {
   const initialState = {
     messages: [],
+    suggestions: [],
     isGenerating: false,
     isModelLoaded: false,
     isModelAvailable: false,

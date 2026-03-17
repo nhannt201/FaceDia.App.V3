@@ -42,21 +42,22 @@ import { ScreenName } from '@/navigation/ScreenName';
 const { AssetPackModule } = NativeModules;
 
 const qualityKeys: ResponseQuality[] = ['fast', 'balanced', 'quality'];
-// Ordered small â†’ large
-const modelSizeOrder: ChatModelSize[] = ['acnoryx_08b_air', 'acnoryx_08b', 'acnoryx_08b_q8'];// Desc i18n key per variant (avoids brittle string manipulation)
+// Ordered from smallest to largest.
+const modelSizeOrder: ChatModelSize[] = ['acnoryx_fast', 'acnoryx_standard', 'acnoryx_max'];
+
+// Desc i18n key per variant (avoids brittle string manipulation)
 const MODEL_LABEL_I18N: Record<ChatModelSize, string> = {
-  acnoryx_08b_air: 'settings.modelAir',
-  acnoryx_08b: 'settings.modelStandard',
-  acnoryx_08b_q8: 'settings.modelMax',
+  acnoryx_fast: 'settings.modelFast',
+  acnoryx_standard: 'settings.modelStandard',
+  acnoryx_max: 'settings.modelMax',
 };
 const MODEL_DESC_I18N: Record<ChatModelSize, string> = {
-  acnoryx_08b_air: 'settings.modelAirDesc',
-  acnoryx_08b: 'settings.modelStandardDesc',
-  acnoryx_08b_q8: 'settings.modelMaxDesc',
+  acnoryx_fast: 'settings.modelFastDesc',
+  acnoryx_standard: 'settings.modelStandardDesc',
+  acnoryx_max: 'settings.modelMaxDesc',
 };
 
 const DOWNLOADING_VARIANT_KEY = '@acnoryx_downloading_variant';
-
 
 const SettingsAISection = () => {
   const { t } = useTranslation();
@@ -124,7 +125,7 @@ const SettingsAISection = () => {
             applyModelChange(size);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => {
           AsyncStorage.removeItem(DOWNLOADING_VARIANT_KEY);
           setDownloadingSize(null);
@@ -132,7 +133,7 @@ const SettingsAISection = () => {
           setDownloadProgress(0);
           cancelDownloadRef.current = null;
         });
-    }).catch(() => {});
+    }).catch(() => { });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!downloadingSize) return;
@@ -142,8 +143,8 @@ const SettingsAISection = () => {
       (event: { packName?: string; progress?: number }) => {
         const packName = event.packName ?? '';
         const isOurPack =
-          (downloadingSize === 'acnoryx_08b_air' && packName.includes('fast')) ||
-          (downloadingSize === 'acnoryx_08b_q8' && packName.includes('max'));
+          (downloadingSize === 'acnoryx_fast' && packName.includes('fast')) ||
+          (downloadingSize === 'acnoryx_max' && packName.includes('max'));
         if (isOurPack && typeof event.progress === 'number') {
           setDownloadPhase('download');
           setDownloadProgress(event.progress);
@@ -156,19 +157,6 @@ const SettingsAISection = () => {
   const allowed = perf?.allowedQualities ?? qualityKeys;
   const currentQualityKey =
     responseQuality.charAt(0).toUpperCase() + responseQuality.slice(1);
-
-  const tierLabel = useCallback(
-    (p: DevicePerfConfig | null) => {
-      if (!p) return '...';
-      switch (p.tier) {
-        case 'low': return t('settings.deviceTierLow');
-        case 'mid': return t('settings.deviceTierMid');
-        case 'high': return t('settings.deviceTierHigh');
-        case 'ultra': return t('settings.deviceTierUltra');
-      }
-    },
-    [t],
-  );
 
   const modelSummaryLabel = useCallback(
     (size: ChatModelSize) => t(MODEL_LABEL_I18N[size] as any),
@@ -210,7 +198,7 @@ const SettingsAISection = () => {
       if (size === chatModel) return;
 
       // In dev mode, all variants are pushed via adb — no download needed.
-      const isInstalled = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_08b');
+      const isInstalled = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_standard');
 
       if (!isInstalled) {
         // Start background download
@@ -296,7 +284,7 @@ const SettingsAISection = () => {
           <View style={styles.list}>
             {modelSizeOrder.map(size => {
               const isActive = chatModel === size;
-              const installed = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_08b');
+              const installed = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_standard');
               const isDownloading = downloadingSize === size;
               const isAllowedModel = isModelOptionAllowed(size);
               return (
