@@ -18,11 +18,6 @@ export function setCachedSubtitle(text: string): void {
 export function getCachedSubtitle(): string | null {
   return _subtitle;
 }
-/** @deprecated — use getCachedSubtitle (no longer clears on read) */
-export function consumeCachedSubtitle(): string | null {
-  return _subtitle;
-}
-
 // ── Home history summary ──────────────────────────────────────────────
 
 let _historySummary: string | null = null;
@@ -55,10 +50,6 @@ export function invalidateHistorySummaryCache(): void {
   _historySummary = null;
   _historySummarySignature = null;
 }
-/** @deprecated — use getCachedHistorySummary (no longer clears on read) */
-export function consumeCachedHistorySummary(): string | null {
-  return _historySummary;
-}
 
 // ── Chat dynamic starter questions ───────────────────────────────────
 
@@ -68,10 +59,6 @@ export function setCachedDynamicQuestions(qs: string[]): void {
   if (qs.length > 0) _dynamicQuestions = qs;
 }
 export function getCachedDynamicQuestions(): string[] | null {
-  return _dynamicQuestions;
-}
-/** @deprecated — use getCachedDynamicQuestions (no longer clears on read) */
-export function consumeCachedDynamicQuestions(): string[] | null {
   return _dynamicQuestions;
 }
 

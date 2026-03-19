@@ -8,27 +8,16 @@ import {
     llmQueue,
 } from '@/services/chatService';
 import {
-    getCachedSubtitle,
     getCachedHistorySummary,
-    setCachedSubtitle,
+    getCachedSubtitle,
     setCachedHistorySummary,
+    setCachedSubtitle,
 } from '@/services/prefetchCache';
 import { ChatModelSize, ResponseQuality, ScanHistoryItem } from '@/types';
 import { useTypewriter } from '@/utils/useTypewriter';
 
 const hasMeaningfulAiText = (text: string): boolean =>
     text.replace(/\s+/g, ' ').trim().length >= 8;
-
-const getRandomSubtitle = (t: any, seed = 0): string => {
-    const keys = [
-        'home.subtitle',
-        'home.subtitle2',
-        'home.subtitle3',
-        'home.subtitle4',
-    ];
-    const key = keys[Math.abs(seed) % keys.length];
-    return t(key);
-};
 
 const buildHistorySummarySource = (
     history: ScanHistoryItem[],
@@ -121,16 +110,13 @@ const stripReasoningLeak = (text: string, language: string): string => {
         lines.shift();
     }
 
-    // Strip blockquote lines (lines starting with '>') — the model sometimes
-    // wraps disclaimer/note text in blockquote markdown even when told not to.
     const cleaned = lines.filter(line => !/^>/.test(line));
-
     return cleaned.join('\n').trim();
 };
 
 interface UseHomeInsightsOptions {
     chatModel: ChatModelSize;
-    focusRefreshKey: number;
+    isHomeFocused: boolean;
     history: ScanHistoryItem[];
     isModelLoaded: boolean;
     language: 'en' | 'vi';
@@ -141,7 +127,7 @@ interface UseHomeInsightsOptions {
 
 export function useHomeInsights({
     chatModel,
-    focusRefreshKey,
+    isHomeFocused,
     history,
     isModelLoaded,
     language,
@@ -154,17 +140,17 @@ export function useHomeInsights({
     const [historySummaryThinking, setHistorySummaryThinking] = useState('');
     const [historySummaryLoading, setHistorySummaryLoading] = useState(false);
 
-    // Tracks whether the Home screen is currently in the foreground.
-    // Set false on blur so async runs that outlast the focus check bail out early,
-    // and so we cancel background LLM jobs when another screen takes focus.
+    const subtitleGenerationSignatureRef = useRef('');
+    const subtitleGenerationInFlightRef = useRef('');
+    const summaryGenerationSignatureRef = useRef('');
+    const summaryGenerationInFlightRef = useRef('');
+
     const isFocusedRef = useRef(true);
     useFocusEffect(
         useCallback(() => {
             isFocusedRef.current = true;
             return () => {
                 isFocusedRef.current = false;
-                // Cancel any background LLM jobs started by this screen so the
-                // newly-focused screen can start its own jobs without waiting.
                 llmQueue.cancelBackground();
             };
         }, []),
@@ -183,48 +169,71 @@ export function useHomeInsights({
         [recentHistory, language, t],
     );
 
-    useEffect(() => {
-        // Show cached subtitle immediately regardless of model load state —
-        // don't let the !isModelLoaded guard wipe a cached greeting.
-        const cached = getCachedSubtitle();
-        if (cached && hasMeaningfulAiText(cached)) {
-            setAiSubtitle(stripReasoningLeak(cached, language));
-        }
+    const subtitleSignature = useMemo(
+        () => [language, chatModel, reasoningEnabled, responseQuality].join('|'),
+        [language, chatModel, reasoningEnabled, responseQuality],
+    );
 
-        if (!isModelLoaded) {
-            // Model not ready — cached content is already shown above; skip generation.
+    useEffect(() => {
+        if (!isHomeFocused) {
             return;
         }
 
+        const cached = getCachedSubtitle();
+        const cleanCached = cached && hasMeaningfulAiText(cached)
+            ? stripReasoningLeak(cached, language)
+            : '';
         let cancelled = false;
-        const run = async () => {
-            const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
-            if (!ready || cancelled) {
-                return;
-            }
 
-            for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
-                // Don't clear displayed text if we already have cached content
-                if (!cached && isFocusedRef.current) {
-                    setAiSubtitle('');
-                }
-                const generation = generateHomeSubtitle(language, {
-                    responseQuality,
-                    reasoning: reasoningEnabled,
-                });
-                const text = await generation.promise.catch(() => '');
-                if (cancelled) {
+        if (cleanCached && subtitleGenerationSignatureRef.current === subtitleSignature) {
+            setAiSubtitle(cleanCached);
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        if (subtitleGenerationSignatureRef.current !== subtitleSignature) {
+            setAiSubtitle('');
+        }
+
+        if (!isModelLoaded) {
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        const run = async () => {
+            if (subtitleGenerationInFlightRef.current === subtitleSignature) return;
+            subtitleGenerationInFlightRef.current = subtitleSignature;
+
+            try {
+                const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
+                if (!ready || cancelled) {
                     return;
                 }
-                const cleanedText = stripReasoningLeak(text, language);
-                if (hasMeaningfulAiText(cleanedText)) {
-                    // Always update the cache so the next visit shows the fresh result.
-                    setCachedSubtitle(cleanedText);
-                    // Only push to UI when no cached content was already displayed.
-                    if (!cached && isFocusedRef.current) {
-                        setAiSubtitle(cleanedText);
+
+                for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
+                    const generation = generateHomeSubtitle(language, {
+                        responseQuality,
+                        reasoning: reasoningEnabled,
+                    });
+                    const text = await generation.promise.catch(() => '');
+                    if (cancelled) {
+                        return;
                     }
-                    return;
+                    const cleanedText = stripReasoningLeak(text, language);
+                    if (hasMeaningfulAiText(cleanedText)) {
+                        subtitleGenerationSignatureRef.current = subtitleSignature;
+                        setCachedSubtitle(cleanedText);
+                        if (isFocusedRef.current) {
+                            setAiSubtitle(cleanedText);
+                        }
+                        return;
+                    }
+                }
+            } finally {
+                if (subtitleGenerationInFlightRef.current === subtitleSignature) {
+                    subtitleGenerationInFlightRef.current = '';
                 }
             }
         };
@@ -235,92 +244,103 @@ export function useHomeInsights({
         };
     }, [
         chatModel,
-        focusRefreshKey,
+        isHomeFocused,
         isModelLoaded,
         language,
         reasoningEnabled,
         responseQuality,
+        subtitleSignature,
     ]);
 
-    useEffect(() => {
-        // Show cached summary immediately regardless of model load state.
-        const cachedSummary = getCachedHistorySummary(historySummarySignature);
-        if (cachedSummary && hasMeaningfulAiText(cachedSummary)) {
-            setHistorySummary(stripReasoningLeak(cachedSummary, language));
-            setHistorySummaryLoading(false);
-        }
+    const summarySignature = useMemo(
+        () => [historySummarySignature, language, chatModel, reasoningEnabled, responseQuality].join('|'),
+        [historySummarySignature, language, chatModel, reasoningEnabled, responseQuality],
+    );
 
-        if (!isModelLoaded || recentHistory.length === 0) {
-            // Skip generation but don't wipe cached content that's already showing.
-            if (!cachedSummary) {
-                setHistorySummary('');
-                setHistorySummaryThinking('');
-                setHistorySummaryLoading(false);
-            }
+    useEffect(() => {
+        if (!isHomeFocused) {
             return;
         }
 
+        const cachedSummary = getCachedHistorySummary(historySummarySignature);
         let cancelled = false;
-        const run = async () => {
-            const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
-            if (!ready || cancelled) {
-                if (!cachedSummary) setHistorySummaryLoading(false);
-                return;
-            }
 
-            let hasStartedVisibleOutput = false;
-            if (!cachedSummary) {
-                // Only show loading spinner and clear text when there's no cached content.
+        if (cachedSummary && hasMeaningfulAiText(cachedSummary)) {
+            setHistorySummary(stripReasoningLeak(cachedSummary, language));
+            setHistorySummaryThinking('');
+            setHistorySummaryLoading(false);
+            summaryGenerationSignatureRef.current = summarySignature;
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        if (!isModelLoaded || recentHistory.length === 0) {
+            setHistorySummary('');
+            setHistorySummaryThinking('');
+            setHistorySummaryLoading(false);
+            return () => {
+                cancelled = true;
+            };
+        }
+
+        const run = async () => {
+            if (summaryGenerationInFlightRef.current === summarySignature) return;
+            summaryGenerationInFlightRef.current = summarySignature;
+
+            try {
+                const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
+                if (!ready || cancelled) {
+                    return;
+                }
+
+                let hasStartedVisibleOutput = false;
                 setHistorySummaryThinking('');
                 setHistorySummaryLoading(true);
                 setHistorySummary('');
-            }
 
-            for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
-                const generation = generateHistorySummary(
-                    historySummaryInput,
-                    language,
-                    {
-                        responseQuality,
-                        reasoning: reasoningEnabled,
-                        onThinking: (thinking: string) => {
-                            if (!cancelled && reasoningEnabled && !hasStartedVisibleOutput && !cachedSummary) {
-                                setHistorySummaryThinking(thinking);
-                            }
+                for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
+                    const generation = generateHistorySummary(
+                        historySummaryInput,
+                        language,
+                        {
+                            responseQuality,
+                            reasoning: reasoningEnabled,
+                            onThinking: (thinking: string) => {
+                                if (!cancelled && reasoningEnabled && !hasStartedVisibleOutput) {
+                                    setHistorySummaryThinking(thinking);
+                                }
+                            },
+                            onToken: (text: string) => {
+                                if (cancelled) return;
+                                hasStartedVisibleOutput = true;
+                                setHistorySummaryThinking('');
+                                setHistorySummary(stripReasoningLeak(text, language));
+                            },
                         },
-                        onToken: (text: string) => {
-                            // When cached content is displayed, run silently — don't overwrite it.
-                            if (cancelled || cachedSummary) {
-                                return;
-                            }
-                            hasStartedVisibleOutput = true;
-                            setHistorySummaryThinking('');
-                            // Strip blockquote / disclaimer lines during streaming so
-                            // they never appear in the UI even briefly.
-                            setHistorySummary(stripReasoningLeak(text, language));
-                        },
-                    },
-                );
-                const text = await generation.promise.catch(() => '');
-                if (cancelled) {
-                    return;
-                }
-                const cleanedText = stripReasoningLeak(text, language);
-                if (hasMeaningfulAiText(cleanedText)) {
-                    // Always update the cache so the result is ready for the next visit.
-                    setCachedHistorySummary(cleanedText, historySummarySignature);
-                    // Only push to UI when no cached content was already displayed.
-                    if (!cachedSummary) {
+                    );
+                    const text = await generation.promise.catch(() => '');
+                    if (cancelled) {
+                        return;
+                    }
+                    const cleanedText = stripReasoningLeak(text, language);
+                    if (hasMeaningfulAiText(cleanedText)) {
+                        summaryGenerationSignatureRef.current = summarySignature;
+                        setCachedHistorySummary(cleanedText, historySummarySignature);
                         setHistorySummary(cleanedText);
                         setHistorySummaryThinking('');
                         setHistorySummaryLoading(false);
+                        return;
                     }
-                    return;
                 }
-            }
 
-            if (!cancelled && !cachedSummary) {
-                setHistorySummaryLoading(false);
+                if (!cancelled) {
+                    setHistorySummaryLoading(false);
+                }
+            } finally {
+                if (summaryGenerationInFlightRef.current === summarySignature) {
+                    summaryGenerationInFlightRef.current = '';
+                }
             }
         };
 
@@ -330,7 +350,7 @@ export function useHomeInsights({
         };
     }, [
         chatModel,
-        focusRefreshKey,
+        isHomeFocused,
         historySummaryInput,
         historySummarySignature,
         isModelLoaded,
@@ -338,12 +358,11 @@ export function useHomeInsights({
         reasoningEnabled,
         recentHistory.length,
         responseQuality,
+        summarySignature,
     ]);
 
-    const subtitle = displayedAiSubtitle || getRandomSubtitle(t, focusRefreshKey);
-    const isShowingHistorySummaryThinking = Boolean(
-        historySummaryThinking.trim(),
-    );
+    const subtitle = displayedAiSubtitle || t('home.subtitle');
+    const isShowingHistorySummaryThinking = Boolean(historySummaryThinking.trim());
     const summaryInlineText = isShowingHistorySummaryThinking
         ? historySummaryThinking
         : historySummary
