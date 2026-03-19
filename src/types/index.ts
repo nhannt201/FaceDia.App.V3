@@ -56,8 +56,8 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
-/** acnoryx_standard = Q4_K_M (default)
- *  acnoryx_fast     = IQ4_XS (small)
+/** acnoryx_fast     = IQ4_XS (default, install-time)
+ *  acnoryx_standard = Q4_K_M (balanced)
  *  acnoryx_max      = Q8_0  (quality)
  */
 export type ChatModelSize = 'acnoryx_standard' | 'acnoryx_fast' | 'acnoryx_max';

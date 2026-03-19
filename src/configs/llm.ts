@@ -2,7 +2,7 @@
  * LLM model definitions and runtime parameters.
  *
  * Single on-device Acnoryx chat model in GGUF format.
- * Delivered via Play Asset Delivery (ml_chat_standard_pack), decrypted to filesDir on first launch.
+ * Delivered via Play Asset Delivery (ml_chat_fast_pack), decrypted to filesDir on first launch.
  * All callers share these tuning values.
  */
 import type { ResponseQuality, ChatModelSize } from '@/types';
@@ -47,7 +47,7 @@ export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
 };
 
 /** Default model shipped with the app (Play Store install-time delivery). */
-export const MODEL_CONFIG: ModelDef = MODEL_CONFIGS.acnoryx_standard;
+export const MODEL_CONFIG: ModelDef = MODEL_CONFIGS.acnoryx_fast;
 
 // ── Runtime profiles ──────────────────────────────────────────────────
 

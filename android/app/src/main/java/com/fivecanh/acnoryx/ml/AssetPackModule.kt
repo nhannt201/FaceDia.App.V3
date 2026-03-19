@@ -26,7 +26,7 @@ private data class ChatVariantConfig(
  * React Native bridge for Google Play Asset Delivery.
  *
  * Debug builds  → scan models from app assets, chat model from filesDir (downloaded).
- * Release builds → all models from PAD packs (ml_scan_pack + ml_chat_standard_pack).
+ * Release builds → all models from PAD packs (ml_scan_pack + ml_chat_fast_pack).
  */
 class AssetPackModule(reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
@@ -34,17 +34,20 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
     companion object {
         private const val TAG = "AssetPackModule"
         const val SCAN_PACK = "ml_scan_pack"
-        const val CHAT_PACK = "ml_chat_standard_pack"
+        const val CHAT_PACK = "ml_chat_fast_pack"
+        const val CHAT_STANDARD_PACK = "ml_chat_standard_pack"
         const val CHAT_FAST_PACK = "ml_chat_fast_pack"
         const val CHAT_MAX_PACK = "ml_chat_max_pack"
-        const val CHAT_MODEL_FILENAME = "acnoryx-standard.gguf"
+        const val CHAT_MODEL_FILENAME = "acnoryx-fast.gguf"
+        const val CHAT_STANDARD_MODEL_FILENAME = "acnoryx-standard.gguf"
         const val CHAT_FAST_MODEL_FILENAME = "acnoryx-fast.gguf"
         const val CHAT_MAX_MODEL_FILENAME = "acnoryx-max.gguf"
         private const val DET_FILENAME = "model.onnx"
         private const val CLS_FILENAME = "model.tflite"
         private const val MODEL_COMPRESSION = "zstd"
         private const val DEBUG_PAYLOAD_DIR = "debug_payload"
-        private const val CHAT_PAYLOAD_STEM = "chat-standard-data"
+        private const val CHAT_STANDARD_PAYLOAD_STEM = "chat-standard-data"
+        private const val CHAT_PAYLOAD_STEM = "chat-fast-data"
         private const val CHAT_FAST_PAYLOAD_STEM = "chat-fast-data"
         private const val CHAT_MAX_PAYLOAD_STEM = "chat-max-data"
         private const val SCAN_DET_PAYLOAD_STEM = "scan-data-a"
@@ -52,7 +55,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
 
         // Maps JS sizeId → download/decrypt config for each chat model variant
         private val CHAT_VARIANTS = mapOf(
-            "acnoryx_standard" to ChatVariantConfig(CHAT_PACK, "chat-standard", CHAT_PAYLOAD_STEM, CHAT_MODEL_FILENAME),
+            "acnoryx_standard" to ChatVariantConfig(CHAT_STANDARD_PACK, "chat-standard", CHAT_STANDARD_PAYLOAD_STEM, CHAT_STANDARD_MODEL_FILENAME),
             "acnoryx_fast" to ChatVariantConfig(CHAT_FAST_PACK, "chat-fast", CHAT_FAST_PAYLOAD_STEM, CHAT_FAST_MODEL_FILENAME),
             "acnoryx_max" to ChatVariantConfig(CHAT_MAX_PACK, "chat-max", CHAT_MAX_PAYLOAD_STEM, CHAT_MAX_MODEL_FILENAME)
         )
@@ -187,7 +190,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
             if (BuildConfig.DEBUG) {
                 val debugDetParts = getDebugEncryptedPartFiles("scan/detection", SCAN_DET_PAYLOAD_STEM)
                 val debugClsParts = getDebugEncryptedPartFiles("scan/classification", SCAN_CLS_PAYLOAD_STEM)
-                val debugChatParts = getDebugEncryptedPartFiles("chat-standard", CHAT_PAYLOAD_STEM)
+                val debugChatParts = getDebugEncryptedPartFiles("chat-fast", CHAT_PAYLOAD_STEM)
                 val hasDebugScanPayload = debugDetParts.isNotEmpty() && debugClsParts.isNotEmpty()
                 val hasDebugChatPayload = debugChatParts.isNotEmpty()
                 val detUpToDate = detFile.exists() && detFile.lastModified() >= getNewestLastModified(debugDetParts)
@@ -687,7 +690,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         ioExecutor.execute {
             try {
                 val basePath = getManager().getPackLocation(CHAT_PACK)?.assetsPath()
-                val chatDir = if (basePath != null) File("$basePath/chat-standard") else null
+                val chatDir = if (basePath != null) File("$basePath/chat-fast") else null
                 val encFiles = if (chatDir != null) {
                     getEncryptedPayloadFiles(chatDir, CHAT_PAYLOAD_STEM)
                 } else {

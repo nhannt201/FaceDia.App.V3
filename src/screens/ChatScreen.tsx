@@ -55,7 +55,7 @@ import {
 } from '@/services/chatService';
 import { getCachedDynamicQuestions, setCachedDynamicQuestions } from '@/services/prefetchCache';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
-import { stripMarkdown } from '@/utils/textClean';
+import { cleanResponse, stripMarkdown } from '@/utils/textClean';
 import { useTypewriter } from '@/utils/useTypewriter';
 
 // Animated typing dots shown while bot generates a response
@@ -880,6 +880,8 @@ const ChatScreen: React.FC = () => {
   }) => {
     const isUser = item.role === 'user';
     const textColor = isUser ? colors.white : colors.textPrimary;
+    const safeContent = cleanResponse(item.content);
+    const safeThinking = cleanResponse(item.thinking ?? '');
     const isStreaming =
       isGenerating && !isUser && index === messages.length - 1;
     const isCancelled = item.cancelled === true;
@@ -896,13 +898,13 @@ const ChatScreen: React.FC = () => {
               ? { backgroundColor: colors.primary }
               : { backgroundColor: colors.surface },
           ]}>
-          {reasoningEnabled && item.thinking ? (
+          {reasoningEnabled && safeThinking ? (
             <ThinkingPanel
-              thinking={item.thinking}
+              thinking={safeThinking}
               isStreaming={isStreaming}
             />
           ) : null}
-          {item.content ? (
+          {safeContent ? (
             isUser ? (
               <Text
                 style={[
@@ -910,11 +912,11 @@ const ChatScreen: React.FC = () => {
                   styles.userMessageText,
                   { color: textColor },
                 ]}>
-                {item.content}
+                {safeContent}
               </Text>
             ) : (
               <View style={styles.assistantContent}>
-                {renderFormattedText(item.content, textColor, colors.primary)}
+                {renderFormattedText(safeContent, textColor, colors.primary)}
               </View>
             )
           ) : isCancelled ? (

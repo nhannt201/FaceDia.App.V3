@@ -3,7 +3,7 @@ apply plugin: 'com.android.asset-pack'
 assetPack {
     packName = "ml_chat_fast_pack"
     dynamicDelivery {
-        deliveryType = "on-demand"
+        deliveryType = "install-time"
     }
 }
 // Fast (IQ4_XS) GGUF source lives in ml_chat_fast_pack/models/acnoryx-fast.gguf (not bundled).

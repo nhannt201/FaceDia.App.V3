@@ -30,14 +30,9 @@ export interface DevicePerfConfig {
 }
 
 /** Minimum free/available RAM required to run acnoryx_standard. */
-export const STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB = 3072;  // 3 GB
+export const STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB = 1024; // 1 GB
 /** Minimum free/available RAM required to run acnoryx_max. */
-export const MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB = 4096;       // 4 GB
-
-/** @deprecated Use STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB (now avail-RAM-based). */
-export const STANDARD_CHAT_MODEL_MIN_RAM_MB = 4096;
-/** @deprecated Use MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB (now avail-RAM-based). */
-export const HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB = 8192;
+export const MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB = 2048; // 2 GB
 
 const DeviceInfoModule = NativeModules.DeviceInfoModule as
   | { getMemoryInfo: () => Promise<MemoryInfo> }
@@ -172,8 +167,8 @@ export function resetDevicePerfCache(): void {
  * Returns true when the device has enough *available* (free) RAM to load the
  * given chat model variant. Thresholds:
  *   acnoryx_fast     — always allowed
- *   acnoryx_standard — avail RAM ≥ 3 GB
- *   acnoryx_max      — avail RAM ≥ 4 GB
+ *   acnoryx_standard — avail RAM > 1 GB
+ *   acnoryx_max      — avail RAM > 2 GB
  */
 export function isChatModelAllowed(
   model: ChatModelSize,
@@ -181,10 +176,10 @@ export function isChatModelAllowed(
 ): boolean {
   const availMB = perf?.availMemMB ?? 0;
   if (model === 'acnoryx_max') {
-    return availMB >= MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB;
+    return availMB > MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB;
   }
   if (model === 'acnoryx_standard') {
-    return availMB >= STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB;
+    return availMB > STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB;
   }
   return true; // acnoryx_fast is always allowed
 }
@@ -211,17 +206,12 @@ export async function getFreshAvailMemMB(): Promise<number> {
   }
 }
 
-export function getFallbackChatModel(perf?: DevicePerfConfig | null): ChatModelSize {
+export function getFallbackChatModel(
+  perf?: DevicePerfConfig | null,
+): ChatModelSize {
   if (perf != null && !isChatModelAllowed('acnoryx_standard', perf)) {
     return 'acnoryx_fast';
   }
+  // Keep the balanced model as the fallback when RAM allows it.
   return 'acnoryx_standard';
-}
-
-export function getDefaultChatModel(perf: DevicePerfConfig | null): ChatModelSize {
-  if (!perf) return 'acnoryx_standard';
-  if (perf.tier === 'low') return 'acnoryx_fast';
-  if (perf.tier === 'mid') return 'acnoryx_standard';
-  // high / ultra — use max if RAM allows
-  return isChatModelAllowed('acnoryx_max', perf) ? 'acnoryx_max' : 'acnoryx_standard';
 }

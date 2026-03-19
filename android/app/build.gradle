@@ -166,12 +166,12 @@ android {
 
 // ── ML Model Encryption ────────────────────────────────────────────
 // All models are AES-256-GCM encrypted at build time and delivered via
-// Google Play Asset Delivery packs (ml_scan_pack, ml_chat_standard_pack).
+// Google Play Asset Delivery packs (ml_scan_pack, ml_chat_fast_pack).
 //
 // Debug builds: installDebug pushes a release-like encrypted payload into the
 //   app's internal files storage so LoadingScreen can decrypt it locally.
 // Release builds: scan models from ml_scan_pack (.enc), chat model
-//   decrypted from ml_chat_standard_pack into app filesDir on first launch.
+//   decrypted from ml_chat_fast_pack into app filesDir on first launch.
 //
 // Run manually: ./gradlew encryptScanPackModels encryptChatModel
 // Runs automatically before release AAB bundling.
@@ -333,9 +333,9 @@ task encryptChatModel {
     }
 }
 
-// ── Encrypt Air (IQ4_XS) chat model for PAD air pack ─────────────
-task encryptChatAirModel {
-    description = 'Compress + encrypt Air GGUF model into chunked PAD asset format.'
+// ── Encrypt Fast (IQ4_XS) chat model for PAD fast pack ───────────
+task encryptChatFastModel {
+    description = 'Compress + encrypt Fast GGUF model into chunked PAD asset format.'
     group = 'ml'
 
     doLast {
@@ -420,7 +420,7 @@ tasks.configureEach { task ->
     if (task.name ==~ /merge.*ReleaseAssets/ || task.name ==~ /bundle.*Release.*/) {
         task.dependsOn encryptScanPackModels
         task.dependsOn encryptChatModel
-        task.dependsOn encryptChatAirModel
+        task.dependsOn encryptChatFastModel
         task.dependsOn encryptChatQ8Model
         task.dependsOn cleanDebugScanModels
     }
@@ -446,7 +446,7 @@ task pushChatModelForDebug {
 
     dependsOn encryptScanPackModels
     dependsOn encryptChatModel
-    dependsOn encryptChatAirModel
+    dependsOn encryptChatFastModel
     dependsOn encryptChatQ8Model
 
     doLast {

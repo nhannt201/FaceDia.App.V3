@@ -17,6 +17,13 @@ export function stripMarkdown(text: string): string {
  * Clean up excessive whitespace and formatting artifacts from model output.
  * Removes thinking tags, collapses blank lines, trims edges.
  */
+export function stripChineseCharacters(text: string): string {
+  return text.replace(
+    /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u3000-\u303F\u31C0-\u31EF]/g,
+    '',
+  );
+}
+
 export function cleanResponse(text: string): string {
   let cleaned = text;
   // Remove thinking tags (paired)
@@ -29,10 +36,14 @@ export function cleanResponse(text: string): string {
       cleaned.lastIndexOf('</think>') + '</think>'.length,
     );
   }
+  // Strip CJK/Han characters that sometimes leak into model output.
+  cleaned = stripChineseCharacters(cleaned);
   // Collapse 3+ newlines to 2
   cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
   // Remove whitespace-only lines
   cleaned = cleaned.replace(/^[ \t]+$/gm, '');
+  // Collapse excess spaces left behind after character removal.
+  cleaned = cleaned.replace(/[ \t]{2,}/g, ' ');
   // Remove leading blank lines
   cleaned = cleaned.replace(/^\n+/, '');
   // Remove trailing blank lines

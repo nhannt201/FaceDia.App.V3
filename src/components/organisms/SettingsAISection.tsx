@@ -224,7 +224,7 @@ const SettingsAISection = () => {
       if (size === chatModel) return;
 
       // In dev mode, all variants are pushed via adb — no download needed.
-      const isInstalled = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_standard');
+      const isInstalled = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_fast');
 
       if (!isInstalled) {
         // Start background download
@@ -310,7 +310,7 @@ const SettingsAISection = () => {
           <View style={styles.list}>
             {modelSizeOrder.map(size => {
               const isActive = chatModel === size;
-              const installed = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_standard');
+              const installed = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_fast');
               const isDownloading = downloadingSize === size;
               const isAllowedModel = isModelOptionAllowed(size);
               return (

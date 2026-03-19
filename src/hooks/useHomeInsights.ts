@@ -15,6 +15,7 @@ import {
 } from '@/services/prefetchCache';
 import { ChatModelSize, ResponseQuality, ScanHistoryItem } from '@/types';
 import { useTypewriter } from '@/utils/useTypewriter';
+import { cleanResponse } from '@/utils/textClean';
 
 const hasMeaningfulAiText = (text: string): boolean =>
     text.replace(/\s+/g, ' ').trim().length >= 8;
@@ -114,6 +115,9 @@ const stripReasoningLeak = (text: string, language: string): string => {
     return cleaned.join('\n').trim();
 };
 
+const sanitizeAiText = (text: string, language: string): string =>
+    cleanResponse(stripReasoningLeak(text, language));
+
 interface UseHomeInsightsOptions {
     chatModel: ChatModelSize;
     isHomeFocused: boolean;
@@ -181,7 +185,7 @@ export function useHomeInsights({
 
         const cached = getCachedSubtitle();
         const cleanCached = cached && hasMeaningfulAiText(cached)
-            ? stripReasoningLeak(cached, language)
+            ? sanitizeAiText(cached, language)
             : '';
         let cancelled = false;
 
@@ -221,7 +225,7 @@ export function useHomeInsights({
                     if (cancelled) {
                         return;
                     }
-                    const cleanedText = stripReasoningLeak(text, language);
+                    const cleanedText = sanitizeAiText(text, language);
                     if (hasMeaningfulAiText(cleanedText)) {
                         subtitleGenerationSignatureRef.current = subtitleSignature;
                         setCachedSubtitle(cleanedText);
@@ -266,7 +270,7 @@ export function useHomeInsights({
         let cancelled = false;
 
         if (cachedSummary && hasMeaningfulAiText(cachedSummary)) {
-            setHistorySummary(stripReasoningLeak(cachedSummary, language));
+            setHistorySummary(sanitizeAiText(cachedSummary, language));
             setHistorySummaryThinking('');
             setHistorySummaryLoading(false);
             summaryGenerationSignatureRef.current = summarySignature;
@@ -308,14 +312,14 @@ export function useHomeInsights({
                             reasoning: reasoningEnabled,
                             onThinking: (thinking: string) => {
                                 if (!cancelled && reasoningEnabled && !hasStartedVisibleOutput) {
-                                    setHistorySummaryThinking(thinking);
+                                    setHistorySummaryThinking(sanitizeAiText(thinking, language));
                                 }
                             },
                             onToken: (text: string) => {
                                 if (cancelled) return;
                                 hasStartedVisibleOutput = true;
                                 setHistorySummaryThinking('');
-                                setHistorySummary(stripReasoningLeak(text, language));
+                                setHistorySummary(sanitizeAiText(text, language));
                             },
                         },
                     );
@@ -323,7 +327,7 @@ export function useHomeInsights({
                     if (cancelled) {
                         return;
                     }
-                    const cleanedText = stripReasoningLeak(text, language);
+                    const cleanedText = sanitizeAiText(text, language);
                     if (hasMeaningfulAiText(cleanedText)) {
                         summaryGenerationSignatureRef.current = summarySignature;
                         setCachedHistorySummary(cleanedText, historySummarySignature);

@@ -27,7 +27,7 @@ import {
     store,
 } from '@/store/store';
 import { getDevicePerf } from '@/utils/devicePerf';
-import { getFallbackChatModel, getDefaultChatModel, isChatModelAllowed, getFreshAvailMemMB } from '@/utils/devicePerf';
+import { getFallbackChatModel, isChatModelAllowed, getFreshAvailMemMB } from '@/utils/devicePerf';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import type { ResponseQuality, ScanHistoryItem, ChatModelSize } from '@/types';
 
@@ -235,7 +235,7 @@ export function useLoadingBootstrap() {
             const savedChatModel = state.settings.chatModel;
             const hasSavedChatModel = savedSettings?.chatModel != null;
             const chatModel = !hasSavedChatModel
-                ? getDefaultChatModel(perfWithFreshAvail)
+                ? 'acnoryx_fast'
                 : isChatModelAllowed(savedChatModel, perfWithFreshAvail)
                     ? savedChatModel
                     : getFallbackChatModel(perfWithFreshAvail);
@@ -581,10 +581,8 @@ export function useLoadingBootstrap() {
             updateStatus(t('loading.checkingChatModel'));
             updateOverallProgress(STAGE_PROGRESS.chatVerify);
 
-            // Always verify the default (install-time) model is ready.
-            // Non-default variants (fast / max) are only used if already on-disk;
-            // they are never downloaded here — that is handled from Settings.
-            const DEFAULT_CHAT_MODEL: ChatModelSize = 'acnoryx_standard';
+            // Always verify the install-time fallback model is ready.
+            const DEFAULT_CHAT_MODEL: ChatModelSize = 'acnoryx_fast';
             let resolvedChatModel: ChatModelSize = DEFAULT_CHAT_MODEL;
 
             try {
@@ -616,7 +614,7 @@ export function useLoadingBootstrap() {
                 // For NEW users whose variant was auto-selected (no saved
                 // preference), update Redux to match the actual loaded model
                 // so Settings accurately reflects what's running.
-                if (chatModel !== DEFAULT_CHAT_MODEL) {
+                else if (chatModel !== DEFAULT_CHAT_MODEL) {
                     const variantAvailable = await checkModelFile(chatModel);
                     if (variantAvailable) {
                         resolvedChatModel = chatModel;
