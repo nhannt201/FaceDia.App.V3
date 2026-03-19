@@ -113,7 +113,7 @@ const SettingsAISection = () => {
         : 'acnoryx_fast';
       dispatch(setChatModel(fallback));
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availMemMB]);
 
   const loadVariantStatuses = useCallback(async () => {
