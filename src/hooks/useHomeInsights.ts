@@ -191,9 +191,6 @@ export function useHomeInsights({
 
         if (cleanCached && subtitleGenerationSignatureRef.current === subtitleSignature) {
             setAiSubtitle(cleanCached);
-            return () => {
-                cancelled = true;
-            };
         }
 
         if (subtitleGenerationSignatureRef.current !== subtitleSignature) {
@@ -267,16 +264,18 @@ export function useHomeInsights({
         }
 
         const cachedSummary = getCachedHistorySummary(historySummarySignature);
+        const cleanCachedSummary = cachedSummary && hasMeaningfulAiText(cachedSummary)
+            ? sanitizeAiText(cachedSummary, language)
+            : '';
+        const hasFreshCachedSummary =
+            Boolean(cleanCachedSummary) &&
+            summaryGenerationSignatureRef.current === summarySignature;
         let cancelled = false;
 
-        if (cachedSummary && hasMeaningfulAiText(cachedSummary)) {
-            setHistorySummary(sanitizeAiText(cachedSummary, language));
+        if (hasFreshCachedSummary) {
+            setHistorySummary(cleanCachedSummary);
             setHistorySummaryThinking('');
             setHistorySummaryLoading(false);
-            summaryGenerationSignatureRef.current = summarySignature;
-            return () => {
-                cancelled = true;
-            };
         }
 
         if (!isModelLoaded || recentHistory.length === 0) {
@@ -300,8 +299,10 @@ export function useHomeInsights({
 
                 let hasStartedVisibleOutput = false;
                 setHistorySummaryThinking('');
-                setHistorySummaryLoading(true);
-                setHistorySummary('');
+                setHistorySummaryLoading(!hasFreshCachedSummary);
+                if (!hasFreshCachedSummary) {
+                    setHistorySummary('');
+                }
 
                 for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
                     const generation = generateHistorySummary(
