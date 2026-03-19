@@ -474,17 +474,17 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
      *           pushed via pushChatModelForDebug (or a variant-specific push task).
      *           If no encrypted debug payload is present, resolves null (non-fatal).
      *
-     * In Release: fetches ml_chat_fast_pack or ml_chat_max_pack on-demand via PAD,
+     * In Release: fetches ml_chat_standard_pack or ml_chat_max_pack on-demand via PAD,
      *             emits AssetPackProgress during download,
      *             emits ChatVariantDownloadProgress during decrypt,
      *             resolves with absolute path when done.
      *
-     * sizeId must be "acnoryx_fast" or "acnoryx_max".
+     * sizeId must be "acnoryx_standard" or "acnoryx_max".
      */
     @ReactMethod
     fun downloadAndPrepareChatVariant(sizeId: String, promise: Promise) {
         val cfg = CHAT_VARIANTS[sizeId]
-        if (cfg == null || sizeId == "acnoryx_standard") {
+        if (cfg == null || sizeId == "acnoryx_fast") {
             promise.reject("INVALID_SIZE", "Use prepareChatModel() for the default model")
             return
         }
@@ -658,7 +658,7 @@ class AssetPackModule(reactContext: ReactApplicationContext) :
         val chatFile = File(reactApplicationContext.filesDir, CHAT_MODEL_FILENAME)
 
         if (BuildConfig.DEBUG) {
-            val debugEncFiles = getDebugEncryptedPartFiles("chat-standard", CHAT_PAYLOAD_STEM)
+            val debugEncFiles = getDebugEncryptedPartFiles("chat-fast", CHAT_PAYLOAD_STEM)
             if (debugEncFiles.isNotEmpty()) {
                 ioExecutor.execute {
                     try {
