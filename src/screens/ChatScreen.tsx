@@ -17,6 +17,7 @@ import {
   Keyboard,
   Platform,
   Animated,
+  LayoutChangeEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -264,8 +265,10 @@ const ChatScreen: React.FC = () => {
   // On Android API 35+ (edge-to-edge) the OS no longer shrinks the viewport
   // when the keyboard appears. Track height manually and apply as marginBottom.
   const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
+  const [inputBarHeight, setInputBarHeight] = useState(0);
   const flatListRef = useRef<FlatList>(null);
-  const suppressNextContentSizeAutoScrollRef = useRef(false);
+  const streamScrollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isAtBottomRef = useRef(true);
   const previousReasoningEnabledRef = useRef(reasoningEnabled);
   const isFocusedRef = useRef(false);
   const isGeneratingRef = useRef(isGenerating);
@@ -290,28 +293,33 @@ const ChatScreen: React.FC = () => {
     };
   }, []);
 
-  const scrollToBottom = useCallback((animated = false) => {
-    requestAnimationFrame(() => {
-      flatListRef.current?.scrollToEnd({ animated });
-    });
+  // Scroll to the real native bottom by passing a huge offset.
+  // VirtualizedList.scrollToEnd() uses getCellMetricsApprox() which lags during
+  // streaming — the JS-computed target is always slightly above the actual bottom.
+  // scrollToOffset with a huge value lets the native ScrollView clamp to the
+  // true content bottom, bypassing the stale JS metric entirely.
+  const scrollToActualBottom = useCallback((animated = false) => {
+    flatListRef.current?.scrollToOffset({ offset: 99999, animated });
   }, []);
 
-  const suppressNextAutoScroll = useCallback(() => {
-    suppressNextContentSizeAutoScrollRef.current = true;
+  const handleInputContainerLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const nextHeight = Math.round(event.nativeEvent.layout.height);
+      setInputBarHeight(currentHeight =>
+        currentHeight === nextHeight ? currentHeight : nextHeight,
+      );
+    },
+    [],
+  );
+
+  // Track whether the user has manually scrolled away from the bottom.
+  // Auto-scroll is suppressed if they scroll up while a response is streaming.
+  const handleScroll = useCallback((event: any) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const distanceFromBottom =
+      contentSize.height - layoutMeasurement.height - contentOffset.y;
+    isAtBottomRef.current = distanceFromBottom < 80;
   }, []);
-
-  const handleMessageListContentSizeChange = useCallback(() => {
-    if (messages.length === 0) {
-      return;
-    }
-
-    if (suppressNextContentSizeAutoScrollRef.current) {
-      suppressNextContentSizeAutoScrollRef.current = false;
-      return;
-    }
-
-    scrollToBottom(!isGenerating);
-  }, [isGenerating, messages.length, scrollToBottom]);
 
   const fallbackQuestions = useMemo<string[]>(
     () => t('chat.quickSuggestions', { returnObjects: true }) as any,
@@ -400,10 +408,7 @@ const ChatScreen: React.FC = () => {
   );
 
   useEffect(() => {
-    if (previousReasoningEnabledRef.current !== reasoningEnabled) {
-      suppressNextContentSizeAutoScrollRef.current = true;
-      previousReasoningEnabledRef.current = reasoningEnabled;
-    }
+    previousReasoningEnabledRef.current = reasoningEnabled;
   }, [reasoningEnabled]);
 
   useEffect(() => {
@@ -413,26 +418,49 @@ const ChatScreen: React.FC = () => {
     };
   }, []);
 
-  // Auto-scroll on every message update (including streaming tokens)
+  // During streaming: run an interval that reliably scrolls to the native bottom
+  // every 50 ms.  The interval approach is immune to the stale-metrics problem
+  // that plagues scrollToEnd() / requestAnimationFrame chains.
+  // After streaming ends: a short timeout then a final animated scroll down.
   useEffect(() => {
-    if (messages.length > 0) {
-      const timer = setTimeout(() => {
-        scrollToBottom(false);
+    if (isGenerating) {
+      isAtBottomRef.current = true; // always follow a new generation
+      scrollToActualBottom(false);
+      streamScrollIntervalRef.current = setInterval(() => {
+        if (isAtBottomRef.current) {
+          scrollToActualBottom(false);
+        }
       }, 50);
+    } else {
+      if (streamScrollIntervalRef.current != null) {
+        clearInterval(streamScrollIntervalRef.current);
+        streamScrollIntervalRef.current = null;
+      }
+      // Final scroll after suggestions / content settle
+      const timer = setTimeout(() => scrollToActualBottom(true), 150);
       return () => clearTimeout(timer);
     }
-  }, [messages, scrollToBottom]);
+    return () => {
+      if (streamScrollIntervalRef.current != null) {
+        clearInterval(streamScrollIntervalRef.current);
+        streamScrollIntervalRef.current = null;
+      }
+    };
+  }, [isGenerating, scrollToActualBottom]);
 
+  // Scroll when a new message is added (user send / new chat flow)
   useEffect(() => {
-    if (!isGenerating && suggestions.length === 0) return;
-    const timer = setTimeout(
-      () => {
-        scrollToBottom(!isGenerating);
-      },
-      isGenerating ? 30 : 120,
-    );
-    return () => clearTimeout(timer);
-  }, [isGenerating, suggestions.length, scrollToBottom]);
+    if (messages.length > 0) {
+      scrollToActualBottom(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length]);
+
+  // Re-scroll when keyboard or input bar resizes
+  useEffect(() => {
+    if (messages.length === 0) return;
+    scrollToActualBottom(false);
+  }, [androidKeyboardHeight, inputBarHeight, messages.length, scrollToActualBottom]);
 
   // Auto-generate acne info on first load if scan data provided
   useEffect(() => {
@@ -872,7 +900,6 @@ const ChatScreen: React.FC = () => {
             <ThinkingPanel
               thinking={item.thinking}
               isStreaming={isStreaming}
-              onLayoutWillChange={suppressNextAutoScroll}
             />
           ) : null}
           {item.content ? (
@@ -974,35 +1001,44 @@ const ChatScreen: React.FC = () => {
         <FlatList
           ref={flatListRef}
           data={messages}
+          extraData={messages[messages.length - 1]?.content}
           renderItem={renderMessage}
           keyExtractor={item => item.id}
-          onContentSizeChange={handleMessageListContentSizeChange}
-          contentContainerStyle={styles.messageList}
+          onScroll={handleScroll}
+          scrollEventThrottle={50}
+          style={styles.messageListScroll}
+          contentContainerStyle={[
+            styles.messageList,
+            { paddingBottom: Math.max(inputBarHeight + Spacing.xl, Spacing.xxl) },
+          ]}
           ListFooterComponent={
-            suggestions.length > 0 && !isGenerating ? (
-              <View style={styles.suggestionsWrap}>
-                {suggestions.map((s, i) => (
-                  <TouchableOpacity
-                    key={i}
-                    style={[
-                      styles.suggestionChip,
-                      {
-                        backgroundColor: colors.primaryLight,
-                        borderColor: colors.primary,
-                      },
-                    ]}
-                    onPress={() => handleSendSuggestion(s)}>
-                    <Text
+            <View>
+              {suggestions.length > 0 && !isGenerating ? (
+                <View style={styles.suggestionsWrap}>
+                  {suggestions.map((s, i) => (
+                    <TouchableOpacity
+                      key={i}
                       style={[
-                        styles.suggestionChipText,
-                        { color: colors.primary },
-                      ]}>
-                      {s}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            ) : null
+                        styles.suggestionChip,
+                        {
+                          backgroundColor: colors.primaryLight,
+                          borderColor: colors.primary,
+                        },
+                      ]}
+                      onPress={() => handleSendSuggestion(s)}>
+                      <Text
+                        style={[
+                          styles.suggestionChipText,
+                          { color: colors.primary },
+                        ]}>
+                        {s}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null}
+              <View style={{ height: Math.max(inputBarHeight, Spacing.xl) }} />
+            </View>
           }
           keyboardShouldPersistTaps="handled"
         />
@@ -1010,6 +1046,7 @@ const ChatScreen: React.FC = () => {
 
       {/* Input */}
       <View
+        onLayout={handleInputContainerLayout}
         style={[
           styles.inputContainer,
           {
@@ -1103,6 +1140,9 @@ const styles = StyleSheet.create({
   messageList: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
+  },
+  messageListScroll: {
+    flex: 1,
   },
   // Each message is wrapped in a full-width row so maxWidth is resolved
   // against the row width (not the bubble's own shrink-to-content size),
