@@ -35,8 +35,10 @@ const { AssetPackModule } = NativeModules;
 
 const STAGE_PROGRESS = {
     verify: 0.06,
-    downloadStart: 0.08,
-    downloadEnd: 0.58,
+    downloadScanStart: 0.08,
+    downloadScanEnd: 0.33,
+    downloadChatStart: 0.35,
+    downloadChatEnd: 0.58,
     scanPrepareStart: 0.6,
     scanPrepareEnd: 0.8,
     chatPrepareStart: 0.82,
@@ -234,7 +236,12 @@ export function useLoadingBootstrap() {
             const perfWithFreshAvail = { ...perf, availMemMB: freshAvailMB };
             const savedChatModel = state.settings.chatModel;
             const hasSavedChatModel = savedSettings?.chatModel != null;
-            const chatModel = !hasSavedChatModel
+            // Validate the saved model ID is a known variant;
+            // old versions used different IDs (acnoryx_08b etc.) which
+            // may still be in AsyncStorage if migration didn't run yet.
+            const isValidModelId = (id: string): id is ChatModelSize =>
+                id === 'acnoryx_fast' || id === 'acnoryx_standard' || id === 'acnoryx_max';
+            const chatModel = !hasSavedChatModel || !isValidModelId(savedChatModel)
                 ? 'acnoryx_fast'
                 : isChatModelAllowed(savedChatModel, perfWithFreshAvail)
                     ? savedChatModel
@@ -275,73 +282,71 @@ export function useLoadingBootstrap() {
                     chat: { progress: 0, bytesDownloaded: 0, totalBytes: 0 },
                 };
 
-                const updateCombinedDownloadProgress = () => {
-                    const allHaveTotals = packsToDownload.every(
-                        pack => packProgress[pack].totalBytes > 0,
-                    );
-                    const rawCombinedProgress = allHaveTotals
-                        ? packsToDownload.reduce(
-                            (sum, pack) => sum + packProgress[pack].bytesDownloaded,
-                            0,
-                        ) /
-                        packsToDownload.reduce(
-                            (sum, pack) => sum + packProgress[pack].totalBytes,
-                            0,
-                        )
-                        : packsToDownload.reduce(
-                            (sum, pack) => sum + packProgress[pack].progress,
-                            0,
-                        ) / packsToDownload.length;
+                const bothPacks = needScanPack && needChatPack;
+                // When both packs download, split the bar into two visual
+                // segments so the user sees a distinct phase for each model.
+                const scanBarStart = STAGE_PROGRESS.downloadScanStart;
+                const scanBarEnd = bothPacks
+                    ? STAGE_PROGRESS.downloadScanEnd
+                    : STAGE_PROGRESS.downloadChatEnd;
+                const chatBarStart = bothPacks
+                    ? STAGE_PROGRESS.downloadChatStart
+                    : STAGE_PROGRESS.downloadScanStart;
+                const chatBarEnd = STAGE_PROGRESS.downloadChatEnd;
 
-                    const combinedProgress = Math.max(
-                        downloadProgressRef.current,
-                        rawCombinedProgress,
-                    );
-                    downloadProgressRef.current = combinedProgress;
+                const updatePackDownloadProgress = () => {
+                    const scanP = packProgress.scan.progress;
+                    const chatP = packProgress.chat.progress;
 
-                    const incompletePacks = packsToDownload.filter(
-                        pack => packProgress[pack].progress < 1,
-                    );
-                    const primaryPack = incompletePacks[0] ?? packsToDownload[0];
-                    const detailText = packsToDownload
-                        .map(pack => {
-                            const label =
-                                pack === 'scan'
-                                    ? t('loading.packScan')
-                                    : t('loading.packChat');
-                            return `${label} ${Math.round(
-                                packProgress[pack].progress * 100,
-                            )}%`;
-                        })
-                        .join(' • ');
-
-                    updateStatus(
-                        primaryPack === 'scan'
-                            ? t('loading.downloadingScan')
-                            : t('loading.downloadingChat'),
-                        {
-                            detailText,
-                        },
-                    );
-                    updateOverallProgress(
-                        STAGE_PROGRESS.downloadStart +
-                        combinedProgress *
-                        (STAGE_PROGRESS.downloadEnd -
-                            STAGE_PROGRESS.downloadStart),
-                        200,
-                    );
+                    if (needScanPack && scanP < 1) {
+                        const barPos =
+                            scanBarStart + scanP * (scanBarEnd - scanBarStart);
+                        updateStatus(t('loading.downloadingScan'), {
+                            detailText: `${t('loading.packScan')} ${Math.round(scanP * 100)}%`,
+                        });
+                        updateOverallProgress(
+                            Math.max(downloadProgressRef.current, barPos),
+                            200,
+                        );
+                        downloadProgressRef.current = Math.max(
+                            downloadProgressRef.current,
+                            barPos,
+                        );
+                    } else if (needChatPack && chatP < 1) {
+                        const barPos =
+                            chatBarStart + chatP * (chatBarEnd - chatBarStart);
+                        updateStatus(t('loading.downloadingChat'), {
+                            detailText: `${t('loading.packChat')} ${Math.round(chatP * 100)}%`,
+                        });
+                        updateOverallProgress(
+                            Math.max(downloadProgressRef.current, barPos),
+                            200,
+                        );
+                        downloadProgressRef.current = Math.max(
+                            downloadProgressRef.current,
+                            barPos,
+                        );
+                    } else {
+                        const endPos = needChatPack ? chatBarEnd : scanBarEnd;
+                        updateOverallProgress(endPos, 200);
+                        downloadProgressRef.current = Math.max(
+                            downloadProgressRef.current,
+                            endPos,
+                        );
+                    }
                 };
 
-                updateStatus(t('loading.downloadingPacks'), {
-                    detailText: packsToDownload
-                        .map(pack =>
-                            pack === 'scan'
-                                ? `${t('loading.packScan')} 0%`
-                                : `${t('loading.packChat')} 0%`,
-                        )
-                        .join(' • '),
-                });
-                updateOverallProgress(STAGE_PROGRESS.downloadStart);
+                updateStatus(
+                    needScanPack
+                        ? t('loading.downloadingScan')
+                        : t('loading.downloadingChat'),
+                    {
+                        detailText: needScanPack
+                            ? `${t('loading.packScan')} 0%`
+                            : `${t('loading.packChat')} 0%`,
+                    },
+                );
+                updateOverallProgress(STAGE_PROGRESS.downloadScanStart);
                 const dlSub = emitter.addListener('AssetPackProgress', event => {
                     const packName: string = event.packName ?? '';
                     const packKey: PackKey | null = packName.includes('scan')
@@ -380,7 +385,7 @@ export function useLoadingBootstrap() {
                         totalBytes: knownTotalBytes,
                     };
 
-                    updateCombinedDownloadProgress();
+                    updatePackDownloadProgress();
                 });
 
                 try {
@@ -422,7 +427,7 @@ export function useLoadingBootstrap() {
                                     };
                                 }
                             });
-                            updateCombinedDownloadProgress();
+                            updatePackDownloadProgress();
                         }
                     }
 
@@ -436,7 +441,7 @@ export function useLoadingBootstrap() {
                                     : packProgress[pack].bytesDownloaded,
                         };
                     });
-                    updateCombinedDownloadProgress();
+                    updatePackDownloadProgress();
                 } finally {
                     dlSub.remove();
                 }
@@ -544,7 +549,7 @@ export function useLoadingBootstrap() {
                             throw scanErr;
                         }
                         updateStatus(t('loading.restoringAiData'));
-                        updateOverallProgress(STAGE_PROGRESS.downloadStart);
+                        updateOverallProgress(STAGE_PROGRESS.downloadScanStart);
                         status = await fetchRequiredPacks(await queryModelsStatus());
                         await prepareScanModels();
                     }

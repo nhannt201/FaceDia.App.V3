@@ -165,7 +165,7 @@ const SettingsAISection = () => {
       (event: { packName?: string; progress?: number }) => {
         const packName = event.packName ?? '';
         const isOurPack =
-          (downloadingSize === 'acnoryx_fast' && packName.includes('fast')) ||
+          (downloadingSize === 'acnoryx_standard' && packName.includes('standard')) ||
           (downloadingSize === 'acnoryx_max' && packName.includes('max'));
         if (isOurPack && typeof event.progress === 'number') {
           setDownloadPhase('download');
