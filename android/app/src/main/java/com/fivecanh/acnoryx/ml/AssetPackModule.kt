@@ -26,7 +26,7 @@ private data class ChatVariantConfig(
  * React Native bridge for Google Play Asset Delivery.
  *
  * Debug builds  → scan models from app assets, chat model from filesDir (downloaded).
- * Release builds → all models from PAD packs (ml_scan_pack + ml_chat_fast_pack).
+ * Release builds → all models from on-demand PAD packs (ml_scan_pack + ml_chat_fast_pack).
  */
 class AssetPackModule(reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {

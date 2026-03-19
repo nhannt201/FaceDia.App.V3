@@ -113,7 +113,7 @@ android {
         applicationId "com.fivecanh.acnoryx"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 27
+        versionCode 28
         versionName "0.0.2"
 
         multiDexEnabled false
@@ -124,7 +124,7 @@ android {
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a"
         }
-F
+
           externalNativeBuild {
             cmake {
                 arguments "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
@@ -166,12 +166,12 @@ F
 
 // ── ML Model Encryption ────────────────────────────────────────────
 // All models are AES-256-GCM encrypted at build time and delivered via
-// Google Play Asset Delivery packs (ml_scan_pack, ml_chat_fast_pack).
+// Google Play Asset Delivery packs (all on-demand).
 //
 // Debug builds: installDebug pushes a release-like encrypted payload into the
 //   app's internal files storage so LoadingScreen can decrypt it locally.
-// Release builds: scan models from ml_scan_pack (.enc), chat model
-//   decrypted from ml_chat_fast_pack into app filesDir on first launch.
+// Release builds: LoadingScreen downloads all packs on first launch via PAD,
+//   then decrypts scan + chat models into app filesDir.
 //
 // Run manually: ./gradlew encryptScanPackModels encryptChatModel
 // Runs automatically before release AAB bundling.
