@@ -29,7 +29,14 @@ export interface DevicePerfConfig {
   allowedQualities: readonly string[];
 }
 
+/** Minimum free/available RAM required to run acnoryx_standard. */
+export const STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB = 3072;  // 3 GB
+/** Minimum free/available RAM required to run acnoryx_max. */
+export const MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB = 4096;       // 4 GB
+
+/** @deprecated Use STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB (now avail-RAM-based). */
 export const STANDARD_CHAT_MODEL_MIN_RAM_MB = 4096;
+/** @deprecated Use MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB (now avail-RAM-based). */
 export const HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB = 8192;
 
 const DeviceInfoModule = NativeModules.DeviceInfoModule as
@@ -161,18 +168,47 @@ export function resetDevicePerfCache(): void {
   cachedConfig = null;
 }
 
+/**
+ * Returns true when the device has enough *available* (free) RAM to load the
+ * given chat model variant. Thresholds:
+ *   acnoryx_fast     — always allowed
+ *   acnoryx_standard — avail RAM ≥ 3 GB
+ *   acnoryx_max      — avail RAM ≥ 4 GB
+ */
 export function isChatModelAllowed(
   model: ChatModelSize,
-  perf: Pick<DevicePerfConfig, 'totalMemMB'> | null,
+  perf: Pick<DevicePerfConfig, 'availMemMB'> | null,
 ): boolean {
-  const totalMB = perf?.totalMemMB ?? 0;
+  const availMB = perf?.availMemMB ?? 0;
   if (model === 'acnoryx_max') {
-    return totalMB >= HIGH_QUALITY_CHAT_MODEL_MIN_RAM_MB;
+    return availMB >= MAX_CHAT_MODEL_MIN_AVAIL_RAM_MB;
   }
   if (model === 'acnoryx_standard') {
-    return totalMB >= STANDARD_CHAT_MODEL_MIN_RAM_MB;
+    return availMB >= STANDARD_CHAT_MODEL_MIN_AVAIL_RAM_MB;
   }
   return true; // acnoryx_fast is always allowed
+}
+
+/**
+ * Fetch the current free/available RAM from the native module WITHOUT
+ * touching the cached DevicePerfConfig. Use this for real-time model
+ * eligibility checks (settings screen, bootstrap retry).
+ */
+export async function getFreshAvailMemMB(): Promise<number> {
+  if (Platform.OS !== 'android' || !DeviceInfoModule?.getMemoryInfo) {
+    return cachedConfig?.availMemMB ?? 2048;
+  }
+  try {
+    const info = await DeviceInfoModule.getMemoryInfo();
+    // Keep cachedConfig.availMemMB up to date so tier-derived calls also
+    // benefit from the refresh without requiring a full perf re-classification.
+    if (cachedConfig) {
+      cachedConfig = { ...cachedConfig, availMemMB: info.availMemMB };
+    }
+    return info.availMemMB;
+  } catch {
+    return cachedConfig?.availMemMB ?? 2048;
+  }
 }
 
 export function getFallbackChatModel(perf?: DevicePerfConfig | null): ChatModelSize {

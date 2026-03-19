@@ -12,10 +12,10 @@ const initialState: AppSettings = {
   language: getDefaultLanguage(),
   disclaimerAccepted: false,
   themeMode: 'system',
-  sensitivity: 0.18, // 'sensitive' preset — calibrated to YOLOv8m conf threshold
-  chatModel: 'acnoryx_standard',
+  sensitivity: 0.10, // 'ultraSensitive' preset — catches the most detail by default
+  chatModel: 'acnoryx_fast',
   aiEvalEnabled: true,
-  responseQuality: 'balanced',
+  responseQuality: 'quality',
   reasoningEnabled: true,
 };
 

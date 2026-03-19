@@ -5,6 +5,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
   thinking?: string;
+  cancelled?: boolean;
   timestamp: number;
 }
 
@@ -76,6 +77,15 @@ const chatSlice = createSlice({
       state.suggestions = [];
       state.error = null;
     },
+    markLastMessageCancelled(state) {
+      const last = state.messages[state.messages.length - 1];
+      if (last && last.role === 'assistant') {
+        last.cancelled = true;
+      }
+    },
+    removeLastMessage(state) {
+      state.messages.pop();
+    },
   },
 });
 
@@ -91,6 +101,8 @@ export const {
   setDownloading,
   setDownloadProgress,
   clearChat,
+  markLastMessageCancelled,
+  removeLastMessage,
 } = chatSlice.actions;
 
 export default chatSlice.reducer;

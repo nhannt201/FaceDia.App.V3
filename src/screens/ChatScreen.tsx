@@ -38,6 +38,8 @@ import {
   setGenerating,
   setError,
   clearChat,
+  markLastMessageCancelled,
+  removeLastMessage,
   ChatMessage,
 } from '@/store/slices/chatSlice';
 import {
@@ -266,11 +268,13 @@ const ChatScreen: React.FC = () => {
   const suppressNextContentSizeAutoScrollRef = useRef(false);
   const previousReasoningEnabledRef = useRef(reasoningEnabled);
   const isFocusedRef = useRef(false);
+  const isGeneratingRef = useRef(isGenerating);
   const messagesLengthRef = useRef(messages.length);
   const isModelLoadedRef = useRef(isModelLoaded);
   const questionsRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   messagesLengthRef.current = messages.length;
   isModelLoadedRef.current = isModelLoaded;
+  isGeneratingRef.current = isGenerating;
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -376,8 +380,15 @@ const ChatScreen: React.FC = () => {
           clearTimeout(questionsRefreshTimerRef.current);
           questionsRefreshTimerRef.current = null;
         }
+        // Cancel any ongoing generation when leaving the screen (e.g. pressing back).
+        if (isGeneratingRef.current) {
+          stopGeneration();
+          llmQueue.cancelAll();
+          dispatch(markLastMessageCancelled());
+          dispatch(setGenerating(false));
+        }
       };
-    }, []),
+    }, [dispatch]),
   );
 
   const quickSuggestions = useMemo(
@@ -612,6 +623,7 @@ const ChatScreen: React.FC = () => {
   const handleStopGeneration = useCallback(() => {
     stopGeneration();
     llmQueue.cancelAll();
+    dispatch(markLastMessageCancelled());
     dispatch(setGenerating(false));
   }, [dispatch]);
 
@@ -620,6 +632,81 @@ const ChatScreen: React.FC = () => {
       handleSend(suggestion);
     },
     [handleSend],
+  );
+
+  const handleRegenerate = useCallback(
+    async (cancelledMsg: ChatMessage) => {
+      if (isGenerating) return;
+      const cancelledIndex = messages.findIndex(m => m.id === cancelledMsg.id);
+      if (cancelledIndex === -1) return;
+
+      // Build history from messages before the cancelled assistant message.
+      const historyForLlm = messages
+        .slice(0, cancelledIndex)
+        .filter(m => m.role !== 'system')
+        .map(m => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+
+      const targetLanguage = language;
+
+      // Replace the cancelled message slot with a fresh empty one.
+      dispatch(removeLastMessage());
+      const assistantMsg: ChatMessage = {
+        id: `msg_${Date.now()}_assistant`,
+        role: 'assistant',
+        content: '',
+        timestamp: Date.now(),
+      };
+      dispatch(addMessage(assistantMsg));
+      dispatch(setGenerating(true));
+
+      try {
+        const ready = await initChat(getLoadedModelSize() ?? chatModel);
+        if (!ready) {
+          dispatch(updateLastMessage(t('chat.generationFailed')));
+          dispatch(setGenerating(false));
+          return;
+        }
+
+        const responseText = await sendMessage(
+          historyForLlm,
+          targetLanguage,
+          (cleaned: string) => {
+            dispatch(updateLastMessage(cleaned));
+          },
+          {
+            responseQuality,
+            targetLanguage,
+            reasoning: reasoningEnabled,
+            onThinking: (thinking: string) => {
+              dispatch(updateLastMessageThinking(thinking));
+            },
+          },
+        ).promise;
+        dispatch(setGenerating(false));
+        const { promise: sugPromise } = generateSuggestions(
+          responseText,
+          targetLanguage,
+          { responseQuality },
+        );
+        const chips = await sugPromise;
+        dispatch(setSuggestions(chips.filter(s => !s.includes('##'))));
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        dispatch(updateLastMessage(t('chat.generationFailed')));
+        dispatch(setError(String(err)));
+        dispatch(setGenerating(false));
+      }
+    },
+    [
+      isGenerating,
+      messages,
+      language,
+      dispatch,
+      chatModel,
+      t,
+      responseQuality,
+      reasoningEnabled,
+    ],
   );
 
   // Inline **bold** and *italic* rendering
@@ -767,6 +854,7 @@ const ChatScreen: React.FC = () => {
     const textColor = isUser ? colors.white : colors.textPrimary;
     const isStreaming =
       isGenerating && !isUser && index === messages.length - 1;
+    const isCancelled = item.cancelled === true;
     return (
       <View
         style={[
@@ -802,10 +890,25 @@ const ChatScreen: React.FC = () => {
                 {renderFormattedText(item.content, textColor, colors.primary)}
               </View>
             )
+          ) : isCancelled ? (
+            <Text style={[styles.messageText, { color: colors.textHint, fontStyle: 'italic' }]}>
+              {'—'}
+            </Text>
           ) : (
             <TypingDots color={colors.textHint} />
           )}
         </View>
+        {!isUser && isCancelled && !isGenerating && (
+          <TouchableOpacity
+            onPress={() => handleRegenerate(item)}
+            style={styles.retryRow}
+            activeOpacity={0.7}>
+            <RotateCcw size={13} color={colors.textHint} strokeWidth={2} />
+            <Text style={[styles.retryText, { color: colors.textHint }]}>
+              {t('common.tryAgain')}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     );
   };
@@ -1171,6 +1274,16 @@ const styles = StyleSheet.create({
   quickChipText: {
     ...Typography.body,
     textAlign: 'center',
+  },
+  retryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+    paddingHorizontal: 4,
+  },
+  retryText: {
+    ...Typography.small,
   },
 });
 

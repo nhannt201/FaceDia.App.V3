@@ -199,13 +199,13 @@ export function useHomeInsights({
         let cancelled = false;
         const run = async () => {
             const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
-            if (!ready || cancelled || !isFocusedRef.current) {
+            if (!ready || cancelled) {
                 return;
             }
 
-            for (let attempt = 0; attempt < 2 && !cancelled && isFocusedRef.current; attempt++) {
+            for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
                 // Don't clear displayed text if we already have cached content
-                if (!cached) {
+                if (!cached && isFocusedRef.current) {
                     setAiSubtitle('');
                 }
                 const generation = generateHomeSubtitle(language, {
@@ -213,13 +213,17 @@ export function useHomeInsights({
                     reasoning: reasoningEnabled,
                 });
                 const text = await generation.promise.catch(() => '');
-                if (cancelled || !isFocusedRef.current) {
+                if (cancelled) {
                     return;
                 }
                 const cleanedText = stripReasoningLeak(text, language);
                 if (hasMeaningfulAiText(cleanedText)) {
-                    setAiSubtitle(cleanedText);
+                    // Always update the cache so the next visit shows the fresh result.
                     setCachedSubtitle(cleanedText);
+                    // Only push to UI when no cached content was already displayed.
+                    if (!cached && isFocusedRef.current) {
+                        setAiSubtitle(cleanedText);
+                    }
                     return;
                 }
             }
@@ -259,20 +263,20 @@ export function useHomeInsights({
         let cancelled = false;
         const run = async () => {
             const ready = await initChat(getLoadedModelSize() ?? chatModel, { profile: 'analysis' });
-            if (!ready || cancelled || !isFocusedRef.current) {
+            if (!ready || cancelled) {
                 if (!cachedSummary) setHistorySummaryLoading(false);
                 return;
             }
 
             let hasStartedVisibleOutput = false;
-            setHistorySummaryThinking('');
             if (!cachedSummary) {
-                // Only show loading spinner when there's no cached content to display
+                // Only show loading spinner and clear text when there's no cached content.
+                setHistorySummaryThinking('');
                 setHistorySummaryLoading(true);
                 setHistorySummary('');
             }
 
-            for (let attempt = 0; attempt < 2 && !cancelled && isFocusedRef.current; attempt++) {
+            for (let attempt = 0; attempt < 2 && !cancelled; attempt++) {
                 const generation = generateHistorySummary(
                     historySummaryInput,
                     language,
@@ -285,7 +289,8 @@ export function useHomeInsights({
                             }
                         },
                         onToken: (text: string) => {
-                            if (cancelled) {
+                            // When cached content is displayed, run silently — don't overwrite it.
+                            if (cancelled || cachedSummary) {
                                 return;
                             }
                             hasStartedVisibleOutput = true;
@@ -297,20 +302,24 @@ export function useHomeInsights({
                     },
                 );
                 const text = await generation.promise.catch(() => '');
-                if (cancelled || !isFocusedRef.current) {
+                if (cancelled) {
                     return;
                 }
                 const cleanedText = stripReasoningLeak(text, language);
                 if (hasMeaningfulAiText(cleanedText)) {
-                    setHistorySummary(cleanedText);
-                    setHistorySummaryThinking('');
-                    setHistorySummaryLoading(false);
+                    // Always update the cache so the result is ready for the next visit.
                     setCachedHistorySummary(cleanedText, historySummarySignature);
+                    // Only push to UI when no cached content was already displayed.
+                    if (!cachedSummary) {
+                        setHistorySummary(cleanedText);
+                        setHistorySummaryThinking('');
+                        setHistorySummaryLoading(false);
+                    }
                     return;
                 }
             }
 
-            if (!cancelled && isFocusedRef.current) {
+            if (!cancelled && !cachedSummary) {
                 setHistorySummaryLoading(false);
             }
         };

@@ -27,7 +27,7 @@ import {
     store,
 } from '@/store/store';
 import { getDevicePerf } from '@/utils/devicePerf';
-import { getFallbackChatModel, getDefaultChatModel, isChatModelAllowed } from '@/utils/devicePerf';
+import { getFallbackChatModel, getDefaultChatModel, isChatModelAllowed, getFreshAvailMemMB } from '@/utils/devicePerf';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import type { ResponseQuality, ScanHistoryItem, ChatModelSize } from '@/types';
 
@@ -228,13 +228,17 @@ export function useLoadingBootstrap() {
             const savedSettings = await loadPersistedSettings();
             const state = store.getState() as RootState;
             const perf = await getDevicePerf();
+            // Always fetch fresh available RAM — the cached perf.availMemMB can be stale
+            // if other apps consumed memory since the last read.
+            const freshAvailMB = await getFreshAvailMemMB();
+            const perfWithFreshAvail = { ...perf, availMemMB: freshAvailMB };
             const savedChatModel = state.settings.chatModel;
             const hasSavedChatModel = savedSettings?.chatModel != null;
             const chatModel = !hasSavedChatModel
-                ? getDefaultChatModel(perf)
-                : isChatModelAllowed(savedChatModel, perf)
+                ? getDefaultChatModel(perfWithFreshAvail)
+                : isChatModelAllowed(savedChatModel, perfWithFreshAvail)
                     ? savedChatModel
-                    : getFallbackChatModel(perf);
+                    : getFallbackChatModel(perfWithFreshAvail);
             const hasSavedResponseQuality = savedSettings?.responseQuality != null;
 
             if (chatModel !== savedChatModel) {

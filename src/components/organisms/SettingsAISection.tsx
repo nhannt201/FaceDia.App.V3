@@ -36,6 +36,7 @@ import {
   getDevicePerf,
   isChatModelAllowed,
   type DevicePerfConfig,
+  getFreshAvailMemMB,
 } from '@/utils/devicePerf';
 import { ScreenName } from '@/navigation/ScreenName';
 
@@ -82,6 +83,8 @@ const SettingsAISection = () => {
   const [qualityPickerOpen, setQualityPickerOpen] = useState(false);
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [perf, setPerf] = useState<DevicePerfConfig | null>(null);
+  // null = not yet fetched; avoid locking all models before the async read completes.
+  const [availMemMB, setAvailMemMB] = useState<number | null>(null);
   const [variantStatuses, setVariantStatuses] = useState<
     Partial<Record<ChatModelSize, boolean>>
   >({});
@@ -93,6 +96,25 @@ const SettingsAISection = () => {
   useEffect(() => {
     getDevicePerf().then(setPerf);
   }, []);
+
+  // Fetch current free RAM separately — available memory changes as other
+  // apps run, so we always re-query it fresh (not rely on the cached tier config).
+  useEffect(() => {
+    getFreshAvailMemMB().then(setAvailMemMB);
+  }, []);
+
+  // Auto-downgrade selected model when current free RAM is insufficient.
+  // e.g. user picked acnoryx_max earlier but now other apps consumed memory.
+  useEffect(() => {
+    if (availMemMB === null) return; // not loaded yet
+    if (!isChatModelAllowed(chatModel, { availMemMB })) {
+      const fallback: ChatModelSize = isChatModelAllowed('acnoryx_standard', { availMemMB })
+        ? 'acnoryx_standard'
+        : 'acnoryx_fast';
+      dispatch(setChatModel(fallback));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availMemMB]);
 
   const loadVariantStatuses = useCallback(async () => {
     try {
@@ -169,8 +191,12 @@ const SettingsAISection = () => {
   );
 
   const isModelOptionAllowed = useCallback(
-    (size: ChatModelSize) => isChatModelAllowed(size, perf),
-    [perf],
+    (size: ChatModelSize) => {
+      // While the RAM value is still loading, don't lock anything.
+      if (availMemMB === null) return true;
+      return isChatModelAllowed(size, { availMemMB });
+    },
+    [availMemMB],
   );
 
   const applyModelChange = useCallback(
