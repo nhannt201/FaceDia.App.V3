@@ -400,9 +400,11 @@ const createStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
+      height: 128,
       paddingTop: Spacing.lg,
       paddingBottom: Spacing.sm,
       gap: Spacing.md,
+      overflow: 'hidden',
     },
     headerTextContainer: {
       flex: 1,
@@ -428,18 +430,17 @@ const createStyles = (colors: ColorPalette) =>
       overflow: 'hidden',
     },
     logoContainer: {
-      width: 116,
-      height: 116,
-      borderRadius: 58,
+      width: 100,
+      height: 100,
+      borderRadius: 50,
       overflow: 'hidden',
     },
     logoImage: {
-      width: 116,
-      height: 116,
-      transform: [{ scale: 1.08 }],
+      width: 100,
+      height: 100,
     },
     scanSection: {
-      marginTop: Spacing.xl,
+      marginTop: Spacing.lg,
     },
     scanBtn: {
       borderRadius: BorderRadius.full,
