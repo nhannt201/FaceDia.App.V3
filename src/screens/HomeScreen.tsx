@@ -407,7 +407,7 @@ const createStyles = (colors: ColorPalette) =>
     headerTextContainer: {
       flex: 1,
       minWidth: 0,
-      maxWidth: '68%',
+      maxWidth: '64%',
     },
     appNameText: {
       ...Typography.h1,
@@ -428,14 +428,15 @@ const createStyles = (colors: ColorPalette) =>
       overflow: 'hidden',
     },
     logoContainer: {
-      width: 100,
-      height: 100,
-      borderRadius: 50,
+      width: 116,
+      height: 116,
+      borderRadius: 58,
       overflow: 'hidden',
     },
     logoImage: {
-      width: 100,
-      height: 100,
+      width: 116,
+      height: 116,
+      transform: [{ scale: 1.08 }],
     },
     scanSection: {
       marginTop: Spacing.xl,

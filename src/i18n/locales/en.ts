@@ -1,6 +1,6 @@
 export default {
   app: {
-    name: 'Acnoryx',
+    name: 'Acnoryx AI',
   },
   disclaimer: {
     text: 'This application is for reference purposes only and does not replace medical professionals. Please visit your nearest dermatology clinic for an accurate diagnosis.',

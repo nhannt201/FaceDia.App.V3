@@ -469,8 +469,6 @@ const createStyles = (colors: ColorPalette) =>
     suggestionsSection: {
       paddingTop: Spacing.xs,
       paddingBottom: Spacing.md,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
       marginBottom: Spacing.md,
     },
     sectionHeader: {

@@ -1,6 +1,6 @@
 export default {
   app: {
-    name: 'Acnoryx',
+    name: 'Acnoryx AI',
   },
   disclaimer: {
     text: 'Ứng dụng chỉ mang tính chất tham khảo, không thay thế cho chuyên gia y tế. Vui lòng đến phòng khám da liễu gần nhất để được chẩn đoán chính xác.',
