@@ -224,6 +224,7 @@ export default {
       'What causes acne on my forehead?',
       'Best skincare routine for oily skin?',
       'How to reduce acne scars?',
+      'What products are safe for sensitive skin?',
     ],
   },
   assistant: {

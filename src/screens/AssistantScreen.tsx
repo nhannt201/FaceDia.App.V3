@@ -50,8 +50,6 @@ const AssistantScreen: React.FC = () => {
 
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [chipAnims, setChipAnims] = useState<Animated.Value[]>([]);
-  const logoAnim = useRef(new Animated.Value(0)).current;
-  const buttonAnim = useRef(new Animated.Value(0)).current;
   const lottieRef = useRef<LottieView>(null);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFocusedRef = useRef(false);
@@ -69,28 +67,12 @@ const AssistantScreen: React.FC = () => {
     [dynamicQuestions, fallbackQuestions],
   );
 
-  // Entrance animations
+  // Reset lottie on focus
   useFocusEffect(
     useCallback(() => {
       isFocusedRef.current = true;
       lottieRef.current?.reset();
       lottieRef.current?.play();
-
-      logoAnim.setValue(0);
-      buttonAnim.setValue(0);
-      Animated.sequence([
-        Animated.timing(logoAnim, {
-          toValue: 1,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buttonAnim, {
-          toValue: 1,
-          duration: 350,
-          useNativeDriver: true,
-        }),
-      ]).start();
-
       return () => {
         isFocusedRef.current = false;
         if (refreshTimerRef.current) {
@@ -98,7 +80,7 @@ const AssistantScreen: React.FC = () => {
           refreshTimerRef.current = null;
         }
       };
-    }, [logoAnim, buttonAnim]),
+    }, []),
   );
 
   // Generate fresh dynamic questions every time the screen gains focus.
@@ -193,22 +175,8 @@ const AssistantScreen: React.FC = () => {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        {/* Logo header with animation */}
-        <Animated.View
-          style={[
-            styles.logoSection,
-            {
-              opacity: logoAnim,
-              transform: [
-                {
-                  scale: logoAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0.6, 1],
-                  }),
-                },
-              ],
-            },
-          ]}>
+        {/* Logo header */}
+        <View style={styles.logoSection}>
           <LottieView
             ref={lottieRef}
             source={require('@/assets/animations/logo.json')}
@@ -218,28 +186,16 @@ const AssistantScreen: React.FC = () => {
           />
           <Text style={styles.title}>{t('chat.welcomeTitle')}</Text>
           <Text style={styles.subtitle}>{t('chat.welcomeSubtitle')}</Text>
-        </Animated.View>
+        </View>
 
         {/* Start Chat button */}
-        <Animated.View
-          style={{
-            opacity: buttonAnim,
-            transform: [
-              {
-                translateY: buttonAnim.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [20, 0],
-                }),
-              },
-            ],
-          }}>
-          <AppButton
-            title={t('assistant.startChat')}
-            onPress={handleStartChat}
-            size="lg"
-            style={styles.startButton}
-          />
-        </Animated.View>
+        <AppButton
+          title={t('assistant.startChat')}
+          onPress={handleStartChat}
+          size="md"
+          icon={<MessageCircle size={18} color={colors.textInverse} strokeWidth={2.2} />}
+          style={styles.startButton}
+        />
 
         {/* Dynamic questions */}
         {questions.length > 0 && (
@@ -284,8 +240,7 @@ const AssistantScreen: React.FC = () => {
           </View>
         )}
 
-        {/* AI disclaimer */}
-        <Text style={styles.disclaimer}>{t('chat.aiDisclaimer')}</Text>
+
       </ScrollView>
     </View>
   );
@@ -360,13 +315,6 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.body,
       color: colors.textPrimary,
       flex: 1,
-    },
-    disclaimer: {
-      ...Typography.small,
-      color: colors.textHint,
-      textAlign: 'center',
-      marginTop: Spacing.xxl,
-      paddingHorizontal: Spacing.xl,
     },
   });
 

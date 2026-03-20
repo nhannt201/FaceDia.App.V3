@@ -223,6 +223,7 @@ export default {
       'Tại sao trán mình hay bị mụn?',
       'Quy trình chăm sóc da dầu tốt nhất?',
       'Cách giảm thâm mụn hiệu quả?',
+      'Da nhạy cảm nên dùng sản phẩm gì?',
     ],
   },
   assistant: {

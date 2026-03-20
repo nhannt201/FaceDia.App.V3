@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -18,6 +18,16 @@ const LoadingScreen: React.FC = () => {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { hasError, progressWidth, retry } = useLoadingBootstrap();
+  // Only show the progress bar after a short delay so fast loads
+  // just display the logo without any flashing progress UI.
+  const [showProgress, setShowProgress] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowProgress(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const progressVisible = showProgress || hasError;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -33,36 +43,44 @@ const LoadingScreen: React.FC = () => {
           Acnoryx AI
         </Text>
 
-        <View style={styles.progressSection}>
-          <View
-            style={[styles.progressTrack, { backgroundColor: colors.border }]}>
-            <Animated.View
+        {progressVisible ? (
+          <View style={styles.progressSection}>
+            <View
               style={[
-                styles.progressFill,
-                {
-                  width: progressWidth,
-                  backgroundColor: hasError ? colors.error : colors.primary,
-                },
-              ]}
-            />
-          </View>
-
-          {hasError ? (
-            <TouchableOpacity
-              style={[styles.retryButton, { backgroundColor: colors.primary }]}
-              onPress={retry}
-              activeOpacity={0.7}>
-              <RefreshCw
-                size={16}
-                color={colors.textInverse}
-                strokeWidth={2.5}
+                styles.progressTrack,
+                { backgroundColor: colors.border },
+              ]}>
+              <Animated.View
+                style={[
+                  styles.progressFill,
+                  {
+                    width: progressWidth,
+                    backgroundColor: hasError ? colors.error : colors.primary,
+                  },
+                ]}
               />
-              <Text style={[styles.retryText, { color: colors.textInverse }]}>
-                {t('loading.retry')}
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+            </View>
+
+            {hasError ? (
+              <TouchableOpacity
+                style={[
+                  styles.retryButton,
+                  { backgroundColor: colors.primary },
+                ]}
+                onPress={retry}
+                activeOpacity={0.7}>
+                <RefreshCw
+                  size={16}
+                  color={colors.textInverse}
+                  strokeWidth={2.5}
+                />
+                <Text style={[styles.retryText, { color: colors.textInverse }]}>
+                  {t('loading.retry')}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );

@@ -10,6 +10,14 @@ export function useThemeColors(): ColorPalette {
   return useContext(ThemeContext);
 }
 
+export function useIsDarkMode(): boolean {
+  const systemScheme = useColorScheme();
+  const themeMode = useSelector((state: RootState) => state.settings.themeMode);
+  if (themeMode === 'dark') return true;
+  if (themeMode === 'light') return false;
+  return systemScheme === 'dark';
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const themeMode = useSelector((state: RootState) => state.settings.themeMode);

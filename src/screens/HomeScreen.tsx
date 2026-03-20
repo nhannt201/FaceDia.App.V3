@@ -365,7 +365,6 @@ const HomeScreen = () => {
             items={history}
             onItemPress={handleHistoryItemPress}
             onItemLongPress={handleHistoryItemLongPress}
-            onItemDelete={handleHistoryItemLongPress}
           />
         </View>
       </ScrollView>

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import {
   TouchableOpacity,
   Text,
+  View,
   StyleSheet,
   ViewStyle,
   TextStyle,
@@ -22,6 +23,7 @@ interface ButtonProps {
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
+  icon?: React.ReactNode;
 }
 
 const AppButton = ({
@@ -34,6 +36,7 @@ const AppButton = ({
   disabled = false,
   loading = false,
   fullWidth = false,
+  icon,
 }: ButtonProps) => {
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -66,6 +69,11 @@ const AppButton = ({
           color={variant === 'primary' ? colors.white : colors.primary}
           size="small"
         />
+      ) : icon ? (
+        <View style={styles.iconRow}>
+          {icon}
+          <Text style={textStyles}>{title}</Text>
+        </View>
       ) : (
         <Text style={textStyles}>{title}</Text>
       )}
@@ -132,6 +140,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     textDisabled: {
       color: colors.textHint,
+    },
+    iconRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
     },
   });
 

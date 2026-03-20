@@ -1,15 +1,14 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   TouchableOpacity,
   Text,
   StyleSheet,
   Platform,
-  Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Home, MessageCircle, Settings } from 'lucide-react-native';
+import { Bot, Home, Settings } from 'lucide-react-native';
 import { ScreenName } from '@/navigation/ScreenName';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
@@ -18,7 +17,7 @@ import { Spacing } from '@/theme/spacing';
 
 const TAB_ICON_MAP: Record<string, React.ComponentType<any>> = {
   [ScreenName.HOME]: Home,
-  [ScreenName.CHAT_TAB]: MessageCircle,
+  [ScreenName.CHAT_TAB]: Bot,
   [ScreenName.SETTINGS]: Settings,
 };
 
@@ -30,22 +29,6 @@ const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
     insets.bottom,
     Platform.OS === 'android' ? 6 : 0,
   );
-
-  // Per-tab scale animations — zoom from 0.5 → 1 when selected
-  const scaleAnims = useRef(
-    state.routes.map((_, i) => new Animated.Value(state.index === i ? 1 : 0)),
-  ).current;
-
-  useEffect(() => {
-    state.routes.forEach((_, i) => {
-      Animated.spring(scaleAnims[i], {
-        toValue: state.index === i ? 1 : 0,
-        useNativeDriver: true,
-        speed: 20,
-        bounciness: 8,
-      }).start();
-    });
-  }, [state.index, scaleAnims, state.routes]);
 
   return (
     <View style={[styles.container, { paddingBottom: bottomPadding }]}>
@@ -72,11 +55,6 @@ const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
               ? String(options.tabBarLabel)
               : route.name;
 
-            const animatedScale = scaleAnims[index].interpolate({
-              inputRange: [0, 1],
-              outputRange: [0.85, 1],
-            });
-
             return (
               <TouchableOpacity
                 key={route.key}
@@ -84,16 +62,15 @@ const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
                 style={styles.tab}
                 accessibilityRole="button"
                 accessibilityState={isFocused ? { selected: true } : {}}>
-                <Animated.View
+                <View
                   style={[
                     styles.tabContent,
                     isFocused && styles.tabContentActive,
-                    { transform: [{ scale: animatedScale }] },
                   ]}>
                   <IconComponent
-                    size={20}
+                    size={18}
                     color={isFocused ? colors.primary : colors.textHint}
-                    strokeWidth={isFocused ? 2.2 : 1.8}
+                    strokeWidth={isFocused ? 2.5 : 1.6}
                   />
                   <Text
                     style={[
@@ -104,7 +81,7 @@ const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
                     ]}>
                     {label}
                   </Text>
-                </Animated.View>
+                  </View>
               </TouchableOpacity>
             );
           })}
@@ -125,16 +102,14 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: Spacing.md,
     },
     tabBarWrapper: {
-      width: '100%',
-      maxWidth: 260,
-      borderRadius: 22,
+      borderRadius: 999,
       overflow: 'hidden',
       marginBottom: 2,
     },
     glassBackground: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: colors.surface,
-      borderRadius: 22,
+      borderRadius: 999,
       borderWidth: 1,
       borderColor: colors.glassBorder,
       shadowColor: colors.shadow,
@@ -146,32 +121,30 @@ const createStyles = (colors: ColorPalette) =>
     tabBar: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-evenly',
-      paddingVertical: Spacing.xs,
-      paddingHorizontal: Spacing.sm,
+      paddingVertical: 4,
+      paddingHorizontal: 6,
+      gap: 2,
     },
     tab: {
       alignItems: 'center',
       justifyContent: 'center',
-      flex: 1,
-      paddingVertical: 2,
     },
     tabContent: {
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 5,
-      paddingHorizontal: 12,
-      borderRadius: 16,
+      paddingVertical: 7,
+      paddingHorizontal: 18,
+      borderRadius: 999,
       overflow: 'hidden',
     },
     tabContentActive: {
       backgroundColor: colors.primaryLight,
-      borderRadius: 16,
     },
     label: {
       ...Typography.small,
-      marginTop: 2,
-      fontSize: 10,
+      marginTop: 1,
+      fontSize: 9,
+      fontWeight: '700',
     },
   });
 

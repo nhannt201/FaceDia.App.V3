@@ -922,6 +922,109 @@ const ChatScreen: React.FC = () => {
           continue;
         }
 
+        // Table: | col | col |
+        if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+          // Collect all contiguous table lines
+          const tableLines: string[] = [];
+          while (i < lines.length) {
+            const tl = lines[i].trim();
+            if (tl.startsWith('|') && tl.endsWith('|')) {
+              tableLines.push(tl);
+              i++;
+            } else {
+              break;
+            }
+          }
+
+          // Parse rows, skip separator lines (|---|---|)
+          const rows: string[][] = [];
+          for (const tl of tableLines) {
+            if (/^\|[\s\-:|]+\|$/.test(tl)) continue;
+            const cells = tl
+              .slice(1, -1)
+              .split('|')
+              .map(c => c.trim());
+            rows.push(cells);
+          }
+
+          if (rows.length > 0) {
+            const headerRow = rows[0];
+            const bodyRows = rows.slice(1);
+            const colCount = headerRow.length;
+
+            elements.push(
+              <View
+                key={`tbl-${i}`}
+                style={{
+                  borderWidth: 1,
+                  borderColor: accentColor + '40',
+                  borderRadius: 8,
+                  overflow: 'hidden',
+                  marginVertical: 4,
+                }}>
+                {/* Header */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    backgroundColor: accentColor + '18',
+                  }}>
+                  {headerRow.map((cell, ci) => (
+                    <View
+                      key={`th-${ci}`}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 6,
+                        paddingHorizontal: 8,
+                        borderRightWidth: ci < colCount - 1 ? 1 : 0,
+                        borderRightColor: accentColor + '30',
+                      }}>
+                      <Text
+                        style={{
+                          ...Typography.small,
+                          fontWeight: '700',
+                          color: textColor,
+                        }}>
+                        {cell}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                {/* Body rows */}
+                {bodyRows.map((row, ri) => (
+                  <View
+                    key={`tr-${ri}`}
+                    style={{
+                      flexDirection: 'row',
+                      borderTopWidth: 1,
+                      borderTopColor: accentColor + '20',
+                    }}>
+                    {row.slice(0, colCount).map((cell, ci) => (
+                      <View
+                        key={`td-${ci}`}
+                        style={{
+                          flex: 1,
+                          paddingVertical: 5,
+                          paddingHorizontal: 8,
+                          borderRightWidth: ci < colCount - 1 ? 1 : 0,
+                          borderRightColor: accentColor + '20',
+                        }}>
+                        <Text
+                          style={{
+                            ...Typography.small,
+                            color: textColor,
+                          }}>
+                          {renderInline(cell, textColor)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ))}
+              </View>,
+            );
+          }
+          continue;
+        }
+
         // Regular paragraph
         elements.push(
           <Text
