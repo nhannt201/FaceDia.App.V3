@@ -180,7 +180,7 @@ export default {
       'Acnoryx is AI for acne care that stays private and runs right on your device.',
     clearData: 'Clear All Data',
     clearDataConfirm:
-      'This will delete all scan history and saved images. This action cannot be undone.',
+      'This will delete all scan history, saved images, and chat history. This action cannot be undone.',
     dataCleared: 'All data cleared successfully.',
     permissions: 'Permissions',
     permCamera: 'Camera',
@@ -230,6 +230,12 @@ export default {
   assistant: {
     startChat: 'Start Chat',
     suggestedTopics: 'Suggested Topics',
+    searchPlaceholder: 'Search or ask anything about acne',
+    noHistory: 'No chat history yet',
+    noHistoryHint: 'Start asking AI about skincare!',
+    messages: '{{count}} messages',
+    deleteChat: 'Delete conversation',
+    deleteChatConfirm: 'Are you sure you want to delete this conversation?',
   },
   common: {
     ok: 'OK',

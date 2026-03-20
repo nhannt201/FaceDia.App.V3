@@ -362,12 +362,13 @@ const createStyles = (colors: ColorPalette) =>
     },
     permDesc: {
       paddingHorizontal: Spacing.lg,
-      paddingTop: Spacing.xs,
       paddingBottom: Spacing.md,
+      marginTop: -2,
     },
     permDescText: {
       ...Typography.small,
       color: colors.textHint,
+      lineHeight: 16,
     },
     privacyItem: {
       flexDirection: 'row',

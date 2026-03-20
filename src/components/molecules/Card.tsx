@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
-import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
+import { Spacing, BorderRadius } from '@/theme/spacing';
 
 interface CardProps {
   children: React.ReactNode;
@@ -34,7 +34,8 @@ const createStyles = (colors: ColorPalette) =>
       backgroundColor: colors.surface,
       borderRadius: BorderRadius.lg,
       padding: Spacing.lg,
-      ...Shadow.md,
+      borderWidth: 1,
+      borderColor: colors.border,
     },
     title: {
       ...Typography.subtitle,

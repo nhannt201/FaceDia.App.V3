@@ -39,10 +39,12 @@ import {
   setGenerating,
   setError,
   clearChat,
+  setActiveSessionId,
   markLastMessageCancelled,
   removeLastMessage,
   ChatMessage,
 } from '@/store/slices/chatSlice';
+import { chatStorage } from '@/services/storage';
 import {
   initChat,
   getAcneInfo,
@@ -267,6 +269,9 @@ const ChatScreen: React.FC = () => {
   const initialMessage = (
     route.params as RootStackParamList['Chat'] | undefined
   )?.initialMessage;
+  const routeSessionId = (
+    route.params as RootStackParamList['Chat'] | undefined
+  )?.sessionId;
   const [inputText, setInputText] = useState('');
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [suggestionsRefreshKey, setSuggestionsRefreshKey] = useState(0);
@@ -275,6 +280,9 @@ const ChatScreen: React.FC = () => {
   const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
   const [inputBarHeight, setInputBarHeight] = useState(0);
   const flatListRef = useRef<FlatList>(null);
+  const sessionIdRef = useRef<string>(
+    routeSessionId ?? `session_${Date.now()}`,
+  );
   const streamScrollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
     null,
   );
@@ -490,6 +498,25 @@ const ChatScreen: React.FC = () => {
     messages.length,
     scrollToActualBottom,
   ]);
+
+  // Load existing session messages if resuming a saved session
+  useEffect(() => {
+    if (!routeSessionId) return;
+    dispatch(setActiveSessionId(routeSessionId));
+    chatStorage.getMessages(routeSessionId).then(saved => {
+      if (saved.length > 0) {
+        dispatch(clearChat());
+        saved.forEach(m => dispatch(addMessage(m)));
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeSessionId]);
+
+  // Auto-save session after generation completes
+  useEffect(() => {
+    if (isGenerating || messages.length === 0) return;
+    chatStorage.saveSession(sessionIdRef.current, messages);
+  }, [isGenerating, messages]);
 
   // Auto-generate acne info on first load if scan data provided.
   // When an initialMessage is passed (e.g. from AssistantScreen), start a fresh
@@ -709,6 +736,8 @@ const ChatScreen: React.FC = () => {
   const handleGoBack = () => navigation.goBack();
 
   const handleNewChat = useCallback(() => {
+    sessionIdRef.current = `session_${Date.now()}`;
+    dispatch(setActiveSessionId(null));
     dispatch(clearChat());
   }, [dispatch]);
 
@@ -905,9 +934,9 @@ const ChatScreen: React.FC = () => {
         }
 
         // Numbered list: 1. 2) etc.
-        if (/^\d+[.)\s]/.test(trimmed)) {
+        if (/^\d+[.)]\s/.test(trimmed)) {
           const marker = trimmed.match(/^(\d+[.)])/)?.[1] ?? '';
-          const content = trimmed.replace(/^\d+[.)\s]\s*/, '');
+          const content = trimmed.replace(/^\d+[.)]\s/, '');
           elements.push(
             <View key={`ol-${i}`} style={styles.mdBulletRow}>
               <Text style={[styles.mdBulletDot, { color: accentColor }]}>
@@ -1225,7 +1254,7 @@ const ChatScreen: React.FC = () => {
         style={[
           styles.inputContainer,
           {
-            paddingBottom: insets.bottom || Spacing.sm,
+            paddingBottom: (insets.bottom || Spacing.sm) + Spacing.sm,
             backgroundColor: colors.surface,
             borderTopColor: colors.divider,
           },

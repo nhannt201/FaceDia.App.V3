@@ -39,7 +39,7 @@ const LoadingScreen: React.FC = () => {
           style={styles.logo}
         />
 
-        <Text style={[styles.appName, { color: colors.textPrimary }]}>
+        <Text style={[styles.appName, { color: colors.primary }]}>
           Acnoryx AI
         </Text>
 

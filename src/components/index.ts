@@ -1,4 +1,5 @@
 export { default as AppButton } from './atoms/AppButton';
+export { default as EncryptedImage } from './atoms/EncryptedImage';
 export { default as ThemedStatusBar } from './atoms/ThemedStatusBar';
 export { default as Card } from './molecules/Card';
 export { default as SettingsRow } from './molecules/SettingsRow';

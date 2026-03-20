@@ -40,6 +40,7 @@ import { scanStorage } from '@/services/storage';
 import { ScanResult } from '@/types';
 import ImageEditor from '@react-native-community/image-editor';
 import RNFS from 'react-native-fs';
+import { encryptImageFile } from '@/utils/appCrypto';
 
 interface CropRegion {
   x: number;
@@ -290,7 +291,7 @@ const ScanScreen = () => {
     }
     const dest = `${destDir}/${scanId}_${suffix}.${ext}`;
     await RNFS.copyFile(uri.replace('file://', ''), dest);
-    return `file://${dest}`;
+    return encryptImageFile(`file://${dest}`);
   };
 
   const handleAnalyze = async () => {

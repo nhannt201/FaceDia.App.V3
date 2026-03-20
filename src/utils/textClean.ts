@@ -8,9 +8,16 @@
  */
 export function stripMarkdown(text: string): string {
   return text
+    .replace(/^#{1,6}\s+/gm, '') // # headings
     .replace(/\*\*([^*]+)\*\*/g, '$1') // **bold**
     .replace(/\*([^*]+)\*/g, '$1') // *italic*
-    .replace(/`([^`]+)`/g, '$1'); // `code`
+    .replace(/`([^`]+)`/g, '$1') // `code`
+    .replace(/^[-•*]\s/gm, '') // bullet lists
+    .replace(/^\d+[.)]\s/gm, '') // numbered lists
+    .replace(/^>\s?/gm, '') // blockquotes
+    .replace(/\n+/g, ' ') // collapse all newlines to space
+    .replace(/\s{2,}/g, ' ') // collapse excess spaces
+    .trim();
 }
 
 /**

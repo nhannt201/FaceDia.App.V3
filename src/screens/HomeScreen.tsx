@@ -27,6 +27,7 @@ import { BorderRadius, Spacing } from '@/theme/spacing';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { Typography } from '@/theme/typography';
 import { ScanHistoryItem } from '@/types';
+import { stripMarkdown } from '@/utils/textClean';
 
 const getTimeGreeting = (t: (key: string) => string): string => {
   const hour = new Date().getHours();
@@ -43,6 +44,8 @@ const HomeScreen = () => {
   const dispatch = useDispatch<AppDispatch>();
   const history = useSelector((state: RootState) => state.scan.history);
   const language = useSelector((state: RootState) => state.settings.language);
+  const [subtitleExpanded, setSubtitleExpanded] = useState(false);
+
   const responseQuality = useSelector(
     (state: RootState) => state.settings.responseQuality,
   );
@@ -264,7 +267,15 @@ const HomeScreen = () => {
           <View style={styles.headerTextContainer}>
             <Text style={styles.appNameText}>{t('app.name')}</Text>
             <Text style={styles.welcomeText}>{greeting}</Text>
-            <Text style={styles.subtitleText}>{subtitle}</Text>
+            <Text
+              style={[
+                styles.subtitleText,
+                !subtitleExpanded && styles.subtitleCollapsed,
+              ]}
+              numberOfLines={subtitleExpanded ? undefined : 2}
+              onPress={() => setSubtitleExpanded(prev => !prev)}>
+              {stripMarkdown(subtitle)}
+            </Text>
           </View>
           <TouchableOpacity
             style={styles.logoContainer}
@@ -291,7 +302,7 @@ const HomeScreen = () => {
           <AppButton
             title={t('home.scanButton')}
             onPress={handleScan}
-            size="lg"
+            size="md"
             style={styles.scanBtn}
           />
         </View>
@@ -411,8 +422,10 @@ const createStyles = (colors: ColorPalette) =>
       ...Typography.caption,
       color: colors.textSecondary,
       marginTop: 2,
-      flexShrink: 1,
-      minWidth: 0,
+    },
+    subtitleCollapsed: {
+      height: Typography.caption.lineHeight * 2,
+      overflow: 'hidden',
     },
     logoContainer: {
       width: 100,

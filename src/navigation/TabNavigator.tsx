@@ -36,13 +36,8 @@ const SlideTabWrapper: React.FC<{
     outputRange: [SCREEN_WIDTH * 0.15, 0, -SCREEN_WIDTH * 0.15],
     extrapolate: 'clamp',
   });
-  const opacity = activeIndex.interpolate({
-    inputRange: [index - 1, index, index + 1],
-    outputRange: [0, 1, 0],
-    extrapolate: 'clamp',
-  });
   return (
-    <Animated.View style={{ flex: 1, transform: [{ translateX }], opacity }}>
+    <Animated.View style={{ flex: 1, transform: [{ translateX }] }}>
       {children}
     </Animated.View>
   );

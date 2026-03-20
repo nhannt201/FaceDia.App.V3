@@ -180,7 +180,7 @@ export default {
       'Acnoryx là AI cho da mụn, riêng tư và bảo mật, chạy ngay trên thiết bị của bạn.',
     clearData: 'Xóa toàn bộ dữ liệu',
     clearDataConfirm:
-      'Thao tác này sẽ xóa toàn bộ lịch sử quét và ảnh đã lưu. Không thể hoàn tác.',
+      'Thao tác này sẽ xóa toàn bộ lịch sử quét, ảnh đã lưu và lịch sử chat. Không thể hoàn tác.',
     dataCleared: 'Đã xóa toàn bộ dữ liệu.',
     permissions: 'Quyền truy cập',
     permCamera: 'Camera',
@@ -229,6 +229,12 @@ export default {
   assistant: {
     startChat: 'Bắt đầu chat',
     suggestedTopics: 'Gợi ý chủ đề',
+    searchPlaceholder: 'Tìm hoặc hỏi bất kì thứ gì về mụn',
+    noHistory: 'Bạn chưa có lịch sử chat nào',
+    noHistoryHint: 'Hãy bắt đầu hỏi AI về chăm sóc da nhé!',
+    messages: '{{count}} tin nhắn',
+    deleteChat: 'Xóa cuộc trò chuyện',
+    deleteChatConfirm: 'Bạn có chắc chắn muốn xóa cuộc trò chuyện này không?',
   },
   common: {
     ok: 'OK',

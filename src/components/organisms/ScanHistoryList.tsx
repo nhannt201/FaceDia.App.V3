@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import LottieView from 'lottie-react-native';
 import { CheckCircle, ChevronDown } from 'lucide-react-native';
 import { useIsDarkMode, useThemeColors } from '@/theme/ThemeProvider';
@@ -8,6 +8,7 @@ import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
 import { ScanHistoryItem } from '@/types';
 import { useTranslation } from 'react-i18next';
+import { EncryptedImage } from '@/components';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -101,8 +102,8 @@ const ScanHistoryList = ({
             activeOpacity={0.7}>
             <View style={styles.thumbnailContainer}>
               {item.thumbnailUri ? (
-                <Image
-                  source={{ uri: item.thumbnailUri }}
+                <EncryptedImage
+                  uri={item.thumbnailUri}
                   style={styles.thumbnail}
                 />
               ) : (

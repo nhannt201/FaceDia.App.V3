@@ -3,7 +3,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   Dimensions,
   GestureResponderEvent,
-  Image,
   PanResponder,
   ScrollView,
   View,
@@ -167,12 +166,16 @@ export function useResultScreenState({
   const handleInspectTouch = useCallback(
     (evt: GestureResponderEvent) => {
       const { pageX, pageY } = evt.nativeEvent;
-      const ox = pageX - imageOriginRef.current.x;
-      const oy = pageY - imageOriginRef.current.y;
-      setLoupePos({ x: ox, y: oy });
-      setNearbyDet(findNearby(ox, oy));
+      // Re-measure container position on each touch to handle scroll offset
+      imageContainerRef.current?.measureInWindow((cx, cy) => {
+        imageOriginRef.current = { x: cx, y: cy };
+        const ox = Math.max(0, Math.min(pageX - cx, screenWidth));
+        const oy = Math.max(0, Math.min(pageY - cy, imageDisplayHeight));
+        setLoupePos({ x: ox, y: oy });
+        setNearbyDet(findNearby(ox, oy));
+      });
     },
-    [findNearby],
+    [findNearby, screenWidth, imageDisplayHeight],
   );
 
   const panResponder = useMemo(
@@ -199,15 +202,15 @@ export function useResultScreenState({
     });
   }, []);
 
-  const handleImageLayout = useCallback(() => {
-    if (!result?.imageUri) {
-      return;
-    }
-
-    Image.getSize(result.imageUri, (width, height) => {
-      setImageLayout({ width, height });
-    });
-  }, [result?.imageUri]);
+  const handleImageLayout = useCallback(
+    (e: { nativeEvent: { source: { width: number; height: number } } }) => {
+      const { width, height } = e.nativeEvent.source;
+      if (width > 0 && height > 0) {
+        setImageLayout({ width, height });
+      }
+    },
+    [],
+  );
 
   const handleToggleInspectMode = useCallback(() => {
     setInspectMode(prev => !prev);

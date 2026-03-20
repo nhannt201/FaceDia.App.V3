@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { cleanResponse } from '@/utils/textClean';
+import { ChatSession } from '@/types';
 
 export interface ChatMessage {
   id: string;
@@ -13,6 +14,8 @@ export interface ChatMessage {
 interface ChatState {
   messages: ChatMessage[];
   suggestions: string[];
+  activeSessionId: string | null;
+  sessions: ChatSession[];
   isGenerating: boolean;
   isModelLoaded: boolean;
   isModelAvailable: boolean;
@@ -24,6 +27,8 @@ interface ChatState {
 const initialState: ChatState = {
   messages: [],
   suggestions: [],
+  activeSessionId: null,
+  sessions: [],
   isGenerating: false,
   isModelLoaded: false,
   isModelAvailable: false,
@@ -81,6 +86,16 @@ const chatSlice = createSlice({
       state.messages = [];
       state.suggestions = [];
       state.error = null;
+      state.activeSessionId = null;
+    },
+    setActiveSessionId(state, action: PayloadAction<string | null>) {
+      state.activeSessionId = action.payload;
+    },
+    setSessions(state, action: PayloadAction<ChatSession[]>) {
+      state.sessions = action.payload;
+    },
+    removeSession(state, action: PayloadAction<string>) {
+      state.sessions = state.sessions.filter(s => s.id !== action.payload);
     },
     markLastMessageCancelled(state) {
       const last = state.messages[state.messages.length - 1];
@@ -106,6 +121,9 @@ export const {
   setDownloading,
   setDownloadProgress,
   clearChat,
+  setActiveSessionId,
+  setSessions,
+  removeSession,
   markLastMessageCancelled,
   removeLastMessage,
 } = chatSlice.actions;

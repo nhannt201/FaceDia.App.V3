@@ -9,50 +9,59 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
+  FlatList,
   TouchableOpacity,
+  TextInput,
+  Alert,
   Animated,
+  ActivityIndicator,
 } from 'react-native';
-import LottieView from 'lottie-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
-import { MessageCircle, Sparkles } from 'lucide-react-native';
-import { AppButton } from '@/components';
+import { useDispatch, useSelector } from 'react-redux';
+import { MessageCircle, Search, Sparkles } from 'lucide-react-native';
 import { ScreenName } from '@/navigation/ScreenName';
+import { chatStorage } from '@/services/storage';
 import { generateDynamicQuestions } from '@/services/chatService';
 import {
   getCachedDynamicQuestions,
   setCachedDynamicQuestions,
 } from '@/services/prefetchCache';
-import { RootState } from '@/store/store';
+import { setSessions, removeSession } from '@/store/slices/chatSlice';
+import { AppDispatch, RootState } from '@/store/store';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius } from '@/theme/spacing';
 import { stripMarkdown } from '@/utils/textClean';
-import type { RootStackParamList } from '@/types';
+import type { RootStackParamList, ChatSession } from '@/types';
 
 const AssistantScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const dispatch = useDispatch<AppDispatch>();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const sessions = useSelector((s: RootState) => s.chat.sessions);
   const isModelLoaded = useSelector((s: RootState) => s.chat.isModelLoaded);
   const language = useSelector((s: RootState) => s.settings.language);
   const responseQuality = useSelector(
     (s: RootState) => s.settings.responseQuality,
   );
+  const inputRef = useRef<TextInput>(null);
+  const isFocusedRef = useRef(false);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pageRef = useRef(0);
+  const hasMoreRef = useRef(false);
+  const loadingMoreRef = useRef(false);
 
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [chipAnims, setChipAnims] = useState<Animated.Value[]>([]);
-  const lottieRef = useRef<LottieView>(null);
-  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isFocusedRef = useRef(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const fallbackQuestions = useMemo<string[]>(
     () => t('chat.quickSuggestions', { returnObjects: true }) as string[],
@@ -61,18 +70,38 @@ const AssistantScreen: React.FC = () => {
 
   const questions = useMemo(
     () =>
-      (dynamicQuestions.length > 0 ? dynamicQuestions : fallbackQuestions).map(
-        stripMarkdown,
-      ),
+      (dynamicQuestions.length > 0 ? dynamicQuestions : fallbackQuestions)
+        .map(stripMarkdown)
+        .slice(0, 3),
     [dynamicQuestions, fallbackQuestions],
   );
 
-  // Reset lottie on focus
+  const loadSessions = useCallback(
+    async (page = 0) => {
+      const result = await chatStorage.getSessions(page);
+      hasMoreRef.current = result.hasMore;
+      if (page === 0) {
+        dispatch(setSessions(result.sessions));
+      } else {
+        dispatch(
+          setSessions([
+            ...sessions,
+            ...result.sessions.filter(
+              s => !sessions.some(existing => existing.id === s.id),
+            ),
+          ]),
+        );
+      }
+    },
+    [dispatch, sessions],
+  );
+
+  // Reload sessions + reset on focus
   useFocusEffect(
     useCallback(() => {
       isFocusedRef.current = true;
-      lottieRef.current?.reset();
-      lottieRef.current?.play();
+      pageRef.current = 0;
+      loadSessions(0);
       return () => {
         isFocusedRef.current = false;
         if (refreshTimerRef.current) {
@@ -80,12 +109,21 @@ const AssistantScreen: React.FC = () => {
           refreshTimerRef.current = null;
         }
       };
-    }, []),
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dispatch]),
   );
 
-  // Generate fresh dynamic questions every time the screen gains focus.
-  // Show cached questions immediately to avoid blank flash, then replace
-  // with freshly generated ones from the LLM.
+  const handleLoadMore = useCallback(async () => {
+    if (!hasMoreRef.current || loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    pageRef.current += 1;
+    await loadSessions(pageRef.current);
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
+  }, [loadSessions]);
+
+  // Generate dynamic questions
   useFocusEffect(
     useCallback(() => {
       if (!isModelLoaded) return;
@@ -117,7 +155,7 @@ const AssistantScreen: React.FC = () => {
                   })
                   .catch(() => {});
               }
-            }, 8000);
+            }, 10000);
           }
         })
         .catch(() => {});
@@ -133,7 +171,7 @@ const AssistantScreen: React.FC = () => {
     }, [isModelLoaded, language, responseQuality]),
   );
 
-  // Animate question chips when they change
+  // Animate question chips
   useEffect(() => {
     if (questions.length === 0) {
       setChipAnims([]);
@@ -156,9 +194,43 @@ const AssistantScreen: React.FC = () => {
     return () => clearTimeout(timer);
   }, [questions]);
 
-  const handleStartChat = useCallback(() => {
-    navigation.navigate(ScreenName.CHAT as 'Chat', {});
-  }, [navigation]);
+  const handleSubmit = useCallback(
+    (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      inputRef.current?.clear();
+      navigation.navigate(ScreenName.CHAT as 'Chat', {
+        initialMessage: trimmed,
+      });
+    },
+    [navigation],
+  );
+
+  const handleSessionPress = useCallback(
+    (session: ChatSession) => {
+      navigation.navigate(ScreenName.CHAT as 'Chat', {
+        sessionId: session.id,
+      });
+    },
+    [navigation],
+  );
+
+  const handleSessionLongPress = useCallback(
+    (session: ChatSession) => {
+      Alert.alert(t('assistant.deleteChat'), t('assistant.deleteChatConfirm'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('common.delete'),
+          style: 'destructive',
+          onPress: async () => {
+            await chatStorage.deleteSession(session.id);
+            dispatch(removeSession(session.id));
+          },
+        },
+      ]);
+    },
+    [dispatch, t],
+  );
 
   const handleQuestionPress = useCallback(
     (question: string) => {
@@ -169,49 +241,97 @@ const AssistantScreen: React.FC = () => {
     [navigation],
   );
 
-  return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}>
-        {/* Logo header */}
-        <View style={styles.logoSection}>
-          <LottieView
-            ref={lottieRef}
-            source={require('@/assets/animations/logo.json')}
-            autoPlay
-            loop
-            style={styles.logo}
-          />
-          <Text style={styles.title}>{t('chat.welcomeTitle')}</Text>
-          <Text style={styles.subtitle}>{t('chat.welcomeSubtitle')}</Text>
+  const formatTime = useCallback(
+    (ts: number) => {
+      const now = Date.now();
+      const diff = now - ts;
+      const secs = Math.floor(diff / 1000);
+      if (secs < 60) {
+        return language === 'vi' ? 'Vừa xong' : 'Just now';
+      }
+      const mins = Math.floor(secs / 60);
+      if (mins < 60) {
+        return language === 'vi' ? `${mins} phút trước` : `${mins}m ago`;
+      }
+      const hours = Math.floor(mins / 60);
+      if (hours < 24) {
+        return language === 'vi' ? `${hours} giờ trước` : `${hours}h ago`;
+      }
+      const days = Math.floor(hours / 24);
+      if (days < 7) {
+        return language === 'vi' ? `${days} ngày trước` : `${days}d ago`;
+      }
+      if (days < 30) {
+        const weeks = Math.floor(days / 7);
+        return language === 'vi' ? `${weeks} tuần trước` : `${weeks}w ago`;
+      }
+      const months = Math.floor(days / 30);
+      if (months < 12) {
+        return language === 'vi' ? `${months} tháng trước` : `${months}mo ago`;
+      }
+      const date = new Date(ts);
+      return language === 'vi'
+        ? `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`
+        : `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+    },
+    [language],
+  );
+
+  const renderSession = useCallback(
+    ({ item }: { item: ChatSession }) => (
+      <TouchableOpacity
+        style={styles.sessionCard}
+        onPress={() => handleSessionPress(item)}
+        onLongPress={() => handleSessionLongPress(item)}
+        activeOpacity={0.7}
+        delayLongPress={400}>
+        <View style={styles.sessionIcon}>
+          <MessageCircle size={18} color={colors.primary} strokeWidth={1.8} />
         </View>
+        <View style={styles.sessionContent}>
+          <View style={styles.sessionHeader}>
+            <Text style={styles.sessionTitle} numberOfLines={1}>
+              {stripMarkdown(item.title)}
+            </Text>
+            <Text style={styles.sessionTime}>{formatTime(item.timestamp)}</Text>
+          </View>
+          <View style={styles.sessionFooter}>
+            <Text style={styles.sessionPreview} numberOfLines={2}>
+              {stripMarkdown(item.lastMessage)}
+            </Text>
+            <Text style={styles.sessionCount}>
+              {t('assistant.messages', { count: item.messageCount })}
+            </Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    ),
+    [colors, styles, handleSessionPress, handleSessionLongPress, formatTime, t],
+  );
 
-        {/* Start Chat button */}
-        <AppButton
-          title={t('assistant.startChat')}
-          onPress={handleStartChat}
-          size="md"
-          icon={
-            <MessageCircle
-              size={18}
-              color={colors.textInverse}
-              strokeWidth={2.2}
-            />
-          }
-          style={styles.startButton}
+  const listFooter = useMemo(
+    () =>
+      loadingMore ? (
+        <ActivityIndicator
+          size="small"
+          color={colors.textHint}
+          style={styles.loadingMore}
         />
+      ) : null,
+    [loadingMore, colors, styles],
+  );
 
-        {/* Dynamic questions */}
-        {questions.length > 0 && (
-          <View style={styles.questionsSection}>
-            <View style={styles.sectionHeader}>
-              <Sparkles size={16} color={colors.primary} strokeWidth={2} />
-              <Text style={styles.sectionTitle}>
-                {t('assistant.suggestedTopics')}
-              </Text>
-            </View>
+  const suggestionsHeader = useMemo(
+    () =>
+      questions.length > 0 ? (
+        <View style={styles.suggestionsSection}>
+          <View style={styles.sectionHeader}>
+            <Sparkles size={14} color={colors.primary} strokeWidth={2} />
+            <Text style={styles.sectionTitle}>
+              {t('assistant.suggestedTopics')}
+            </Text>
+          </View>
+          <View style={styles.chipsContent}>
             {questions.map((question, index) => (
               <Animated.View
                 key={`${question.slice(0, 20)}-${index}`}
@@ -223,7 +343,7 @@ const AssistantScreen: React.FC = () => {
                           {
                             translateY: chipAnims[index].interpolate({
                               inputRange: [0, 1],
-                              outputRange: [12, 0],
+                              outputRange: [8, 0],
                             }),
                           },
                         ],
@@ -231,21 +351,72 @@ const AssistantScreen: React.FC = () => {
                     : { opacity: 0 }
                 }>
                 <TouchableOpacity
-                  style={styles.questionCard}
+                  style={styles.chip}
                   onPress={() => handleQuestionPress(question)}
                   activeOpacity={0.7}>
-                  <Text style={styles.questionText}>{question}</Text>
                   <MessageCircle
                     size={14}
                     color={colors.textHint}
                     strokeWidth={1.5}
                   />
+                  <Text style={styles.chipText} numberOfLines={1}>
+                    {question}
+                  </Text>
                 </TouchableOpacity>
               </Animated.View>
             ))}
           </View>
-        )}
-      </ScrollView>
+        </View>
+      ) : null,
+    [questions, chipAnims, colors, styles, handleQuestionPress, t],
+  );
+
+  const emptyState = useMemo(
+    () => (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyHint}>{t('assistant.noHistory')}</Text>
+        <Text style={styles.emptySubHint}>{t('assistant.noHistoryHint')}</Text>
+      </View>
+    ),
+    [styles, t],
+  );
+
+  return (
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      {/* Search / Ask bar */}
+      <View style={styles.searchBar}>
+        <Search size={18} color={colors.textHint} strokeWidth={2} />
+        <TextInput
+          ref={inputRef}
+          style={styles.searchInput}
+          placeholder={t('assistant.searchPlaceholder')}
+          placeholderTextColor={colors.textHint}
+          returnKeyType="send"
+          onSubmitEditing={e => handleSubmit(e.nativeEvent.text)}
+          selectionColor={colors.primary}
+        />
+      </View>
+
+      {/* Suggestions above list, then session list below */}
+      <FlatList
+        data={sessions}
+        renderItem={renderSession}
+        keyExtractor={item => item.id}
+        contentContainerStyle={[
+          styles.listContent,
+          sessions.length === 0 && styles.listContentEmpty,
+        ]}
+        ListHeaderComponent={suggestionsHeader}
+        ListEmptyComponent={emptyState}
+        ListFooterComponent={listFooter}
+        showsVerticalScrollIndicator={false}
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.3}
+        initialNumToRender={15}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        removeClippedSubviews
+      />
     </View>
   );
 };
@@ -256,69 +427,142 @@ const createStyles = (colors: ColorPalette) =>
       flex: 1,
       backgroundColor: colors.background,
     },
-    scroll: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingHorizontal: Spacing.lg,
-      paddingBottom: 120,
+    searchBar: {
+      flexDirection: 'row',
       alignItems: 'center',
-    },
-    logoSection: {
-      alignItems: 'center',
-      paddingTop: Spacing.xxl,
-      paddingBottom: Spacing.lg,
-    },
-    logo: {
-      width: 120,
-      height: 120,
-    },
-    title: {
-      ...Typography.h2,
-      color: colors.textPrimary,
-      marginTop: Spacing.sm,
-    },
-    subtitle: {
-      ...Typography.body,
-      color: colors.textSecondary,
-      textAlign: 'center',
-      marginTop: Spacing.xs,
-      paddingHorizontal: Spacing.xl,
-    },
-    startButton: {
-      marginTop: Spacing.lg,
-      marginBottom: Spacing.xl,
-    },
-    questionsSection: {
-      width: '100%',
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginHorizontal: Spacing.lg,
+      marginTop: Spacing.md,
+      marginBottom: Spacing.sm,
+      paddingHorizontal: Spacing.md,
       gap: Spacing.sm,
+      height: 44,
+    },
+    searchInput: {
+      ...Typography.body,
+      color: colors.textPrimary,
+      flex: 1,
+      paddingVertical: 0,
+    },
+    listContent: {
+      paddingHorizontal: Spacing.lg,
+      paddingBottom: 100,
+    },
+    listContentEmpty: {
+      flexGrow: 1,
+    },
+    suggestionsSection: {
+      paddingTop: Spacing.xs,
+      paddingBottom: Spacing.md,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+      marginBottom: Spacing.md,
     },
     sectionHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: Spacing.xs,
-      marginBottom: Spacing.xs,
+      marginBottom: Spacing.sm,
     },
     sectionTitle: {
-      ...Typography.subtitle,
-      color: colors.textPrimary,
+      ...Typography.captionMedium,
+      color: colors.textSecondary,
     },
-    questionCard: {
+    chipsContent: {
+      gap: Spacing.sm,
+    },
+    chip: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
       backgroundColor: colors.surface,
-      borderRadius: BorderRadius.lg,
+      borderRadius: BorderRadius.md,
       borderWidth: 1,
       borderColor: colors.border,
       paddingVertical: Spacing.md,
-      paddingHorizontal: Spacing.lg,
+      paddingHorizontal: Spacing.md,
       gap: Spacing.sm,
     },
-    questionText: {
+    chipText: {
       ...Typography.body,
       color: colors.textPrimary,
       flex: 1,
+    },
+    sessionCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: Spacing.md,
+      paddingHorizontal: Spacing.md,
+      marginBottom: Spacing.sm,
+      gap: Spacing.md,
+    },
+    sessionIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: BorderRadius.full,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sessionContent: {
+      flex: 1,
+      gap: 2,
+    },
+    sessionHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    sessionTitle: {
+      ...Typography.body,
+      fontFamily: 'Inter-Medium',
+      color: colors.textPrimary,
+      flex: 1,
+      marginRight: Spacing.sm,
+    },
+    sessionTime: {
+      ...Typography.caption,
+      color: colors.textHint,
+    },
+    sessionFooter: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    sessionPreview: {
+      ...Typography.caption,
+      color: colors.textSecondary,
+      flex: 1,
+      marginRight: Spacing.sm,
+    },
+    sessionCount: {
+      ...Typography.caption,
+      color: colors.textHint,
+    },
+    emptyContainer: {
+      alignItems: 'center',
+      paddingHorizontal: Spacing.xl,
+    },
+    emptyHint: {
+      ...Typography.body,
+      fontFamily: 'Inter-Medium',
+      color: colors.textHint,
+      textAlign: 'center',
+    },
+    emptySubHint: {
+      ...Typography.caption,
+      color: colors.textHint,
+      textAlign: 'center',
+      marginTop: Spacing.xs,
+    },
+    loadingMore: {
+      paddingVertical: Spacing.md,
     },
   });
 

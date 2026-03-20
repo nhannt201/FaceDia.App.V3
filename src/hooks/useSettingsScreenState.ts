@@ -3,13 +3,14 @@ import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearHistory } from '@/store/slices/scanSlice';
+import { clearChat, setSessions } from '@/store/slices/chatSlice';
 import {
   setLanguage,
   setSensitivity,
   setThemeMode,
 } from '@/store/slices/settingsSlice';
 import { AppDispatch, RootState } from '@/store/store';
-import { scanStorage } from '@/services/storage';
+import { scanStorage, chatStorage } from '@/services/storage';
 import { SensitivityPreset, ThemeMode } from '@/types';
 
 export type PermStatus = 'granted' | 'denied' | 'not_asked';
@@ -146,7 +147,10 @@ export function useSettingsScreenState() {
         style: 'destructive',
         onPress: async () => {
           await scanStorage.clearAll();
+          await chatStorage.clearAll();
           dispatch(clearHistory());
+          dispatch(clearChat());
+          dispatch(setSessions([]));
           Alert.alert('', t('settings.dataCleared'));
         },
       },

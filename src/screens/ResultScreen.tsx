@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  Image,
   TouchableOpacity,
   Modal,
   ActivityIndicator,
@@ -25,7 +24,12 @@ import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
-import { Card, AppButton, DisclaimerBanner } from '@/components';
+import {
+  Card,
+  AppButton,
+  DisclaimerBanner,
+  EncryptedImage,
+} from '@/components';
 import { useResultScreenState } from '@/hooks/useResultScreenState';
 import { ScanResult, ClassificationResult, RootStackParamList } from '@/types';
 import type { RouteProp } from '@react-navigation/native';
@@ -236,8 +240,8 @@ const ResultScreen = () => {
             style={[styles.imageContainer, { height: imageDisplayHeight }]}>
             {/* Pan-responder layer: image + boxes + loupe (no buttons here) */}
             <View style={StyleSheet.absoluteFill} {...panHandlers}>
-              <Image
-                source={{ uri: result.imageUri }}
+              <EncryptedImage
+                uri={result.imageUri}
                 style={styles.image}
                 resizeMode="contain"
                 onLoad={handleImageLayout}
@@ -603,7 +607,7 @@ const createStyles = (colors: ColorPalette) =>
     imageContainer: {
       borderRadius: BorderRadius.xl,
       overflow: 'hidden',
-      backgroundColor: colors.black,
+      backgroundColor: colors.surface,
       marginBottom: Spacing.lg,
     },
     image: {

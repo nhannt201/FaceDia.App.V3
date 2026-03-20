@@ -121,9 +121,9 @@ const renderThinkingMarkdown = (
       return;
     }
 
-    if (/^\d+[.)\s]/.test(trimmed)) {
+    if (/^\d+[.)]\s/.test(trimmed)) {
       const marker = trimmed.match(/^(\d+[.)])/)?.[1] ?? '';
-      const content = trimmed.replace(/^\d+[.)\s]\s*/, '');
+      const content = trimmed.replace(/^\d+[.)]\s/, '');
       elements.push(
         <View key={`number-${index}`} style={styles.row}>
           <Text style={[styles.marker, { color: accentColor }]}>{marker}</Text>

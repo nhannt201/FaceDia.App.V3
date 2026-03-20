@@ -1,3 +1,21 @@
+// Chat session types
+export interface ChatSessionMessage {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  thinking?: string;
+  cancelled?: boolean;
+  timestamp: number;
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  lastMessage: string;
+  timestamp: number;
+  messageCount: number;
+}
+
 // Acne detection result types
 export interface BoundingBox {
   x: number;
@@ -85,6 +103,7 @@ export type RootStackParamList = {
     acneTypes?: string[];
     acneScanData?: { type: string; percent: number }[];
     initialMessage?: string;
+    sessionId?: string;
   };
 };
 

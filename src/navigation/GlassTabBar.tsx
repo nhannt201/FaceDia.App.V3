@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   View,
   TouchableOpacity,
   Text,
   StyleSheet,
   Platform,
+  Animated,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -21,14 +22,85 @@ const TAB_ICON_MAP: Record<string, React.ComponentType<any>> = {
   [ScreenName.SETTINGS]: Settings,
 };
 
+interface TabItemProps {
+  route: { key: string; name: string };
+  isFocused: boolean;
+  onPress: () => void;
+  label: string;
+  colors: ColorPalette;
+  styles: ReturnType<typeof createStyles>;
+}
+
+const TabItem = ({
+  route,
+  isFocused,
+  onPress,
+  label,
+  colors,
+  styles,
+}: TabItemProps) => {
+  const scaleAnim = useRef(new Animated.Value(isFocused ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.spring(scaleAnim, {
+      toValue: isFocused ? 1 : 0,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 8,
+    }).start();
+  }, [isFocused, scaleAnim]);
+
+  const IconComponent = TAB_ICON_MAP[route.name] || Home;
+
+  const pillScale = scaleAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 1],
+  });
+
+  return (
+    <TouchableOpacity
+      key={route.key}
+      onPress={onPress}
+      style={styles.tab}
+      accessibilityRole="button"
+      accessibilityState={isFocused ? { selected: true } : {}}>
+      <View style={styles.tabContent}>
+        {/* Animated pill background */}
+        <Animated.View
+          style={[
+            styles.tabPill,
+            {
+              backgroundColor: colors.primaryLight,
+              transform: [{ scaleX: pillScale }, { scaleY: pillScale }],
+              opacity: scaleAnim,
+            },
+          ]}
+        />
+        <IconComponent
+          size={18}
+          color={isFocused ? colors.primary : colors.textHint}
+          strokeWidth={isFocused ? 2.5 : 1.6}
+        />
+        <Text
+          style={[
+            styles.label,
+            {
+              color: isFocused ? colors.primary : colors.textHint,
+            },
+          ]}>
+          {label}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+};
+
 const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const bottomPadding = Math.max(
-    insets.bottom,
-    Platform.OS === 'android' ? 6 : 0,
-  );
+  const bottomPadding =
+    Math.max(insets.bottom, Platform.OS === 'android' ? 6 : 0) + Spacing.sm;
 
   return (
     <View style={[styles.container, { paddingBottom: bottomPadding }]}>
@@ -50,39 +122,20 @@ const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
               }
             };
 
-            const IconComponent = TAB_ICON_MAP[route.name] || Home;
             const label = options.tabBarLabel
               ? String(options.tabBarLabel)
               : route.name;
 
             return (
-              <TouchableOpacity
+              <TabItem
                 key={route.key}
+                route={route}
+                isFocused={isFocused}
                 onPress={onPress}
-                style={styles.tab}
-                accessibilityRole="button"
-                accessibilityState={isFocused ? { selected: true } : {}}>
-                <View
-                  style={[
-                    styles.tabContent,
-                    isFocused && styles.tabContentActive,
-                  ]}>
-                  <IconComponent
-                    size={18}
-                    color={isFocused ? colors.primary : colors.textHint}
-                    strokeWidth={isFocused ? 2.5 : 1.6}
-                  />
-                  <Text
-                    style={[
-                      styles.label,
-                      {
-                        color: isFocused ? colors.primary : colors.textHint,
-                      },
-                    ]}>
-                    {label}
-                  </Text>
-                </View>
-              </TouchableOpacity>
+                label={label}
+                colors={colors}
+                styles={styles}
+              />
             );
           })}
         </View>
@@ -137,8 +190,9 @@ const createStyles = (colors: ColorPalette) =>
       borderRadius: 999,
       overflow: 'hidden',
     },
-    tabContentActive: {
-      backgroundColor: colors.primaryLight,
+    tabPill: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: 999,
     },
     label: {
       ...Typography.small,

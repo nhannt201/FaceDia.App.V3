@@ -12,6 +12,8 @@ describe('chatSlice', () => {
   const initialState = {
     messages: [],
     suggestions: [],
+    activeSessionId: null,
+    sessions: [],
     isGenerating: false,
     isModelLoaded: false,
     isModelAvailable: false,
