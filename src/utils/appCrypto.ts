@@ -1,34 +1,54 @@
 /* eslint-disable no-bitwise */
+import { NativeModules } from 'react-native';
 import RNFS from 'react-native-fs';
 
-const APP_KEY = 'FcDa@2025#SecureKey!Pr0tect';
-const ENCRYPTED_PREFIX = 'ENC1:';
+// Lazy-load constants so the native bridge is ready when first accessed.
+let _appKey: string;
+let _prefix: string;
+let _b64: string;
+let _shift: number;
+let _loaded = false;
+
+function loadKeys() {
+  if (_loaded) {
+    return;
+  }
+  const provider = NativeModules.KeyProvider;
+  const c = provider?.getConstants?.() ?? provider ?? {};
+  _appKey = c.k;
+  _prefix = c.p;
+  _b64 = c.b;
+  _shift = c.s;
+  _loaded = true;
+}
 
 // ---------- Text encryption (AsyncStorage values) ----------
 
 export function encryptText(text: string): string {
+  loadKeys();
   const encoded = encodeURIComponent(text);
-  const keyLen = APP_KEY.length;
+  const keyLen = _appKey.length;
   const result = new Array(encoded.length);
   for (let i = 0; i < encoded.length; i++) {
     result[i] = String.fromCharCode(
-      encoded.charCodeAt(i) ^ APP_KEY.charCodeAt(i % keyLen),
+      encoded.charCodeAt(i) ^ _appKey.charCodeAt(i % keyLen),
     );
   }
-  return ENCRYPTED_PREFIX + btoa(result.join(''));
+  return _prefix + btoa(result.join(''));
 }
 
 export function decryptText(cipher: string): string {
-  if (!cipher.startsWith(ENCRYPTED_PREFIX)) {
+  loadKeys();
+  if (!cipher.startsWith(_prefix)) {
     return cipher; // legacy unencrypted data
   }
   try {
-    const decoded = atob(cipher.slice(ENCRYPTED_PREFIX.length));
-    const keyLen = APP_KEY.length;
+    const decoded = atob(cipher.slice(_prefix.length));
+    const keyLen = _appKey.length;
     const result = new Array(decoded.length);
     for (let i = 0; i < decoded.length; i++) {
       result[i] = String.fromCharCode(
-        decoded.charCodeAt(i) ^ APP_KEY.charCodeAt(i % keyLen),
+        decoded.charCodeAt(i) ^ _appKey.charCodeAt(i % keyLen),
       );
     }
     return decodeURIComponent(result.join(''));
@@ -39,10 +59,8 @@ export function decryptText(cipher: string): string {
 
 // ---------- File encryption (image files) ----------
 
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const B64_SHIFT = 17;
-
 function rotateBase64(input: string, shift: number): string {
+  loadKeys();
   const len = input.length;
   const result = new Array(len);
   for (let i = 0; i < len; i++) {
@@ -51,12 +69,12 @@ function rotateBase64(input: string, shift: number): string {
       result[i] = ch;
       continue;
     }
-    const idx = B64.indexOf(ch);
+    const idx = _b64.indexOf(ch);
     if (idx === -1) {
       result[i] = ch;
       continue;
     }
-    result[i] = B64[(idx + shift + 64) % 64];
+    result[i] = _b64[(idx + shift + 64) % 64];
   }
   return result.join('');
 }
@@ -65,7 +83,7 @@ export async function encryptImageFile(sourceUri: string): Promise<string> {
   const cleanPath = sourceUri.replace('file://', '');
   const encPath = cleanPath + '.enc';
   const base64 = await RNFS.readFile(cleanPath, 'base64');
-  const encrypted = rotateBase64(base64, B64_SHIFT);
+  const encrypted = rotateBase64(base64, _shift);
   await RNFS.writeFile(encPath, encrypted, 'utf8');
   await RNFS.unlink(cleanPath);
   return 'file://' + encPath;
@@ -82,7 +100,7 @@ export async function decryptImageToTemp(encUri: string): Promise<string> {
     return 'file://' + tempPath;
   }
   const encrypted = await RNFS.readFile(encPath, 'utf8');
-  const base64 = rotateBase64(encrypted, -B64_SHIFT);
+  const base64 = rotateBase64(encrypted, -_shift);
   await RNFS.writeFile(tempPath, base64, 'base64');
   return 'file://' + tempPath;
 }

@@ -12,6 +12,7 @@ class AcneModelPackage : ReactPackage {
             AssetPackModule(reactContext),
             KeepScreenOnModule(reactContext),
             DeviceInfoModule(reactContext),
+            KeyProviderModule(reactContext),
         )
     }
 

@@ -27,6 +27,18 @@ jest.mock('react-native', () => {
       cpuCores: 8,
     }),
   };
+  RN.NativeModules.KeyProvider = {
+    k: 'TestKey',
+    p: 'ENC1:',
+    b: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+    s: 17,
+    getConstants: () => ({
+      k: 'TestKey',
+      p: 'ENC1:',
+      b: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+      s: 17,
+    }),
+  };
   return RN;
 });
 
