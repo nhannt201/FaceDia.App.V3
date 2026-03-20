@@ -34,7 +34,12 @@ import { cleanResponse } from '@/utils/textClean';
 export { MODEL_CONFIG, MODEL_CONFIGS } from '@/configs/llm';
 export type { ChatRuntimeProfile } from '@/configs/llm';
 export type { ChatHistoryMessage } from '@/configs/prompts';
-export { isModelAvailable, deleteModel, downloadAndPrepareChatVariant, getChatVariantStatuses } from '@/services/modelManager';
+export {
+  isModelAvailable,
+  deleteModel,
+  downloadAndPrepareChatVariant,
+  getChatVariantStatuses,
+} from '@/services/modelManager';
 export { llmQueue } from '@/services/llmQueue';
 
 // ── Init options ──────────────────────────────────────────────────────
@@ -367,12 +372,18 @@ async function completeRaw(
       const s = t.trimStart().toLowerCase();
       return (
         t.length < 150 &&
-        /^(xin lỗi|tôi không thể|tôi không biết|i('m| am) (sorry|unable|not able)|i cannot|i don't (have|think)|as an ai)/i.test(s)
+        /^(xin lỗi|tôi không thể|tôi không biết|i('m| am) (sorry|unable|not able)|i cannot|i don't (have|think)|as an ai)/i.test(
+          s,
+        )
       );
     };
 
     // Retry once for empty or deflecting responses
-    if ((text.length < 10 || looksLikeDeflection(text)) && !signal?.aborted && !loopDetected) {
+    if (
+      (text.length < 10 || looksLikeDeflection(text)) &&
+      !signal?.aborted &&
+      !loopDetected
+    ) {
       accumulated = '';
       thinkingAccumulated = '';
       parseBuffer = '';
@@ -566,8 +577,9 @@ export function sendMessage(
   options?: SendMessageOptions,
 ): { promise: Promise<string>; cancel: () => void } {
   const jobId = `chat_${Date.now()}`;
-  return llmQueue.enqueue(jobId, signal =>
-    completeRaw(history, language, onToken, options, signal),
+  return llmQueue.enqueue(
+    jobId,
+    signal => completeRaw(history, language, onToken, options, signal),
     'interactive',
   );
 }
@@ -599,44 +611,54 @@ export function generateSuggestions(
   options?: QuickGenerationOptions,
 ): { promise: Promise<string[]>; cancel: () => void } {
   const jobId = `suggestions_${Date.now()}`;
-  return llmQueue.enqueue<string[]>(jobId, async signal => {
-    if (!context || signal.aborted) return [];
+  return llmQueue.enqueue<string[]>(
+    jobId,
+    async signal => {
+      if (!context || signal.aborted) return [];
 
-    const quality = options?.responseQuality ?? 'balanced';
-    const perf = await getDevicePerf();
-    const qp = resolveQualityParams(quality, perf.tier);
+      const quality = options?.responseQuality ?? 'balanced';
+      const perf = await getDevicePerf();
+      const qp = resolveQualityParams(quality, perf.tier);
 
-    const { systemPrompt, userContent } = buildSuggestionsPrompt(
-      lastReply,
-      language,
-    );
-    const { prompt, stop } = buildPrompt(systemPrompt, [
-      { role: 'user', content: userContent },
-    ]);
+      const { systemPrompt, userContent } = buildSuggestionsPrompt(
+        lastReply,
+        language,
+      );
+      const { prompt, stop } = buildPrompt(systemPrompt, [
+        { role: 'user', content: userContent },
+      ]);
 
-    try {
-      const result = await context.completion({
-        prompt,
-        n_predict: options?.maxTokens ?? qp.suggestionsMaxTokens,
-        temperature: qp.temperature,
-        top_p: qp.top_p,
-        penalty_repeat: qp.penalty_repeat,
-        min_p: qp.min_p,
-        stop,
-      });
+      try {
+        const result = await context.completion({
+          prompt,
+          n_predict: options?.maxTokens ?? qp.suggestionsMaxTokens,
+          temperature: qp.temperature,
+          top_p: qp.top_p,
+          penalty_repeat: qp.penalty_repeat,
+          min_p: qp.min_p,
+          stop,
+        });
 
-      const text = cleanResponse(result.text.trim());
-      const lines = text
-        .split('\n')
-        .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
-        .map((l: string) => l.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/^#+\s*/, '').replace(/`([^`]+)`/g, '$1'))
-        .filter((l: string) => l.length > 5 && l.length < 100);
+        const text = cleanResponse(result.text.trim());
+        const lines = text
+          .split('\n')
+          .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
+          .map((l: string) =>
+            l
+              .replace(/\*\*([^*]+)\*\*/g, '$1')
+              .replace(/\*([^*]+)\*/g, '$1')
+              .replace(/^#+\s*/, '')
+              .replace(/`([^`]+)`/g, '$1'),
+          )
+          .filter((l: string) => l.length > 5 && l.length < 100);
 
-      return lines.slice(0, 3);
-    } catch {
-      return [];
-    }
-  }, 'background');
+        return lines.slice(0, 3);
+      } catch {
+        return [];
+      }
+    },
+    'background',
+  );
 }
 
 /**
@@ -647,42 +669,46 @@ export function generateHomeSubtitle(
   options?: AuxiliaryGenerationOptions,
 ): { promise: Promise<string>; cancel: () => void } {
   const jobId = `subtitle_${Date.now()}`;
-  return llmQueue.enqueue<string>(jobId, async signal => {
-    if (!context || signal.aborted) return '';
+  return llmQueue.enqueue<string>(
+    jobId,
+    async signal => {
+      if (!context || signal.aborted) return '';
 
-    const { systemPrompt, userContent } = buildHomeSubtitlePrompt(
-      language,
-      options?.reasoning ?? false,
-    );
-    const { prompt, stop } = buildPrompt(systemPrompt, [
-      { role: 'user', content: userContent },
-    ]);
-
-    const quality = options?.responseQuality ?? 'balanced';
-    const perf = await getDevicePerf();
-    const qp = resolveQualityParams(quality, perf.tier);
-    const maxTokens = options?.maxTokens ?? qp.subtitleMaxTokens;
-
-    try {
-      const text = await completePromptRaw(
-        prompt,
-        stop,
-        {
-          temperature: qp.temperature,
-          top_p: qp.top_p,
-          penalty_repeat: qp.penalty_repeat,
-          min_p: qp.min_p,
-        },
-        maxTokens,
-        options?.onToken,
-        options?.onThinking,
-        signal,
+      const { systemPrompt, userContent } = buildHomeSubtitlePrompt(
+        language,
+        options?.reasoning ?? false,
       );
-      return cleanResponse(text.trim()).split('\n')[0].trim();
-    } catch {
-      return '';
-    }
-  }, 'background');
+      const { prompt, stop } = buildPrompt(systemPrompt, [
+        { role: 'user', content: userContent },
+      ]);
+
+      const quality = options?.responseQuality ?? 'balanced';
+      const perf = await getDevicePerf();
+      const qp = resolveQualityParams(quality, perf.tier);
+      const maxTokens = options?.maxTokens ?? qp.subtitleMaxTokens;
+
+      try {
+        const text = await completePromptRaw(
+          prompt,
+          stop,
+          {
+            temperature: qp.temperature,
+            top_p: qp.top_p,
+            penalty_repeat: qp.penalty_repeat,
+            min_p: qp.min_p,
+          },
+          maxTokens,
+          options?.onToken,
+          options?.onThinking,
+          signal,
+        );
+        return cleanResponse(text.trim()).split('\n')[0].trim();
+      } catch {
+        return '';
+      }
+    },
+    'background',
+  );
 }
 
 /**
@@ -696,39 +722,50 @@ export function generateDynamicQuestions(
   cancel: () => void;
 } {
   const jobId = `questions_${Date.now()}`;
-  return llmQueue.enqueue<string[]>(jobId, async signal => {
-    if (!context || signal.aborted) return [];
+  return llmQueue.enqueue<string[]>(
+    jobId,
+    async signal => {
+      if (!context || signal.aborted) return [];
 
-    const quality = options?.responseQuality ?? 'balanced';
-    const perf = await getDevicePerf();
-    const qp = resolveQualityParams(quality, perf.tier);
+      const quality = options?.responseQuality ?? 'balanced';
+      const perf = await getDevicePerf();
+      const qp = resolveQualityParams(quality, perf.tier);
 
-    const { systemPrompt, userContent } = buildDynamicQuestionsPrompt(language);
-    const { prompt, stop } = buildPrompt(systemPrompt, [
-      { role: 'user', content: userContent },
-    ]);
+      const { systemPrompt, userContent } =
+        buildDynamicQuestionsPrompt(language);
+      const { prompt, stop } = buildPrompt(systemPrompt, [
+        { role: 'user', content: userContent },
+      ]);
 
-    try {
-      const result = await context.completion({
-        prompt,
-        n_predict: options?.maxTokens ?? qp.dynamicQuestionsMaxTokens,
-        temperature: qp.temperature,
-        top_p: qp.top_p,
-        penalty_repeat: qp.penalty_repeat,
-        min_p: qp.min_p,
-        stop,
-      });
-      const text = cleanResponse(result.text.trim());
-      const lines = text
-        .split('\n')
-        .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
-        .map((l: string) => l.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1').replace(/^#+\s*/, '').replace(/`([^`]+)`/g, '$1'))
-        .filter((l: string) => l.length > 5 && l.length < 100);
-      return lines.slice(0, 4);
-    } catch {
-      return [];
-    }
-  }, 'background');
+      try {
+        const result = await context.completion({
+          prompt,
+          n_predict: options?.maxTokens ?? qp.dynamicQuestionsMaxTokens,
+          temperature: qp.temperature,
+          top_p: qp.top_p,
+          penalty_repeat: qp.penalty_repeat,
+          min_p: qp.min_p,
+          stop,
+        });
+        const text = cleanResponse(result.text.trim());
+        const lines = text
+          .split('\n')
+          .map((l: string) => l.replace(/^[\s\-•*\d.)]+/, '').trim())
+          .map((l: string) =>
+            l
+              .replace(/\*\*([^*]+)\*\*/g, '$1')
+              .replace(/\*([^*]+)\*/g, '$1')
+              .replace(/^#+\s*/, '')
+              .replace(/`([^`]+)`/g, '$1'),
+          )
+          .filter((l: string) => l.length > 5 && l.length < 100);
+        return lines.slice(0, 4);
+      } catch {
+        return [];
+      }
+    },
+    'background',
+  );
 }
 
 /**
@@ -740,39 +777,43 @@ export function generateHistorySummary(
   options?: AuxiliaryGenerationOptions,
 ): { promise: Promise<string>; cancel: () => void } {
   const jobId = `history_${Date.now()}`;
-  return llmQueue.enqueue<string>(jobId, async signal => {
-    if (!context || signal.aborted) return '';
+  return llmQueue.enqueue<string>(
+    jobId,
+    async signal => {
+      if (!context || signal.aborted) return '';
 
-    const { systemPrompt, userContent } = buildHistorySummaryPrompt(
-      historySummary,
-      language,
-      options?.reasoning ?? false,
-    );
-    const { prompt, stop } = buildPrompt(systemPrompt, [
-      { role: 'user', content: userContent },
-    ]);
-
-    try {
-      return cleanResponse(
-        (
-          await completePromptRaw(
-            prompt,
-            stop,
-            {
-              temperature: HISTORY_SUMMARY_LLM_PARAMS.temperature,
-              top_p: HISTORY_SUMMARY_LLM_PARAMS.top_p,
-              penalty_repeat: HISTORY_SUMMARY_LLM_PARAMS.penalty_repeat,
-              min_p: HISTORY_SUMMARY_LLM_PARAMS.min_p,
-            },
-            options?.maxTokens ?? HISTORY_SUMMARY_LLM_PARAMS.maxTokens,
-            options?.onToken,
-            options?.onThinking,
-            signal,
-          )
-        ).trim(),
+      const { systemPrompt, userContent } = buildHistorySummaryPrompt(
+        historySummary,
+        language,
+        options?.reasoning ?? false,
       );
-    } catch {
-      return '';
-    }
-  }, 'background');
+      const { prompt, stop } = buildPrompt(systemPrompt, [
+        { role: 'user', content: userContent },
+      ]);
+
+      try {
+        return cleanResponse(
+          (
+            await completePromptRaw(
+              prompt,
+              stop,
+              {
+                temperature: HISTORY_SUMMARY_LLM_PARAMS.temperature,
+                top_p: HISTORY_SUMMARY_LLM_PARAMS.top_p,
+                penalty_repeat: HISTORY_SUMMARY_LLM_PARAMS.penalty_repeat,
+                min_p: HISTORY_SUMMARY_LLM_PARAMS.min_p,
+              },
+              options?.maxTokens ?? HISTORY_SUMMARY_LLM_PARAMS.maxTokens,
+              options?.onToken,
+              options?.onThinking,
+              signal,
+            )
+          ).trim(),
+        );
+      } catch {
+        return '';
+      }
+    },
+    'background',
+  );
 }

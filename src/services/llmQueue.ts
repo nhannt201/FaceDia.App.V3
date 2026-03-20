@@ -120,7 +120,10 @@ class LlmQueue {
   waitForIdle(timeoutMs: number = 3000): Promise<void> {
     if (!this.running) return Promise.resolve();
     return new Promise<void>(resolve => {
-      const timer = setTimeout(() => { unsub(); resolve(); }, timeoutMs);
+      const timer = setTimeout(() => {
+        unsub();
+        resolve();
+      }, timeoutMs);
       const unsub = this.onChange(({ running }) => {
         if (running === null) {
           clearTimeout(timer);

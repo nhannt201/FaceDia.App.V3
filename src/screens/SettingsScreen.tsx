@@ -21,11 +21,7 @@ import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing } from '@/theme/spacing';
-import {
-  SettingsRow,
-  Card,
-  SettingsAISection,
-} from '@/components';
+import { SettingsRow, Card, SettingsAISection } from '@/components';
 import { useSettingsScreenState } from '@/hooks/useSettingsScreenState';
 const appVersion: string = require('../../package.json').version;
 
@@ -101,7 +97,7 @@ const SettingsScreen = () => {
                   {t('settings.sensitivity')}
                 </Text>
                 <Text style={[styles.dropdownValue, { color: colors.primary }]}>
-                  {t(`settings.preset${currentPresetKey}` as any)}
+                  {t(`settings.preset${currentPresetKey}`)}
                 </Text>
               </View>
               {sensitivityPickerOpen ? (
@@ -144,7 +140,7 @@ const SettingsScreen = () => {
                                   : colors.textPrimary,
                               },
                             ]}>
-                            {t(`settings.preset${presetKey}` as any)}
+                            {t(`settings.preset${presetKey}`)}
                           </Text>
                           <Text
                             style={[
@@ -155,7 +151,7 @@ const SettingsScreen = () => {
                                   : colors.textHint,
                               },
                             ]}>
-                            {t(`settings.preset${presetKey}Desc` as any)}
+                            {t(`settings.preset${presetKey}Desc`)}
                           </Text>
                         </View>
                         {isActive && (
@@ -296,9 +292,7 @@ const SettingsScreen = () => {
           {showAbout && (
             <View style={styles.aboutContent}>
               <View style={styles.aboutSection}>
-                <Text style={styles.aboutText}>
-                  {t('settings.introText')}
-                </Text>
+                <Text style={styles.aboutText}>{t('settings.introText')}</Text>
               </View>
             </View>
           )}

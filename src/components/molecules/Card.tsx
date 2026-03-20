@@ -9,7 +9,7 @@ interface CardProps {
   children: React.ReactNode;
   title?: string;
   onPress?: () => void;
-  style?: any;
+  style?: import('react-native').ViewStyle;
 }
 
 const Card = ({ children, title, onPress, style }: CardProps) => {

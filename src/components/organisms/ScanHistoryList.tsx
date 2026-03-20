@@ -1,6 +1,14 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { CheckCircle, ChevronDown } from 'lucide-react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Animated,
+} from 'react-native';
+import Swipeable from 'react-native-gesture-handler/Swipeable';
+import { CheckCircle, ChevronDown, Trash2 } from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
@@ -14,9 +22,13 @@ interface ScanHistoryListProps {
   items: ScanHistoryItem[];
   onItemPress: (item: ScanHistoryItem) => void;
   onItemLongPress?: (item: ScanHistoryItem) => void;
+  onItemDelete?: (item: ScanHistoryItem) => void;
 }
 
-const formatDate = (timestamp: number, t: any): string => {
+const formatDate = (
+  timestamp: number,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string => {
   const now = Date.now();
   const diff = now - timestamp;
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -45,11 +57,13 @@ const ScanHistoryList = ({
   items,
   onItemPress,
   onItemLongPress,
+  onItemDelete,
 }: ScanHistoryListProps) => {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
+  const swipeableRefs = useRef<Map<string, Swipeable>>(new Map());
 
   const visibleItems = useMemo(
     () => items.slice(0, visibleCount),
@@ -60,6 +74,34 @@ const ScanHistoryList = ({
   const handleShowMore = useCallback(() => {
     setVisibleCount(prev => prev + ITEMS_PER_PAGE);
   }, []);
+
+  const renderRightActions = useCallback(
+    (
+      _progress: Animated.AnimatedInterpolation<number>,
+      dragX: Animated.AnimatedInterpolation<number>,
+      item: ScanHistoryItem,
+    ) => {
+      const scale = dragX.interpolate({
+        inputRange: [-80, -40, 0],
+        outputRange: [1, 0.8, 0],
+        extrapolate: 'clamp',
+      });
+      return (
+        <TouchableOpacity
+          style={[styles.deleteAction, { backgroundColor: colors.error }]}
+          onPress={() => {
+            swipeableRefs.current.get(item.id)?.close();
+            onItemDelete?.(item);
+          }}
+          activeOpacity={0.7}>
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <Trash2 size={20} color="#FFFFFF" strokeWidth={2} />
+          </Animated.View>
+        </TouchableOpacity>
+      );
+    },
+    [colors.error, onItemDelete, styles.deleteAction],
+  );
 
   if (items.length === 0) {
     return (
@@ -79,60 +121,77 @@ const ScanHistoryList = ({
           : acneTypeColors[item.topAcneType] || colors.textHint;
 
         return (
-          <TouchableOpacity
+          <Swipeable
             key={item.id}
-            style={styles.item}
-            onPress={() => onItemPress(item)}
-            onLongPress={() => onItemLongPress?.(item)}
-            activeOpacity={0.7}>
-            <View style={styles.thumbnailContainer}>
-              {item.thumbnailUri ? (
-                <Image
-                  source={{ uri: item.thumbnailUri }}
-                  style={styles.thumbnail}
-                />
-              ) : (
-                <View style={styles.placeholderThumb}>
-                  <Text style={styles.placeholderIcon}>📷</Text>
-                </View>
-              )}
-            </View>
-            <View style={styles.itemContent}>
-              {isClean ? (
-                <>
-                  <View style={styles.cleanRow}>
-                    <CheckCircle
-                      size={14}
-                      color={colors.primary}
-                      strokeWidth={2}
-                    />
-                    <Text style={[styles.itemType, { color: colors.primary }]}>
-                      {t('result.noAcne')}
-                    </Text>
+            ref={ref => {
+              if (ref) {
+                swipeableRefs.current.set(item.id, ref);
+              } else {
+                swipeableRefs.current.delete(item.id);
+              }
+            }}
+            renderRightActions={(progress, dragX) =>
+              renderRightActions(progress, dragX, item)
+            }
+            overshootRight={false}
+            friction={2}>
+            <TouchableOpacity
+              style={styles.item}
+              onPress={() => onItemPress(item)}
+              onLongPress={() => onItemLongPress?.(item)}
+              activeOpacity={0.7}>
+              <View style={styles.thumbnailContainer}>
+                {item.thumbnailUri ? (
+                  <Image
+                    source={{ uri: item.thumbnailUri }}
+                    style={styles.thumbnail}
+                  />
+                ) : (
+                  <View style={styles.placeholderThumb}>
+                    <Text style={styles.placeholderIcon}>📷</Text>
                   </View>
-                  <Text style={styles.itemMeta}>{t('home.scanClean')}</Text>
-                </>
-              ) : (
-                <>
-                  <View style={styles.typeRow}>
-                    <View
-                      style={[styles.typeDot, { backgroundColor: dotColor }]}
-                    />
-                    <Text style={styles.itemType}>
-                      {t(`acneTypes.${item.topAcneType}`, {
-                        defaultValue: item.topAcneType,
-                      })}
+                )}
+              </View>
+              <View style={styles.itemContent}>
+                {isClean ? (
+                  <>
+                    <View style={styles.cleanRow}>
+                      <CheckCircle
+                        size={14}
+                        color={colors.primary}
+                        strokeWidth={2}
+                      />
+                      <Text
+                        style={[styles.itemType, { color: colors.primary }]}>
+                        {t('result.noAcne')}
+                      </Text>
+                    </View>
+                    <Text style={styles.itemMeta}>{t('home.scanClean')}</Text>
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.typeRow}>
+                      <View
+                        style={[styles.typeDot, { backgroundColor: dotColor }]}
+                      />
+                      <Text style={styles.itemType}>
+                        {t(`acneTypes.${item.topAcneType}`, {
+                          defaultValue: item.topAcneType,
+                        })}
+                      </Text>
+                    </View>
+                    <Text style={styles.itemMeta}>
+                      {item.topAcnePercent.toFixed(1)}% · {item.totalDetections}{' '}
+                      {t('result.acneAreas').toLowerCase()}
                     </Text>
-                  </View>
-                  <Text style={styles.itemMeta}>
-                    {item.topAcnePercent.toFixed(1)}% · {item.totalDetections}{' '}
-                    {t('result.acneAreas').toLowerCase()}
-                  </Text>
-                </>
-              )}
-            </View>
-            <Text style={styles.itemDate}>{formatDate(item.timestamp, t)}</Text>
-          </TouchableOpacity>
+                  </>
+                )}
+              </View>
+              <Text style={styles.itemDate}>
+                {formatDate(item.timestamp, t)}
+              </Text>
+            </TouchableOpacity>
+          </Swipeable>
         );
       })}
       {hasMore && (
@@ -160,6 +219,14 @@ const createStyles = (colors: ColorPalette) =>
       padding: Spacing.md,
       marginBottom: Spacing.sm,
       ...Shadow.sm,
+    },
+    deleteAction: {
+      justifyContent: 'center',
+      alignItems: 'center',
+      width: 72,
+      borderRadius: BorderRadius.md,
+      marginBottom: Spacing.sm,
+      marginLeft: Spacing.xs,
     },
     thumbnailContainer: {
       width: 48,

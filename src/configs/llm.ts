@@ -20,7 +20,6 @@ export interface ModelDef {
 
 /** All supported chat model variants. */
 export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
-  // Q2_K — smallest, fastest; slight quality drop
   acnoryx_fast: {
     id: 'acnoryx_fast',
     displayName: 'Acnoryx Fast',
@@ -28,15 +27,13 @@ export const MODEL_CONFIGS: Record<ChatModelSize, ModelDef> = {
     format: 'gguf',
     nCtx: 4096,
   },
-  // Q4_K_M — default, balanced
   acnoryx_standard: {
     id: 'acnoryx_standard',
-    displayName: 'Acnoryx Standard',
+    displayName: 'Acnoryx Balanced',
     filename: 'acnoryx-standard.gguf',
     format: 'gguf',
     nCtx: 4096,
   },
-  // Q8_0 — best quality; larger file and higher RAM usage
   acnoryx_max: {
     id: 'acnoryx_max',
     displayName: 'Acnoryx Max',

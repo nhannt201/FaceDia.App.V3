@@ -1,20 +1,13 @@
 import React from 'react';
-import { StatusBar, Platform } from 'react-native';
+import { StatusBar } from 'react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 
+// With edgeToEdgeEnabled=true in gradle.properties, React Native handles
+// transparent system bars natively. Avoid setting backgroundColor here
+// because it triggers the deprecated StatusBarModule.setColor() API
+// which causes Play Store warnings on Android 15 (API 35+).
 const ThemedStatusBar = () => {
   const colors = useThemeColors();
-
-  if (Platform.OS === 'android' && Platform.Version < 35) {
-    return (
-      <StatusBar
-        barStyle={colors.statusBarStyle}
-        backgroundColor="transparent"
-        translucent
-      />
-    );
-  }
-
   return <StatusBar barStyle={colors.statusBarStyle} translucent />;
 };
 

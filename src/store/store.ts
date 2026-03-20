@@ -3,6 +3,7 @@ import scanReducer from '@/store/slices/scanSlice';
 import settingsReducer from '@/store/slices/settingsSlice';
 import chatReducer from '@/store/slices/chatSlice';
 import { settingsStorage } from '@/services/storage';
+import type { AppSettings } from '@/types';
 
 // Persist settings to AsyncStorage on every settings action
 const settingsPersistMiddleware: Middleware = storeAPI => next => action => {
@@ -14,7 +15,7 @@ const settingsPersistMiddleware: Middleware = storeAPI => next => action => {
     typeof (action as { type: string }).type === 'string' &&
     (action as { type: string }).type.startsWith('settings/')
   ) {
-    const state = storeAPI.getState() as { settings: Record<string, any> };
+    const state = storeAPI.getState() as { settings: AppSettings };
     settingsStorage.save(state.settings);
   }
   return result;
@@ -36,10 +37,7 @@ export const store = configureStore({
  * Load persisted settings from AsyncStorage into the store.
  * Call once at app startup.
  */
-export async function loadPersistedSettings(): Promise<Record<
-  string,
-  any
-> | null> {
+export async function loadPersistedSettings(): Promise<Partial<AppSettings> | null> {
   const saved = await settingsStorage.load();
   if (saved) {
     if (saved.language)

@@ -1,4 +1,10 @@
-﻿import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+﻿import React, {
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   View,
   Text,
@@ -13,7 +19,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronDown, ChevronUp, Check, Lock, Download } from 'lucide-react-native';
+import {
+  ChevronDown,
+  ChevronUp,
+  Check,
+  Lock,
+  Download,
+} from 'lucide-react-native';
 import { useThemeColors } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
@@ -44,7 +56,11 @@ const { AssetPackModule } = NativeModules;
 
 const qualityKeys: ResponseQuality[] = ['fast', 'balanced', 'quality'];
 // Ordered from smallest to largest.
-const modelSizeOrder: ChatModelSize[] = ['acnoryx_fast', 'acnoryx_standard', 'acnoryx_max'];
+const modelSizeOrder: ChatModelSize[] = [
+  'acnoryx_fast',
+  'acnoryx_standard',
+  'acnoryx_max',
+];
 
 // Desc i18n key per variant (avoids brittle string manipulation)
 const MODEL_LABEL_I18N: Record<ChatModelSize, string> = {
@@ -76,9 +92,7 @@ const SettingsAISection = () => {
   const reasoningEnabled = useSelector(
     (state: RootState) => state.settings.reasoningEnabled,
   );
-  const chatModel = useSelector(
-    (state: RootState) => state.settings.chatModel,
-  );
+  const chatModel = useSelector((state: RootState) => state.settings.chatModel);
 
   const [qualityPickerOpen, setQualityPickerOpen] = useState(false);
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
@@ -88,8 +102,12 @@ const SettingsAISection = () => {
   const [variantStatuses, setVariantStatuses] = useState<
     Partial<Record<ChatModelSize, boolean>>
   >({});
-  const [downloadingSize, setDownloadingSize] = useState<ChatModelSize | null>(null);
-  const [downloadPhase, setDownloadPhase] = useState<'download' | 'decrypt' | null>(null);
+  const [downloadingSize, setDownloadingSize] = useState<ChatModelSize | null>(
+    null,
+  );
+  const [downloadPhase, setDownloadPhase] = useState<
+    'download' | 'decrypt' | null
+  >(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
   const cancelDownloadRef = useRef<(() => void) | null>(null);
 
@@ -108,7 +126,9 @@ const SettingsAISection = () => {
   useEffect(() => {
     if (availMemMB === null) return; // not loaded yet
     if (!isChatModelAllowed(chatModel, { availMemMB })) {
-      const fallback: ChatModelSize = isChatModelAllowed('acnoryx_standard', { availMemMB })
+      const fallback: ChatModelSize = isChatModelAllowed('acnoryx_standard', {
+        availMemMB,
+      })
         ? 'acnoryx_standard'
         : 'acnoryx_fast';
       dispatch(setChatModel(fallback));
@@ -120,7 +140,7 @@ const SettingsAISection = () => {
     try {
       const statuses = await getChatVariantStatuses();
       setVariantStatuses(statuses);
-    } catch { }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -129,33 +149,35 @@ const SettingsAISection = () => {
 
   // Resume an interrupted download that was in progress before the app restarted
   useEffect(() => {
-    AsyncStorage.getItem(DOWNLOADING_VARIANT_KEY).then(saved => {
-      if (!saved) return;
-      const size = saved as ChatModelSize;
-      setDownloadingSize(size);
-      setDownloadPhase('download');
-      setDownloadProgress(0);
-      const { promise, cancel } = downloadAndPrepareChatVariant(size, p => {
-        setDownloadPhase(p.phase);
-        setDownloadProgress(p.progress);
-      });
-      cancelDownloadRef.current = cancel;
-      promise
-        .then(path => {
-          if (path) {
-            setVariantStatuses(prev => ({ ...prev, [size]: true }));
-            applyModelChange(size);
-          }
-        })
-        .catch(() => { })
-        .finally(() => {
-          AsyncStorage.removeItem(DOWNLOADING_VARIANT_KEY);
-          setDownloadingSize(null);
-          setDownloadPhase(null);
-          setDownloadProgress(0);
-          cancelDownloadRef.current = null;
+    AsyncStorage.getItem(DOWNLOADING_VARIANT_KEY)
+      .then(saved => {
+        if (!saved) return;
+        const size = saved as ChatModelSize;
+        setDownloadingSize(size);
+        setDownloadPhase('download');
+        setDownloadProgress(0);
+        const { promise, cancel } = downloadAndPrepareChatVariant(size, p => {
+          setDownloadPhase(p.phase);
+          setDownloadProgress(p.progress);
         });
-    }).catch(() => { });
+        cancelDownloadRef.current = cancel;
+        promise
+          .then(path => {
+            if (path) {
+              setVariantStatuses(prev => ({ ...prev, [size]: true }));
+              applyModelChange(size);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            AsyncStorage.removeItem(DOWNLOADING_VARIANT_KEY);
+            setDownloadingSize(null);
+            setDownloadPhase(null);
+            setDownloadProgress(0);
+            cancelDownloadRef.current = null;
+          });
+      })
+      .catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!downloadingSize) return;
@@ -165,7 +187,8 @@ const SettingsAISection = () => {
       (event: { packName?: string; progress?: number }) => {
         const packName = event.packName ?? '';
         const isOurPack =
-          (downloadingSize === 'acnoryx_standard' && packName.includes('standard')) ||
+          (downloadingSize === 'acnoryx_standard' &&
+            packName.includes('standard')) ||
           (downloadingSize === 'acnoryx_max' && packName.includes('max'));
         if (isOurPack && typeof event.progress === 'number') {
           setDownloadPhase('download');
@@ -181,12 +204,12 @@ const SettingsAISection = () => {
     responseQuality.charAt(0).toUpperCase() + responseQuality.slice(1);
 
   const modelSummaryLabel = useCallback(
-    (size: ChatModelSize) => t(MODEL_LABEL_I18N[size] as any),
+    (size: ChatModelSize) => t(MODEL_LABEL_I18N[size]),
     [t],
   );
 
   const modelDescriptionLabel = useCallback(
-    (size: ChatModelSize) => t(MODEL_DESC_I18N[size] as any),
+    (size: ChatModelSize) => t(MODEL_DESC_I18N[size]),
     [t],
   );
 
@@ -224,7 +247,8 @@ const SettingsAISection = () => {
       if (size === chatModel) return;
 
       // In dev mode, all variants are pushed via adb — no download needed.
-      const isInstalled = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_fast');
+      const isInstalled =
+        __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_fast');
 
       if (!isInstalled) {
         // Start background download
@@ -265,7 +289,14 @@ const SettingsAISection = () => {
         applyModelChange(size);
       }
     },
-    [downloadingSize, isModelOptionAllowed, variantStatuses, chatModel, t, applyModelChange],
+    [
+      downloadingSize,
+      isModelOptionAllowed,
+      variantStatuses,
+      chatModel,
+      t,
+      applyModelChange,
+    ],
   );
 
   return (
@@ -286,7 +317,9 @@ const SettingsAISection = () => {
       <View style={styles.row}>
         <TouchableOpacity
           style={styles.dropdownTrigger}
-          onPress={() => !downloadingSize && setModelPickerOpen(!modelPickerOpen)}
+          onPress={() =>
+            !downloadingSize && setModelPickerOpen(!modelPickerOpen)
+          }
           activeOpacity={downloadingSize ? 1 : 0.7}>
           <View style={styles.flex1}>
             <Text style={styles.label}>{t('settings.chatModelQuality')}</Text>
@@ -310,7 +343,8 @@ const SettingsAISection = () => {
           <View style={styles.list}>
             {modelSizeOrder.map(size => {
               const isActive = chatModel === size;
-              const installed = __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_fast');
+              const installed =
+                __DEV__ || (variantStatuses[size] ?? size === 'acnoryx_fast');
               const isDownloading = downloadingSize === size;
               const isAllowedModel = isModelOptionAllowed(size);
               return (
@@ -325,7 +359,9 @@ const SettingsAISection = () => {
                       borderColor: colors.primary,
                     },
                     !isAllowedModel && styles.optionDisabled,
-                    !!downloadingSize && !isDownloading && styles.optionDisabled,
+                    !!downloadingSize &&
+                      !isDownloading &&
+                      styles.optionDisabled,
                   ]}>
                   <View style={styles.optionInfo}>
                     <View style={styles.flex1}>
@@ -367,11 +403,22 @@ const SettingsAISection = () => {
                       </Text>
                     </View>
                     {isActive && installed && (
-                      <Check size={18} color={colors.primary} strokeWidth={2.5} />
+                      <Check
+                        size={18}
+                        color={colors.primary}
+                        strokeWidth={2.5}
+                      />
                     )}
-                    {!isAllowedModel && !isDownloading ? null : !installed && !isDownloading && (
-                      <Download size={16} color={colors.textHint} strokeWidth={2} />
-                    )}
+                    {!isAllowedModel && !isDownloading
+                      ? null
+                      : !installed &&
+                        !isDownloading && (
+                          <Download
+                            size={16}
+                            color={colors.textHint}
+                            strokeWidth={2}
+                          />
+                        )}
                   </View>
                 </TouchableOpacity>
               );
@@ -383,15 +430,16 @@ const SettingsAISection = () => {
             <Text style={styles.downloadProgressLabel}>
               {downloadPhase === 'decrypt'
                 ? t('settings.modelDecrypting')
-                : t('settings.modelDownloading')}
-              {' '}{Math.round(downloadProgress * 100)}%
+                : t('settings.modelDownloading')}{' '}
+              {Math.round(downloadProgress * 100)}%
             </Text>
             <View style={styles.progressBar}>
               <View
                 style={[
                   styles.progressFill,
                   {
-                    width: `${Math.round(downloadProgress * 100)}%` as any,
+                    width:
+                      `${Math.round(downloadProgress * 100)}%` as `${number}%`,
                     backgroundColor: colors.primary,
                   },
                 ]}
@@ -410,7 +458,7 @@ const SettingsAISection = () => {
           <View style={styles.flex1}>
             <Text style={styles.label}>{t('settings.responseQuality')}</Text>
             <Text style={[styles.dropdownValue, { color: colors.primary }]}>
-              {t(`settings.quality${currentQualityKey}` as any)}
+              {t(`settings.quality${currentQualityKey}`)}
             </Text>
           </View>
           {qualityPickerOpen ? (
@@ -456,7 +504,7 @@ const SettingsAISection = () => {
                                   : colors.textPrimary,
                             },
                           ]}>
-                          {t(`settings.quality${keyLabel}` as any)}
+                          {t(`settings.quality${keyLabel}`)}
                         </Text>
                         {!isAllowed && (
                           <Lock
@@ -480,11 +528,15 @@ const SettingsAISection = () => {
                         ]}>
                         {!isAllowed
                           ? t('settings.qualityNeedMoreRAM')
-                          : t(`settings.quality${keyLabel}Desc` as any)}
+                          : t(`settings.quality${keyLabel}Desc`)}
                       </Text>
                     </View>
                     {isActive && isAllowed && (
-                      <Check size={18} color={colors.primary} strokeWidth={2.5} />
+                      <Check
+                        size={18}
+                        color={colors.primary}
+                        strokeWidth={2.5}
+                      />
                     )}
                   </View>
                 </TouchableOpacity>

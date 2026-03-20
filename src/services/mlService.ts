@@ -32,10 +32,10 @@ const DEFAULT_MIN_CLASSIFICATION_SCORE = 0.18;
  * Lower confidence → more candidates → slightly more aggressive NMS to reduce duplicates.
  */
 function getIouThreshold(confThreshold: number): number {
-  if (confThreshold <= 0.12) return 0.40;
-  if (confThreshold <= 0.20) return 0.43;
-  if (confThreshold <= 0.30) return 0.45;
-  return 0.50;
+  if (confThreshold <= 0.12) return 0.4;
+  if (confThreshold <= 0.2) return 0.43;
+  if (confThreshold <= 0.3) return 0.45;
+  return 0.5;
 }
 
 let modelsLoaded = false;
@@ -113,7 +113,11 @@ export async function runInference(
 
   // Native module returns JSON string with {details, average}
   const iouThreshold = getIouThreshold(sensitivity);
-  const resultJson: string = await AcneModelModule.runInference(imageUri, sensitivity, iouThreshold);
+  const resultJson: string = await AcneModelModule.runInference(
+    imageUri,
+    sensitivity,
+    iouThreshold,
+  );
   const raw = JSON.parse(resultJson) as {
     details: Array<{
       box: { x: number; y: number; w: number; h: number; conf: number };

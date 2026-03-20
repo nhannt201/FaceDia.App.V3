@@ -14,8 +14,7 @@ export interface ChatHistoryMessage {
 // ── Quality prompt modifiers ──────────────────────────────────────────
 
 const QUALITY_INSTRUCTIONS: Record<ResponseQuality, string> = {
-  fast:
-    ' Keep the answer compact and brief, ideally 2-3 short bullet points. Stay very close to the provided facts.',
+  fast: ' Keep the answer compact and brief, ideally 2-3 short bullet points. Stay very close to the provided facts.',
   balanced:
     ' Keep the answer clear, useful, and moderately detailed. Do not add facts that are not supported by the input.',
   quality:
@@ -153,13 +152,15 @@ export function buildHomeSubtitlePrompt(
 } {
   if (language === 'vi') {
     return {
-      systemPrompt: 'Bạn là Acnoryx AI, trợ lý da liễu. Sinh câu ngắn gọn về chăm sóc da. Suy nghĩ trong <think>...</think> rồi trả ra câu cuối cùng.',
+      systemPrompt:
+        'Bạn là Acnoryx AI, trợ lý da liễu. Sinh câu ngắn gọn về chăm sóc da. Suy nghĩ trong <think>...</think> rồi trả ra câu cuối cùng.',
       userContent:
         'Viết 1 câu ngắn gọn về chăm sóc da hoặc mụn, dùng làm subtitle trang chủ. Chỉ viết 1 câu, không đánh số, không emoji.',
     };
   }
   return {
-    systemPrompt: 'You are Acnoryx AI, skincare assistant. Generate a short skincare tip. Reason inside <think>...</think> then return the final sentence.',
+    systemPrompt:
+      'You are Acnoryx AI, skincare assistant. Generate a short skincare tip. Reason inside <think>...</think> then return the final sentence.',
     userContent:
       'Write 1 short sentence about skincare or acne care for a home screen subtitle. Just 1 sentence, no numbering, no emoji.',
   };

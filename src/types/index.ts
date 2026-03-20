@@ -56,10 +56,6 @@ export interface ModelConfig {
 
 // App settings
 export type ThemeMode = 'light' | 'dark' | 'system';
-/** acnoryx_fast     = IQ4_XS (default, install-time)
- *  acnoryx_standard = Q4_K_M (balanced)
- *  acnoryx_max      = Q8_0  (quality)
- */
 export type ChatModelSize = 'acnoryx_standard' | 'acnoryx_fast' | 'acnoryx_max';
 export type SensitivityPreset =
   | 'ultraSensitive'
@@ -77,4 +73,31 @@ export interface AppSettings {
   aiEvalEnabled: boolean; // advanced: AI evaluates tapped acne zone in results
   responseQuality: ResponseQuality; // LLM response quality preset
   reasoningEnabled: boolean; // enable step-by-step reasoning in LLM output
+}
+
+// Navigation param lists
+export type RootStackParamList = {
+  Loading: undefined;
+  MainTab: undefined;
+  Scan: undefined;
+  Result: { result: ScanResult };
+  Chat: {
+    acneTypes?: string[];
+    acneScanData?: { type: string; percent: number }[];
+    initialMessage?: string;
+  };
+};
+
+// i18next translation function type
+export type TFunction = (
+  key: string,
+  options?: Record<string, unknown>,
+) => string;
+
+// AssetPackModule model status
+export interface ModelsStatus {
+  scanReady: boolean;
+  chatReady: boolean;
+  scanPackReady: boolean;
+  chatPackReady: boolean;
 }

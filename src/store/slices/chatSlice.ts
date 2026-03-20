@@ -50,12 +50,16 @@ const chatSlice = createSlice({
     },
     updateLastMessage(state, action: PayloadAction<string>) {
       if (state.messages.length > 0) {
-        state.messages[state.messages.length - 1].content = cleanResponse(action.payload);
+        state.messages[state.messages.length - 1].content = cleanResponse(
+          action.payload,
+        );
       }
     },
     updateLastMessageThinking(state, action: PayloadAction<string>) {
       if (state.messages.length > 0) {
-        state.messages[state.messages.length - 1].thinking = cleanResponse(action.payload);
+        state.messages[state.messages.length - 1].thinking = cleanResponse(
+          action.payload,
+        );
       }
     },
     setGenerating(state, action: PayloadAction<boolean>) {

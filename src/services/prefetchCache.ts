@@ -28,7 +28,10 @@ let _historySummarySignature: string | null = null;
  * @param signature — opaque key derived from current scan history;
  *                    pass the same value to getCachedHistorySummary to validate.
  */
-export function setCachedHistorySummary(text: string, signature?: string): void {
+export function setCachedHistorySummary(
+  text: string,
+  signature?: string,
+): void {
   if (text) {
     _historySummary = text;
     if (signature != null) _historySummarySignature = signature;
@@ -77,9 +80,16 @@ export function setCachedAiOverview(scanId: string, text: string): void {
 
 const _zoneEvals = new Map<string, string>();
 
-export function getCachedZoneEval(scanId: string, zoneIndex: number): string | null {
+export function getCachedZoneEval(
+  scanId: string,
+  zoneIndex: number,
+): string | null {
   return _zoneEvals.get(`${scanId}_${zoneIndex}`) ?? null;
 }
-export function setCachedZoneEval(scanId: string, zoneIndex: number, text: string): void {
+export function setCachedZoneEval(
+  scanId: string,
+  zoneIndex: number,
+  text: string,
+): void {
   if (text) _zoneEvals.set(`${scanId}_${zoneIndex}`, text);
 }

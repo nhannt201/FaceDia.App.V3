@@ -56,9 +56,10 @@ export async function getChatVariantStatuses(): Promise<
         ready: await isModelAvailable(size),
       })),
     );
-    return Object.fromEntries(
-      results.map(r => [r.size, r.ready]),
-    ) as Record<ChatModelSize, boolean>;
+    return Object.fromEntries(results.map(r => [r.size, r.ready])) as Record<
+      ChatModelSize,
+      boolean
+    >;
   }
 }
 

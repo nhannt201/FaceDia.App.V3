@@ -78,7 +78,7 @@ const createStyles = (colors: ColorPalette) =>
     base: {
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: BorderRadius.md,
+      borderRadius: BorderRadius.full,
     },
     primary: {
       backgroundColor: colors.primary,

@@ -9,8 +9,8 @@
 export function stripMarkdown(text: string): string {
   return text
     .replace(/\*\*([^*]+)\*\*/g, '$1') // **bold**
-    .replace(/\*([^*]+)\*/g, '$1')      // *italic*
-    .replace(/`([^`]+)`/g, '$1');       // `code`
+    .replace(/\*([^*]+)\*/g, '$1') // *italic*
+    .replace(/`([^`]+)`/g, '$1'); // `code`
 }
 
 /**

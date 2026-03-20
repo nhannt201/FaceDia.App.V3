@@ -1,6 +1,11 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import * as RNLocalize from 'react-native-localize';
-import { AppSettings, ChatModelSize, ThemeMode, ResponseQuality } from '@/types';
+import {
+  AppSettings,
+  ChatModelSize,
+  ThemeMode,
+  ResponseQuality,
+} from '@/types';
 
 function getDefaultLanguage(): 'en' | 'vi' {
   const locales = RNLocalize.getLocales();
@@ -12,7 +17,7 @@ const initialState: AppSettings = {
   language: getDefaultLanguage(),
   disclaimerAccepted: false,
   themeMode: 'system',
-  sensitivity: 0.10, // 'ultraSensitive' preset — catches the most detail by default
+  sensitivity: 0.1, // 'ultraSensitive' preset — catches the most detail by default
   chatModel: 'acnoryx_fast',
   aiEvalEnabled: true,
   responseQuality: 'quality',

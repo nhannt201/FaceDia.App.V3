@@ -53,10 +53,15 @@ import {
   stopGeneration,
   llmQueue,
 } from '@/services/chatService';
-import { getCachedDynamicQuestions, setCachedDynamicQuestions } from '@/services/prefetchCache';
+import {
+  getCachedDynamicQuestions,
+  setCachedDynamicQuestions,
+} from '@/services/prefetchCache';
 import { setKeepScreenOn } from '@/utils/keepScreenOn';
 import { cleanResponse, stripMarkdown } from '@/utils/textClean';
 import { useTypewriter } from '@/utils/useTypewriter';
+import type { RootStackParamList } from '@/types';
+import type { ColorPalette } from '@/theme/colors';
 
 // Animated typing dots shown while bot generates a response
 const TypingDots: React.FC<{ color: string }> = ({ color }) => {
@@ -118,7 +123,7 @@ const TypingDots: React.FC<{ color: string }> = ({ color }) => {
 };
 
 interface EmptyChatStateProps {
-  colors: any;
+  colors: ColorPalette;
   dynamicQuestions: string[];
   isGenerating: boolean;
   isModelLoaded: boolean;
@@ -196,16 +201,16 @@ const EmptyChatState: React.FC<EmptyChatStateProps> = ({
             style={
               chipAnims[index]
                 ? {
-                  opacity: chipAnims[index],
-                  transform: [
-                    {
-                      translateY: chipAnims[index].interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [8, 0],
-                      }),
-                    },
-                  ],
-                }
+                    opacity: chipAnims[index],
+                    transform: [
+                      {
+                        translateY: chipAnims[index].interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [8, 0],
+                        }),
+                      },
+                    ],
+                  }
                 : undefined
             }>
             <TouchableOpacity
@@ -255,10 +260,13 @@ const ChatScreen: React.FC = () => {
     (s: RootState) => s.settings.reasoningEnabled,
   );
 
-  const acneTypes = (route.params as any)?.acneTypes as string[] | undefined;
-  const acneScanData = (route.params as any)?.acneScanData as
-    | { type: string; percent: number }[]
-    | undefined;
+  const acneTypes = (route.params as RootStackParamList['Chat'] | undefined)
+    ?.acneTypes;
+  const acneScanData = (route.params as RootStackParamList['Chat'] | undefined)
+    ?.acneScanData;
+  const initialMessage = (
+    route.params as RootStackParamList['Chat'] | undefined
+  )?.initialMessage;
   const [inputText, setInputText] = useState('');
   const [dynamicQuestions, setDynamicQuestions] = useState<string[]>([]);
   const [suggestionsRefreshKey, setSuggestionsRefreshKey] = useState(0);
@@ -267,14 +275,19 @@ const ChatScreen: React.FC = () => {
   const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
   const [inputBarHeight, setInputBarHeight] = useState(0);
   const flatListRef = useRef<FlatList>(null);
-  const streamScrollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const streamScrollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(
+    null,
+  );
   const isAtBottomRef = useRef(true);
   const previousReasoningEnabledRef = useRef(reasoningEnabled);
   const isFocusedRef = useRef(false);
   const isGeneratingRef = useRef(isGenerating);
   const messagesLengthRef = useRef(messages.length);
   const isModelLoadedRef = useRef(isModelLoaded);
-  const questionsRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingInitialMessageRef = useRef<string | null>(null);
+  const questionsRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   messagesLengthRef.current = messages.length;
   isModelLoadedRef.current = isModelLoaded;
   isGeneratingRef.current = isGenerating;
@@ -302,33 +315,40 @@ const ChatScreen: React.FC = () => {
     flatListRef.current?.scrollToOffset({ offset: 99999, animated });
   }, []);
 
-  const handleInputContainerLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const nextHeight = Math.round(event.nativeEvent.layout.height);
-      setInputBarHeight(currentHeight =>
-        currentHeight === nextHeight ? currentHeight : nextHeight,
-      );
+  const handleInputContainerLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextHeight = Math.round(event.nativeEvent.layout.height);
+    setInputBarHeight(currentHeight =>
+      currentHeight === nextHeight ? currentHeight : nextHeight,
+    );
+  }, []);
+
+  // Track whether the user has manually scrolled away from the bottom.
+  // Auto-scroll is suppressed if they scroll up while a response is streaming.
+  const handleScroll = useCallback(
+    (event: {
+      nativeEvent: {
+        contentOffset: { y: number };
+        contentSize: { height: number };
+        layoutMeasurement: { height: number };
+      };
+    }) => {
+      const { contentOffset, contentSize, layoutMeasurement } =
+        event.nativeEvent;
+      const distanceFromBottom =
+        contentSize.height - layoutMeasurement.height - contentOffset.y;
+      isAtBottomRef.current = distanceFromBottom < 80;
     },
     [],
   );
 
-  // Track whether the user has manually scrolled away from the bottom.
-  // Auto-scroll is suppressed if they scroll up while a response is streaming.
-  const handleScroll = useCallback((event: any) => {
-    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    const distanceFromBottom =
-      contentSize.height - layoutMeasurement.height - contentOffset.y;
-    isAtBottomRef.current = distanceFromBottom < 80;
-  }, []);
-
   const fallbackQuestions = useMemo<string[]>(
-    () => t('chat.quickSuggestions', { returnObjects: true }) as any,
+    () => t('chat.quickSuggestions', { returnObjects: true }) as string[],
     [t],
   );
 
   // Generate dynamic questions when model is ready; show cached immediately,
   // then always refresh in background and save result to cache.
-  // After each successful generation, a 6s timeout schedules the next one —
+  // After each successful generation, an 8s timeout schedules the next one —
   // this is intentionally chain-based (not interval-based) so a generation is
   // never cancelled mid-flight by a timer tick.
   useEffect(() => {
@@ -353,13 +373,17 @@ const ChatScreen: React.FC = () => {
           // an in-flight generation.
           questionsRefreshTimerRef.current = setTimeout(() => {
             questionsRefreshTimerRef.current = null;
-            if (isFocusedRef.current && messagesLengthRef.current === 0 && isModelLoadedRef.current) {
+            if (
+              isFocusedRef.current &&
+              messagesLengthRef.current === 0 &&
+              isModelLoadedRef.current
+            ) {
               setSuggestionsRefreshKey(key => key + 1);
             }
-          }, 6000);
+          }, 8000);
         }
       })
-      .catch(() => { });
+      .catch(() => {});
     return () => {
       cancelled = true;
       gen.cancel();
@@ -460,18 +484,55 @@ const ChatScreen: React.FC = () => {
   useEffect(() => {
     if (messages.length === 0) return;
     scrollToActualBottom(false);
-  }, [androidKeyboardHeight, inputBarHeight, messages.length, scrollToActualBottom]);
+  }, [
+    androidKeyboardHeight,
+    inputBarHeight,
+    messages.length,
+    scrollToActualBottom,
+  ]);
 
-  // Auto-generate acne info on first load if scan data provided
+  // Auto-generate acne info on first load if scan data provided.
+  // When an initialMessage is passed (e.g. from AssistantScreen), start a fresh
+  // chat session so the question is always sent regardless of prior conversation.
+  // We use a ref so that handleSend (which has its own stale-closure deps) is
+  // only called AFTER clearChat has settled and handleSend is re-created.
   useEffect(() => {
-    if (!isModelLoaded || messages.length > 0) return;
+    if (!isModelLoaded) return;
+
+    if (initialMessage) {
+      if (messages.length > 0) {
+        pendingInitialMessageRef.current = initialMessage;
+        dispatch(clearChat());
+        return;
+      }
+      // messages already empty — send now
+      pendingInitialMessageRef.current = null;
+      handleSend(initialMessage);
+      return;
+    }
+
+    if (messages.length > 0) return;
     if (acneScanData && acneScanData.length > 0) {
       generateAcneInfo(acneScanData);
     } else if (acneTypes && acneTypes.length > 0) {
       generateAcneInfo(acneTypes.map(type => ({ type, percent: 0 })));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isModelLoaded, acneScanData, acneTypes]);
+  }, [isModelLoaded, acneScanData, acneTypes, initialMessage]);
+
+  // After clearChat settles (messages.length becomes 0), fire the pending message.
+  useEffect(() => {
+    if (
+      messages.length === 0 &&
+      pendingInitialMessageRef.current &&
+      isModelLoaded
+    ) {
+      const msg = pendingInitialMessageRef.current;
+      pendingInitialMessageRef.current = null;
+      handleSend(msg);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length, isModelLoaded]);
 
   const generateAcneInfo = useCallback(
     async (scanData: { type: string; percent: number }[]) => {
@@ -506,7 +567,10 @@ const ChatScreen: React.FC = () => {
         // Include percent in the list passed to the LLM so it can reference exact numbers
         const typesWithPercent = scanData
           .filter(item => item.percent > 0)
-          .map(item => `${t(`acneTypes.${item.type}`)} (${item.percent.toFixed(1)}%)`);
+          .map(
+            item =>
+              `${t(`acneTypes.${item.type}`)} (${item.percent.toFixed(1)}%)`,
+          );
         const typesForLlm =
           typesWithPercent.length > 0
             ? typesWithPercent
@@ -672,7 +736,10 @@ const ChatScreen: React.FC = () => {
       const historyForLlm = messages
         .slice(0, cancelledIndex)
         .filter(m => m.role !== 'system')
-        .map(m => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+        .map(m => ({
+          role: m.role as 'user' | 'assistant',
+          content: m.content,
+        }));
 
       const targetLanguage = language;
 
@@ -899,10 +966,7 @@ const ChatScreen: React.FC = () => {
               : { backgroundColor: colors.surface },
           ]}>
           {reasoningEnabled && safeThinking ? (
-            <ThinkingPanel
-              thinking={safeThinking}
-              isStreaming={isStreaming}
-            />
+            <ThinkingPanel thinking={safeThinking} isStreaming={isStreaming} />
           ) : null}
           {safeContent ? (
             isUser ? (
@@ -920,7 +984,11 @@ const ChatScreen: React.FC = () => {
               </View>
             )
           ) : isCancelled ? (
-            <Text style={[styles.messageText, { color: colors.textHint, fontStyle: 'italic' }]}>
+            <Text
+              style={[
+                styles.messageText,
+                { color: colors.textHint, fontStyle: 'italic' },
+              ]}>
               {'—'}
             </Text>
           ) : (
@@ -947,9 +1015,9 @@ const ChatScreen: React.FC = () => {
   const wrapperProps =
     Platform.OS === 'ios'
       ? {
-        behavior: 'padding' as const,
-        keyboardVerticalOffset: insets.top + 56,
-      }
+          behavior: 'padding' as const,
+          keyboardVerticalOffset: insets.top + 56,
+        }
       : {};
 
   return (
@@ -1011,7 +1079,9 @@ const ChatScreen: React.FC = () => {
           style={styles.messageListScroll}
           contentContainerStyle={[
             styles.messageList,
-            { paddingBottom: Math.max(inputBarHeight + Spacing.xl, Spacing.xxl) },
+            {
+              paddingBottom: Math.max(inputBarHeight + Spacing.xl, Spacing.xxl),
+            },
           ]}
           ListFooterComponent={
             <View>

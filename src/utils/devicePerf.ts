@@ -184,7 +184,7 @@ export function isChatModelAllowed(
   if (model === 'acnoryx_fast') {
     return true;
   }
-  // Unknown model ID (e.g. legacy 'acnoryx_08b') → disallow so caller falls back
+  // Unknown model ID → disallow so caller falls back
   return false;
 }
 

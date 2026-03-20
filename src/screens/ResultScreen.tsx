@@ -27,7 +27,8 @@ import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius, Shadow } from '@/theme/spacing';
 import { Card, AppButton, DisclaimerBanner } from '@/components';
 import { useResultScreenState } from '@/hooks/useResultScreenState';
-import { ScanResult, ClassificationResult } from '@/types';
+import { ScanResult, ClassificationResult, RootStackParamList } from '@/types';
+import type { RouteProp } from '@react-navigation/native';
 
 const acneTypeColors: Record<string, string> = {
   comedone: '#D4A574',
@@ -42,12 +43,12 @@ const acneTypeColors: Record<string, string> = {
 
 const ResultScreen = () => {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<StackNavigationProp<any>>();
-  const route = useRoute();
+  const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'Result'>>();
   const { t } = useTranslation();
   const colors = useThemeColors();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const result = (route.params as any)?.result as ScanResult;
+  const result = route.params?.result;
   const {
     aiEvalEnabled,
     aiEvalLoading,

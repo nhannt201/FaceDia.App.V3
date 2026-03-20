@@ -208,10 +208,13 @@ const ScanScreen = () => {
     [cropEnabled, previewSize],
   );
 
-  const handlePreviewLayout = useCallback((e: any) => {
-    const { width, height } = e.nativeEvent.layout;
-    setPreviewSize({ width, height });
-  }, []);
+  const handlePreviewLayout = useCallback(
+    (e: { nativeEvent: { layout: { width: number; height: number } } }) => {
+      const { width, height } = e.nativeEvent.layout;
+      setPreviewSize({ width, height });
+    },
+    [],
+  );
 
   const handleImageSelected = useCallback((uri: string) => {
     setSelectedImage(uri);
