@@ -81,7 +81,7 @@ const GlassTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
                     ]}>
                     {label}
                   </Text>
-                  </View>
+                </View>
               </TouchableOpacity>
             );
           })}

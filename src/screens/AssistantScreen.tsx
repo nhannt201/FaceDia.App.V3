@@ -193,7 +193,13 @@ const AssistantScreen: React.FC = () => {
           title={t('assistant.startChat')}
           onPress={handleStartChat}
           size="md"
-          icon={<MessageCircle size={18} color={colors.textInverse} strokeWidth={2.2} />}
+          icon={
+            <MessageCircle
+              size={18}
+              color={colors.textInverse}
+              strokeWidth={2.2}
+            />
+          }
           style={styles.startButton}
         />
 
@@ -239,8 +245,6 @@ const AssistantScreen: React.FC = () => {
             ))}
           </View>
         )}
-
-
       </ScrollView>
     </View>
   );

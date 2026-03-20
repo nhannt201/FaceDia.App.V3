@@ -67,30 +67,21 @@ const TabNavigator = () => {
     [activeTabAnim],
   );
 
-  const onSwipeEnd = useCallback(
-    (event: PanGestureHandlerGestureEvent) => {
-      const { translationX, velocityX } = event.nativeEvent;
-      const currentIndex = prevIndexRef.current;
-      let nextIndex = currentIndex;
+  const onSwipeEnd = useCallback((event: PanGestureHandlerGestureEvent) => {
+    const { translationX, velocityX } = event.nativeEvent;
+    const currentIndex = prevIndexRef.current;
+    let nextIndex = currentIndex;
 
-      if (
-        translationX < -SWIPE_THRESHOLD ||
-        velocityX < -SWIPE_VELOCITY
-      ) {
-        nextIndex = Math.min(currentIndex + 1, TAB_ORDER.length - 1);
-      } else if (
-        translationX > SWIPE_THRESHOLD ||
-        velocityX > SWIPE_VELOCITY
-      ) {
-        nextIndex = Math.max(currentIndex - 1, 0);
-      }
+    if (translationX < -SWIPE_THRESHOLD || velocityX < -SWIPE_VELOCITY) {
+      nextIndex = Math.min(currentIndex + 1, TAB_ORDER.length - 1);
+    } else if (translationX > SWIPE_THRESHOLD || velocityX > SWIPE_VELOCITY) {
+      nextIndex = Math.max(currentIndex - 1, 0);
+    }
 
-      if (nextIndex !== currentIndex && navigationRef.current) {
-        navigationRef.current.navigate(TAB_ORDER[nextIndex]);
-      }
-    },
-    [],
-  );
+    if (nextIndex !== currentIndex && navigationRef.current) {
+      navigationRef.current.navigate(TAB_ORDER[nextIndex]);
+    }
+  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -103,48 +94,49 @@ const TabNavigator = () => {
           }
         }}>
         <View style={{ flex: 1 }}>
-    <Tab.Navigator
-      tabBar={renderTabBar}
-      screenOptions={{ headerShown: false, lazy: false }}
-      screenListeners={{
-        state: e => {
-          const navState = (e as { data?: { state?: { index?: number } } })
-            ?.data?.state;
-          if (navState?.index != null) handleTabChange(navState.index);
-        },
-      }}>
-      <Tab.Screen
-        name={ScreenName.HOME}
-        options={{ tabBarLabel: t('home.title') }}
-        listeners={({ navigation: nav }) => {
-          navigationRef.current = nav;
-          return {};
-        }}>
-        {() => (
-          <SlideTabWrapper index={0} activeIndex={activeTabAnim}>
-            <HomeScreen />
-          </SlideTabWrapper>
-        )}
-      </Tab.Screen>
-      <Tab.Screen
-        name={ScreenName.CHAT_TAB}
-        options={{ tabBarLabel: t('chat.title') }}>
-        {() => (
-          <SlideTabWrapper index={1} activeIndex={activeTabAnim}>
-            <AssistantScreen />
-          </SlideTabWrapper>
-        )}
-      </Tab.Screen>
-      <Tab.Screen
-        name={ScreenName.SETTINGS}
-        options={{ tabBarLabel: t('settings.title') }}>
-        {() => (
-          <SlideTabWrapper index={2} activeIndex={activeTabAnim}>
-            <SettingsScreen />
-          </SlideTabWrapper>
-        )}
-      </Tab.Screen>
-    </Tab.Navigator>
+          <Tab.Navigator
+            tabBar={renderTabBar}
+            screenOptions={{ headerShown: false, lazy: false }}
+            screenListeners={{
+              state: e => {
+                const navState = (
+                  e as { data?: { state?: { index?: number } } }
+                )?.data?.state;
+                if (navState?.index != null) handleTabChange(navState.index);
+              },
+            }}>
+            <Tab.Screen
+              name={ScreenName.HOME}
+              options={{ tabBarLabel: t('home.title') }}
+              listeners={({ navigation: nav }) => {
+                navigationRef.current = nav;
+                return {};
+              }}>
+              {() => (
+                <SlideTabWrapper index={0} activeIndex={activeTabAnim}>
+                  <HomeScreen />
+                </SlideTabWrapper>
+              )}
+            </Tab.Screen>
+            <Tab.Screen
+              name={ScreenName.CHAT_TAB}
+              options={{ tabBarLabel: t('chat.title') }}>
+              {() => (
+                <SlideTabWrapper index={1} activeIndex={activeTabAnim}>
+                  <AssistantScreen />
+                </SlideTabWrapper>
+              )}
+            </Tab.Screen>
+            <Tab.Screen
+              name={ScreenName.SETTINGS}
+              options={{ tabBarLabel: t('settings.title') }}>
+              {() => (
+                <SlideTabWrapper index={2} activeIndex={activeTabAnim}>
+                  <SettingsScreen />
+                </SlideTabWrapper>
+              )}
+            </Tab.Screen>
+          </Tab.Navigator>
         </View>
       </PanGestureHandler>
     </GestureHandlerRootView>
