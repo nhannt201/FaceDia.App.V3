@@ -230,6 +230,7 @@ export default {
   assistant: {
     startChat: 'Start Chat',
     suggestedTopics: 'Suggested Topics',
+    recentChats: 'Recent',
     searchPlaceholder: 'Search or ask anything about acne',
     noHistory: 'No chat history yet',
     noHistoryHint: 'Start asking AI about skincare!',

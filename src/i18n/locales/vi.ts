@@ -229,6 +229,7 @@ export default {
   assistant: {
     startChat: 'Bắt đầu chat',
     suggestedTopics: 'Gợi ý chủ đề',
+    recentChats: 'Gần đây',
     searchPlaceholder: 'Tìm hoặc hỏi bất kì thứ gì về mụn',
     noHistory: 'Bạn chưa có lịch sử chat nào',
     noHistoryHint: 'Hãy bắt đầu hỏi AI về chăm sóc da nhé!',

@@ -21,7 +21,12 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
-import { MessageCircle, Search, Sparkles } from 'lucide-react-native';
+import {
+  ChevronRight,
+  MessageCircle,
+  Search,
+  Sparkles,
+} from 'lucide-react-native';
 import { ScreenName } from '@/navigation/ScreenName';
 import { chatStorage } from '@/services/storage';
 import { generateDynamicQuestions } from '@/services/chatService';
@@ -324,53 +329,81 @@ const AssistantScreen: React.FC = () => {
   );
 
   const suggestionsHeader = useMemo(
-    () =>
-      questions.length > 0 ? (
-        <View style={styles.suggestionsSection}>
-          <View style={styles.sectionHeader}>
-            <Sparkles size={14} color={colors.primary} strokeWidth={2} />
-            <Text style={styles.sectionTitle}>
-              {t('assistant.suggestedTopics')}
+    () => (
+      <View>
+        {questions.length > 0 ? (
+          <View style={styles.suggestionsCard}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionIconBg}>
+                <Sparkles size={12} color={colors.primary} strokeWidth={2.5} />
+              </View>
+              <Text style={styles.sectionTitle}>
+                {t('assistant.suggestedTopics')}
+              </Text>
+            </View>
+            <View style={styles.chipsContent}>
+              {questions.map((question, index) => (
+                <Animated.View
+                  key={`${question.slice(0, 20)}-${index}`}
+                  style={
+                    chipAnims[index]
+                      ? {
+                          opacity: chipAnims[index],
+                          transform: [
+                            {
+                              translateY: chipAnims[index].interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [8, 0],
+                              }),
+                            },
+                          ],
+                        }
+                      : { opacity: 0 }
+                  }>
+                  <TouchableOpacity
+                    style={styles.chip}
+                    onPress={() => handleQuestionPress(question)}
+                    activeOpacity={0.7}>
+                    <MessageCircle
+                      size={14}
+                      color={colors.primary}
+                      strokeWidth={1.5}
+                    />
+                    <Text style={styles.chipText} numberOfLines={1}>
+                      {question}
+                    </Text>
+                    <ChevronRight
+                      size={14}
+                      color={colors.textHint}
+                      strokeWidth={1.5}
+                    />
+                  </TouchableOpacity>
+                </Animated.View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {sessions.length > 0 ? (
+          <View style={styles.historySectionHeader}>
+            <Text style={styles.historySectionTitle}>
+              {t('assistant.recentChats')}
             </Text>
+            <View style={styles.historyBadge}>
+              <Text style={styles.historyBadgeText}>{sessions.length}</Text>
+            </View>
           </View>
-          <View style={styles.chipsContent}>
-            {questions.map((question, index) => (
-              <Animated.View
-                key={`${question.slice(0, 20)}-${index}`}
-                style={
-                  chipAnims[index]
-                    ? {
-                        opacity: chipAnims[index],
-                        transform: [
-                          {
-                            translateY: chipAnims[index].interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [8, 0],
-                            }),
-                          },
-                        ],
-                      }
-                    : { opacity: 0 }
-                }>
-                <TouchableOpacity
-                  style={styles.chip}
-                  onPress={() => handleQuestionPress(question)}
-                  activeOpacity={0.7}>
-                  <MessageCircle
-                    size={14}
-                    color={colors.textHint}
-                    strokeWidth={1.5}
-                  />
-                  <Text style={styles.chipText} numberOfLines={1}>
-                    {question}
-                  </Text>
-                </TouchableOpacity>
-              </Animated.View>
-            ))}
-          </View>
-        </View>
-      ) : null,
-    [questions, chipAnims, colors, styles, handleQuestionPress, t],
+        ) : null}
+      </View>
+    ),
+    [
+      questions,
+      chipAnims,
+      colors,
+      styles,
+      handleQuestionPress,
+      t,
+      sessions.length,
+    ],
   );
 
   const emptyState = useMemo(
@@ -466,16 +499,28 @@ const createStyles = (colors: ColorPalette) =>
     listContentEmpty: {
       flexGrow: 1,
     },
-    suggestionsSection: {
-      paddingTop: Spacing.xs,
-      paddingBottom: Spacing.md,
-      marginBottom: Spacing.md,
+    suggestionsCard: {
+      backgroundColor: colors.surface,
+      borderRadius: BorderRadius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: Spacing.md,
+      marginTop: Spacing.xs,
+      marginBottom: Spacing.lg,
     },
     sectionHeader: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: Spacing.xs,
-      marginBottom: Spacing.sm,
+      gap: Spacing.sm,
+      marginBottom: Spacing.md,
+    },
+    sectionIconBg: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: colors.primaryLight,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     sectionTitle: {
       ...Typography.captionMedium,
@@ -487,24 +532,45 @@ const createStyles = (colors: ColorPalette) =>
     chip: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: colors.surface,
+      backgroundColor: colors.background,
       borderRadius: BorderRadius.md,
-      borderWidth: 1,
-      borderColor: colors.border,
-      paddingVertical: Spacing.md,
+      paddingVertical: Spacing.sm,
       paddingHorizontal: Spacing.md,
       gap: Spacing.sm,
     },
     chipText: {
-      ...Typography.body,
+      ...Typography.caption,
       color: colors.textPrimary,
       flex: 1,
+    },
+    historySectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: Spacing.sm,
+      marginBottom: Spacing.md,
+    },
+    historySectionTitle: {
+      ...Typography.captionMedium,
+      color: colors.textSecondary,
+    },
+    historyBadge: {
+      backgroundColor: colors.primaryLight,
+      borderRadius: BorderRadius.full,
+      paddingHorizontal: Spacing.sm,
+      paddingVertical: 2,
+      minWidth: 22,
+      alignItems: 'center',
+    },
+    historyBadgeText: {
+      ...Typography.small,
+      color: colors.primary,
+      fontFamily: 'Inter-SemiBold',
     },
     sessionCard: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.surface,
-      borderRadius: BorderRadius.md,
+      borderRadius: BorderRadius.lg,
       borderWidth: 1,
       borderColor: colors.border,
       paddingVertical: Spacing.md,
@@ -513,9 +579,9 @@ const createStyles = (colors: ColorPalette) =>
       gap: Spacing.md,
     },
     sessionIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: BorderRadius.full,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       backgroundColor: colors.primaryLight,
       alignItems: 'center',
       justifyContent: 'center',
@@ -531,7 +597,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     sessionTitle: {
       ...Typography.body,
-      fontFamily: 'Inter-Medium',
+      fontFamily: 'Inter-SemiBold',
       color: colors.textPrimary,
       flex: 1,
       marginRight: Spacing.sm,
@@ -547,7 +613,7 @@ const createStyles = (colors: ColorPalette) =>
     },
     sessionPreview: {
       ...Typography.caption,
-      color: colors.textSecondary,
+      color: colors.textHint,
       flex: 1,
       marginRight: Spacing.sm,
     },
@@ -562,21 +628,22 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: Spacing.xl,
     },
     emptyLottie: {
-      width: 80,
-      height: 80,
-      marginBottom: Spacing.md,
+      width: 120,
+      height: 120,
+      marginBottom: Spacing.lg,
     },
     emptyHint: {
-      ...Typography.body,
-      fontFamily: 'Inter-Medium',
-      color: colors.textHint,
+      ...Typography.subtitle,
+      fontFamily: 'Inter-SemiBold',
+      color: colors.textSecondary,
       textAlign: 'center',
     },
     emptySubHint: {
-      ...Typography.caption,
+      ...Typography.body,
       color: colors.textHint,
       textAlign: 'center',
-      marginTop: Spacing.xs,
+      marginTop: Spacing.sm,
+      paddingHorizontal: Spacing.xl,
     },
     loadingMore: {
       paddingVertical: Spacing.md,

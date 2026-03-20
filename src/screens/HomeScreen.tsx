@@ -400,7 +400,7 @@ const createStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
-      height: 128,
+      height: 136,
       paddingTop: Spacing.lg,
       paddingBottom: Spacing.sm,
       gap: Spacing.md,
