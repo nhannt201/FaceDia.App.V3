@@ -243,6 +243,7 @@ const ThinkingPanel: React.FC<ThinkingPanelProps> = ({
     }
 
     prevStreamingRef.current = isStreaming;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreaming]);
 
   if (!thinking.trim()) return null;

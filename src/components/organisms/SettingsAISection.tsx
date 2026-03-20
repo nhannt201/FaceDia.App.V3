@@ -140,7 +140,9 @@ const SettingsAISection = () => {
     try {
       const statuses = await getChatVariantStatuses();
       setVariantStatuses(statuses);
-    } catch {}
+    } catch {
+      // ignored
+    }
   }, []);
 
   useEffect(() => {

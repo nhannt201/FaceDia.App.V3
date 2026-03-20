@@ -819,7 +819,6 @@ export function useLoadingBootstrap() {
       setHasError(true);
     }
   }, [
-    animateProgress,
     updateOverallProgress,
     autoSelectQuality,
     dispatch,

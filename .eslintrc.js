@@ -4,6 +4,8 @@ module.exports = {
     AbortController: 'readonly',
     AbortSignal: 'readonly',
     DOMException: 'readonly',
+    btoa: 'readonly',
+    atob: 'readonly',
   },
   extends: [
     '@react-native',

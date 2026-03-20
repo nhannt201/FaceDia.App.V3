@@ -145,7 +145,7 @@ export function buildZoneEvalMessage(
 
 export function buildHomeSubtitlePrompt(
   language: string = 'en',
-  reasoning: boolean = false,
+  _reasoning: boolean = false,
 ): {
   systemPrompt: string;
   userContent: string;

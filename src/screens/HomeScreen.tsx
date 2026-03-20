@@ -199,7 +199,7 @@ const HomeScreen = () => {
 
       return elements;
     },
-    [colors.primary, colors.primaryLight, renderInlineMarkdown, styles],
+    [colors.primary, renderInlineMarkdown, styles],
   );
 
   const loadHistory = useCallback(async () => {

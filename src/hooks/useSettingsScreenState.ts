@@ -119,7 +119,7 @@ export function useSettingsScreenState() {
     if (result === 'never_ask_again') {
       handleOpenSettings();
     }
-  }, [cameraStatus, handleOpenSettings, t]);
+  }, [cameraStatus, handleOpenSettings]);
 
   const handleLanguageToggle = useCallback(() => {
     dispatch(setLanguage(currentLanguage === 'en' ? 'vi' : 'en'));

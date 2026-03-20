@@ -31,11 +31,12 @@ import {
 } from '@/services/prefetchCache';
 import { setSessions, removeSession } from '@/store/slices/chatSlice';
 import { AppDispatch, RootState } from '@/store/store';
-import { useThemeColors } from '@/theme/ThemeProvider';
+import { useThemeColors, useIsDarkMode } from '@/theme/ThemeProvider';
 import { ColorPalette } from '@/theme/colors';
 import { Typography } from '@/theme/typography';
 import { Spacing, BorderRadius } from '@/theme/spacing';
 import { stripMarkdown } from '@/utils/textClean';
+import LottieView from 'lottie-react-native';
 import type { RootStackParamList, ChatSession } from '@/types';
 
 const AssistantScreen: React.FC = () => {
@@ -43,6 +44,7 @@ const AssistantScreen: React.FC = () => {
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>();
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const isDark = useIsDarkMode();
   const dispatch = useDispatch<AppDispatch>();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -374,11 +376,21 @@ const AssistantScreen: React.FC = () => {
   const emptyState = useMemo(
     () => (
       <View style={styles.emptyContainer}>
+        <LottieView
+          source={
+            isDark
+              ? require('@/assets/animations/scandark.json')
+              : require('@/assets/animations/scanlight.json')
+          }
+          autoPlay
+          loop
+          style={styles.emptyLottie}
+        />
         <Text style={styles.emptyHint}>{t('assistant.noHistory')}</Text>
         <Text style={styles.emptySubHint}>{t('assistant.noHistoryHint')}</Text>
       </View>
     ),
-    [styles, t],
+    [styles, t, isDark],
   );
 
   return (
@@ -546,8 +558,15 @@ const createStyles = (colors: ColorPalette) =>
       color: colors.textHint,
     },
     emptyContainer: {
+      flex: 1,
       alignItems: 'center',
+      justifyContent: 'center',
       paddingHorizontal: Spacing.xl,
+    },
+    emptyLottie: {
+      width: 80,
+      height: 80,
+      marginBottom: Spacing.md,
     },
     emptyHint: {
       ...Typography.body,

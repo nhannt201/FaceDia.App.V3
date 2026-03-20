@@ -1,3 +1,4 @@
+/* eslint-disable no-bitwise */
 import RNFS from 'react-native-fs';
 
 const APP_KEY = 'FcDa@2025#SecureKey!Pr0tect';

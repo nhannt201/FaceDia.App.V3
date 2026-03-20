@@ -31,7 +31,7 @@ import {
   EncryptedImage,
 } from '@/components';
 import { useResultScreenState } from '@/hooks/useResultScreenState';
-import { ScanResult, ClassificationResult, RootStackParamList } from '@/types';
+import { ClassificationResult, RootStackParamList } from '@/types';
 import type { RouteProp } from '@react-navigation/native';
 
 const acneTypeColors: Record<string, string> = {
