@@ -263,7 +263,8 @@ const HomeScreen = () => {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }>
-        <View style={styles.header}>
+        <View
+          style={[styles.header, !subtitleExpanded && styles.headerCollapsed]}>
           <View style={styles.headerTextContainer}>
             <Text style={styles.appNameText}>{t('app.name')}</Text>
             <Text style={styles.welcomeText}>{greeting}</Text>
@@ -400,10 +401,13 @@ const createStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
-      height: 136,
+      minHeight: 138,
       paddingTop: Spacing.lg,
       paddingBottom: Spacing.sm,
       gap: Spacing.md,
+    },
+    headerCollapsed: {
+      height: 138,
       overflow: 'hidden',
     },
     headerTextContainer: {

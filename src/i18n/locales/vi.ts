@@ -178,6 +178,8 @@ export default {
     introduction: 'Giới thiệu',
     introText:
       'Acnoryx là AI cho da mụn, riêng tư và bảo mật, chạy ngay trên thiết bị của bạn.',
+    publisher: 'Xuất bản bởi',
+    publisherName: '5CANH APPS',
     clearData: 'Xóa toàn bộ dữ liệu',
     clearDataConfirm:
       'Thao tác này sẽ xóa toàn bộ lịch sử quét, ảnh đã lưu và lịch sử chat. Không thể hoàn tác.',

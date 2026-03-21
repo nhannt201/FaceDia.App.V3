@@ -172,9 +172,10 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       backgroundColor: colors.surface,
       borderRadius: BorderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
       padding: Spacing.md,
       marginBottom: Spacing.sm,
-      ...Shadow.sm,
     },
     thumbnailContainer: {
       width: 48,

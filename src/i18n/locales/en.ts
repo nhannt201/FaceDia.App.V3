@@ -178,6 +178,8 @@ export default {
     introduction: 'Introduction',
     introText:
       'Acnoryx is AI for acne care that stays private and runs right on your device.',
+    publisher: 'Published by',
+    publisherName: '5CANH APPS',
     clearData: 'Clear All Data',
     clearDataConfirm:
       'This will delete all scan history, saved images, and chat history. This action cannot be undone.',

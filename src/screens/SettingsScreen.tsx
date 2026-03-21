@@ -294,6 +294,10 @@ const SettingsScreen = () => {
               <View style={styles.aboutSection}>
                 <Text style={styles.aboutText}>{t('settings.introText')}</Text>
               </View>
+              <View style={styles.aboutSection}>
+                <Text style={styles.aboutLabel}>{t('settings.publisher')}</Text>
+                <Text style={styles.aboutText}>{t('settings.publisherName')}</Text>
+              </View>
             </View>
           )}
         </Card>
@@ -343,6 +347,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     aboutSection: {
       paddingVertical: Spacing.xs,
+    },
+    aboutLabel: {
+      ...Typography.captionMedium,
+      color: colors.textHint,
+      marginBottom: 2,
     },
     aboutText: {
       ...Typography.body,
