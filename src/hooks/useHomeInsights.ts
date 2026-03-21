@@ -41,6 +41,7 @@ const buildHistorySummarySource = (
       (item: ScanHistoryItem, index: number) =>
         `${language === 'vi' ? 'Lần' : 'Scan'} ${index + 1}: ${t(
           `acneTypes.${item.topAcneType}`,
+          { defaultValue: item.topAcneType },
         )} ${item.topAcnePercent}%`,
     )
     .join('. ');
