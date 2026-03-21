@@ -296,7 +296,9 @@ const SettingsScreen = () => {
               </View>
               <View style={styles.aboutSection}>
                 <Text style={styles.aboutLabel}>{t('settings.publisher')}</Text>
-                <Text style={styles.aboutText}>{t('settings.publisherName')}</Text>
+                <Text style={styles.aboutText}>
+                  {t('settings.publisherName')}
+                </Text>
               </View>
             </View>
           )}
